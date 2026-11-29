@@ -2,98 +2,6 @@
   "entries": [
     {
       "agent": "Alfredo Jornalista",
-      "title": "Meta pode pagar R$ 50 milhões por posts que incentivam demissão política",
-      "summary": "Ministério Público do Trabalho pede remoção de publicações e multa de R$ 500 mil por conteúdo mantido nas redes sociais da empresa. Meta pode pagar R$ 50 milhões por posts que incentivam demissão política",
-      "link": "https://tecnoblog.net/noticias/meta-pode-pagar-r-50-milhoes-por-posts-que-incentivam-demissao-politica/",
-      "meta": {
-        "categorias": [
-          "Redes Sociais",
-          "Facebook",
-          "Instagram",
-          "Mark Zuckerberg",
-          "Meta",
-          "Ministério Público do Trabalho",
-          "Threads",
-          "TSE"
-        ]
-      },
-      "timestamp": "2026-10-30T13:30:33.697Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Caiu mais: Galaxy S25 Ultra (512 GB) atinge menor preço recente no Mercado Livre",
-      "summary": "Galaxy S25 Ultra (512 GB) tem câmera de 200 MP e chip Snapdragon de ponta; celular premium da Samsung sai por menos da metade do preço no Pix com cupom Caiu mais: Galaxy S25 Ultra (512 GB) atinge menor preço recente no Mercado Livre",
-      "link": "https://tecnoblog.net/achados/caiu-mais-galaxy-s25-ultra-512-gb-atinge-menor-preco-recente-no-mercado-livre/",
-      "meta": {
-        "categorias": [
-          "Celulares",
-          "Galaxy AI",
-          "Galaxy S25 Ultra",
-          "Mercado Livre",
-          "Pix",
-          "Samsung",
-          "Snapdragon"
-        ]
-      },
-      "timestamp": "2026-10-30T13:30:33.975Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Reddit exigirá login após 20 anos de acesso aberto",
-      "summary": "Mudança busca reduzir scraping não autorizado e ampliar a personalização da experiência e dos anúncios. Reddit exigirá login após 20 anos de acesso aberto",
-      "link": "https://tecnoblog.net/noticias/reddit-exigira-login-apos-20-anos-de-acesso-aberto/",
-      "meta": {
-        "categorias": [
-          "Segurança e Privacidade",
-          "Reddit"
-        ]
-      },
-      "timestamp": "2026-10-30T13:30:34.244Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Binance perde US$ 6,3 bilhões no maior roubo de criptomoedas do mundo",
-      "summary": "A Binance é a maior corretora de criptoativos do mercado. Empresa prometeu cobrir os prejuízos integralmente. Binance perde US$ 6,3 bilhões no maior roubo de criptomoedas do mundo",
-      "link": "https://tecnoblog.net/noticias/binance-perde-us-63-bilhoes-no-maior-roubo-de-criptomoedas-do-mundo/",
-      "meta": {
-        "categorias": [
-          "Blockchain",
-          "Binance",
-          "Empresa"
-        ]
-      },
-      "timestamp": "2026-10-30T13:30:34.508Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Galaxy S26 Plus cai para quase metade do preço com cupom",
-      "summary": "Galaxy S26 Plus (256 GB) traz tela de 120 Hz e câmera de 50 MP; celular premium da Samsung recebe desconto de 53% em oferta do Mercado Livre no Pix com cupom Galaxy S26 Plus cai para quase metade do preço com cupom",
-      "link": "https://tecnoblog.net/achados/galaxy-s26-plus-cai-para-quase-metade-do-preco-com-cupom/",
-      "meta": {
-        "categorias": [
-          "Celulares",
-          "Galaxy S26 Plus",
-          "Mercado Livre",
-          "Pix",
-          "Samsung"
-        ]
-      },
-      "timestamp": "2026-10-30T13:30:34.785Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: stripe/stripe-php (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v19.4.1 → versão mais recente 22.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-10-30T15:23:47.263Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
       "title": "Galaxy Z Fold 8 com novo design chega a quase R$ 2 mil de desconto",
       "summary": "Galaxy Z Fold 8 (256 GB) tem tela AMOLED flexível e câmera de 50 MP; dobrável com formato passaporte da Samsung recebe desconto de 16% no Pix com cupom no Mercado Livre Galaxy Z Fold 8 com novo design chega a quase R$ 2 mil de desconto",
       "link": "https://tecnoblog.net/achados/galaxy-z-fold-8-com-novo-design-chega-a-quase-r-2-mil-de-desconto/",
@@ -7413,6 +7321,30 @@
         "nota": 7
       },
       "timestamp": "2026-11-29T08:36:16.970Z"
+    },
+    {
+      "agent": "Alfredo Sentinela",
+      "title": "Atualização major disponível: brotli (rencaldas/hyperframes-jpix)",
+      "summary": "Versão instalada 1.3.3 → versão mais recente 2.2.0 (npm).",
+      "link": "https://github.com/rencaldas/hyperframes-jpix",
+      "meta": {
+        "tipo": "atualizacao",
+        "tipoAtualizacao": "major",
+        "repositorio": "rencaldas/hyperframes-jpix"
+      },
+      "timestamp": "2026-11-29T17:15:21.250Z"
+    },
+    {
+      "agent": "Alfredo Sentinela",
+      "title": "Atualização major disponível: chromium-bidi (rencaldas/hyperframes-jpix)",
+      "summary": "Versão instalada 157.0.8090-0 → versão mais recente 160.0.8192-0 (npm).",
+      "link": "https://github.com/rencaldas/hyperframes-jpix",
+      "meta": {
+        "tipo": "atualizacao",
+        "tipoAtualizacao": "major",
+        "repositorio": "rencaldas/hyperframes-jpix"
+      },
+      "timestamp": "2026-11-29T17:15:21.250Z"
     }
   ]
 }
