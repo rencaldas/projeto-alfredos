@@ -1,84 +1,6 @@
 {
   "entries": [
     {
-      "agent": "Alfredo Jornalista",
-      "title": "Entire, do ex-CEO do GitHub, já hospeda códigos no Brasil",
-      "summary": "Rival do GitHub, Entire expandiu suas operações para o Brasil com infraestrutura de servidores locais para hospedagem e colaboração Git. Entire, do ex-CEO do GitHub, já hospeda códigos no Brasil",
-      "link": "https://tecnoblog.net/noticias/entire-do-ex-ceo-do-github-ja-hospeda-codigos-no-brasil/",
-      "meta": {
-        "categorias": [
-          "Negócios e Mercado",
-          "Brasil",
-          "Git",
-          "GitHub",
-          "Thomas Dohmke"
-        ]
-      },
-      "timestamp": "2026-10-31T01:47:28.494Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Motorola Razr 70 Ultra não é barato, mas atinge 45% OFF nessa oferta",
-      "summary": "Motorola Razr 70 Ultra recebe desconto de mais de R$ 5 mil no Magalu; este é o menor preço já registrado pelo celular dobrável da Motorola Motorola Razr 70 Ultra não é barato, mas atinge 45% OFF nessa oferta",
-      "link": "https://tecnoblog.net/achados/motorola-razr-70-ultra-nao-e-barato-mas-atinge-45-off-nessa-oferta/",
-      "meta": {
-        "categorias": [
-          "Celulares",
-          "Magazine Luiza",
-          "Motorola",
-          "Motorola Razr 70 Ultra",
-          "Pix"
-        ]
-      },
-      "timestamp": "2026-10-31T01:47:28.804Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Review da Sabala DR-500: uma caixa para festas em alto e bom som",
-      "summary": "Caixa de som Bluetooth da Sabala se destaca pelos 500 W de potência, proteção contra água e bateria gigante; confira a análise Review da Sabala DR-500: uma caixa para festas em alto e bom som",
-      "link": "https://tecnoblog.net/testamos/review-da-sabala-dr-500-uma-caixa-para-festas-em-alto-e-bom-som/",
-      "meta": {
-        "categorias": [
-          "Periféricos",
-          "Amplificador de Som",
-          "YouTube"
-        ]
-      },
-      "timestamp": "2026-10-31T01:47:29.102Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Samsung pode lançar tablet dobrável com tela de 17 polegadas",
-      "summary": "Rumores indicam que projeto avançou e pode dar origem ao Galaxy Z Tab. Dispositivo teria 8 polegadas quando fechado. Samsung pode lançar tablet dobrável com tela de 17 polegadas",
-      "link": "https://tecnoblog.net/noticias/samsung-pode-lancar-tablet-dobravel-com-tela-de-17-polegadas/",
-      "meta": {
-        "categorias": [
-          "Tablets",
-          "Galaxy Fold",
-          "Galaxy Tab",
-          "Samsung",
-          "Samsung Display"
-        ]
-      },
-      "timestamp": "2026-10-31T01:47:29.408Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Como cancelar o Kindle+ (antigo Kindle Unlimited)",
-      "summary": "Assinatura do Kindle Unlimited, agora chamado de Kindle+, pode ser cancelada pelo celular ou computador em poucos passos Como cancelar o Kindle+ (antigo Kindle Unlimited)",
-      "link": "https://tecnoblog.net/responde/como-cancelar-o-kindle-unlimited/",
-      "meta": {
-        "categorias": [
-          "Software",
-          "Amazon",
-          "Kindle",
-          "Kindle Unlimited",
-          "Kindle+"
-        ]
-      },
-      "timestamp": "2026-10-31T01:47:29.708Z"
-    },
-    {
       "agent": "Alfredo Gamer",
       "title": "Quiztopia: The Ultimate Trivia (Epic Games) Giveaway",
       "summary": "Plataformas: PC, Epic Games Store. Termina em: 2026-11-08 23:59:00.",
@@ -7235,6 +7157,54 @@
         "nota": 7
       },
       "timestamp": "2026-11-29T23:57:38.784Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Next.js 16.4 torna Cache Components o padrão recomendado",
+      "summary": "O Next.js 16.4 foi lançado tornando Cache Components o padrão recomendado para aplicações, visando a transição para o Next.js 17. A atualização inclui novas APIs como ensureStatic e navigation(), melhorias no Turbopack, React 19.3 e uma correção de segurança.",
+      "link": "https://www.infoq.com/news/2026/11/nextjs-16-4-cache-components/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "Linguagens e frameworks",
+        "nota": 9
+      },
+      "timestamp": "2026-11-30T07:54:07.074Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Microsoft Foundry adiciona loop de otimização para agentes em produção",
+      "summary": "A Microsoft integrou um recurso de melhoria contínua ao Microsoft Foundry, conectando rastros de produção e avaliações a um otimizador de agentes. O sistema propõe e ranqueia ajustes em instruções, habilidades e modelos do agente.",
+      "link": "https://www.infoq.com/news/2026/11/foundry-agent-optimizer-loop/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "IA",
+        "nota": 7
+      },
+      "timestamp": "2026-11-30T07:54:07.310Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Cloudflare Radar acompanha a adoção de criptografia pós-quântica",
+      "summary": "O Cloudflare Radar disponibilizou dados sobre o avanço e a adoção de padrões de criptografia pós-quântica na web.",
+      "link": "https://radar.cloudflare.com/post-quantum",
+      "meta": {
+        "fonte": "Hacker News",
+        "categoria": "Segurança",
+        "nota": 7
+      },
+      "timestamp": "2026-11-30T07:54:07.547Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Anthropic anuncia avanço em criptanálise teórica",
+      "summary": "A Anthropic alcançou um avanço significativo no campo da criptanálise teórica utilizando inteligência artificial.",
+      "link": "https://twitter.com/AndrewCurran_/status/2127127873802911864",
+      "meta": {
+        "fonte": "Hacker News",
+        "categoria": "IA",
+        "nota": 7
+      },
+      "timestamp": "2026-11-30T07:54:07.800Z"
     }
   ]
 }
