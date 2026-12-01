@@ -1,28 +1,6 @@
 {
   "entries": [
     {
-      "agent": "Alfredo Gamer",
-      "title": "Quiztopia: The Ultimate Trivia (Epic Games) Giveaway",
-      "summary": "Plataformas: PC, Epic Games Store. Termina em: 2026-11-08 23:59:00.",
-      "link": "https://www.gamerpower.com/open/quiztopia-the-ultimate-trivia-epic-games-giveaway",
-      "meta": {
-        "status": "Active",
-        "thumbnail": "https://www.gamerpower.com/offers/1/6ae64030ca5f5.jpg"
-      },
-      "timestamp": "2026-11-01T08:16:19.736Z"
-    },
-    {
-      "agent": "Alfredo Gamer",
-      "title": "Gladiator: Blades of Fury (Epic Games) Giveaway",
-      "summary": "Plataformas: PC, Epic Games Store. Termina em: 2026-11-08 23:59:00.",
-      "link": "https://www.gamerpower.com/open/gladiator-blades-of-fury-epic-games-giveaway",
-      "meta": {
-        "status": "Active",
-        "thumbnail": "https://www.gamerpower.com/offers/1/6ae6414cb0f67.jpg"
-      },
-      "timestamp": "2026-11-01T08:16:20.321Z"
-    },
-    {
       "agent": "Alfredo Sentinela",
       "title": "Atualização major disponível: pestphp/pest (rencaldas/ideal-marketplace-project)",
       "summary": "Versão instalada v4.7.8 → versão mais recente 5.3.5 (Packagist).",
@@ -7277,6 +7255,66 @@
         "repositorio": "rencaldas/hyperframes-jpix"
       },
       "timestamp": "2026-11-30T21:44:36.941Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Node.js 26.14.0 (LTS) Lançado",
+      "summary": "O Node.js disponibilizou a versão 26.14.0 em seu canal de suporte de longo prazo (LTS). A atualização traz correções e melhorias estáveis para o ambiente de execução JavaScript.",
+      "link": "https://nodejs.org/en/blog/release/v26.14.0",
+      "meta": {
+        "fonte": "Node.js",
+        "categoria": "Linguagens e frameworks",
+        "nota": 9
+      },
+      "timestamp": "2026-12-01T10:40:47.440Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "GitHub Deprecia Fragmentos de URI de Redirecionamento para OAuth e GitHub Apps",
+      "summary": "A partir de 1 de fevereiro de 2027, o GitHub rejeitará requisições de autorização OAuth que utilizem URIs de redirecionamento contendo fragmentos de URL. Desenvolvedores devem atualizar os URLs de callback de suas aplicações afetadas.",
+      "link": "https://github.blog/changelog/2026-11-30-deprecating-redirect-uri-fragments-for-oauth-and-github-apps",
+      "meta": {
+        "fonte": "GitHub Changelog",
+        "categoria": "Segurança",
+        "nota": 9
+      },
+      "timestamp": "2026-12-01T10:40:47.675Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "npm Adiciona Aprovação em Lote para Lançamentos de Pacotes Organizados",
+      "summary": "O registro npm lançou os Staged Publishing Plans, permitindo que mantenedores agrupem múltiplas versões de pacotes em um único lote e as publiquem juntas com uma única aprovação via autenticação de dois fatores (2FA).",
+      "link": "https://github.blog/changelog/2026-11-30-npm-batch-approval-releases-for-staged-packages",
+      "meta": {
+        "fonte": "GitHub Changelog",
+        "categoria": "Ferramentas",
+        "nota": 9
+      },
+      "timestamp": "2026-12-01T10:40:48.074Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "AWS Atualiza Ferramentas e Lança AWS Amplify para Modern Web App Deployment",
+      "summary": "A AWS anunciou novos caminhos para ir da ideia ao aplicativo, incluindo o AWS Amplify para web apps modernos, equipes compartilhadas no Kiro Crew, AWS Emulator e Lambda Web Functions. As novidades visam integrar melhor desenvolvedores e agentes de código na nuvem.",
+      "link": "https://aws.amazon.com/blogs/aws/aws-builds-new-paths-from-idea-to-app-for-developers/",
+      "meta": {
+        "fonte": "AWS News",
+        "categoria": "Cloud e DevOps",
+        "nota": 8
+      },
+      "timestamp": "2026-12-01T10:40:48.408Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Usb2shell: Acesso Root no Linux Através de Dispositivo USB",
+      "summary": "Uma nova ferramenta chamada Usb2shell demonstra como obter acesso root em sistemas Linux usando um pendrive USB. A falha/técnica exige atenção de administradores de sistemas para segurança física e de inicialização.",
+      "link": "https://usb2shell.com/",
+      "meta": {
+        "fonte": "Hacker News",
+        "categoria": "Segurança",
+        "nota": 8
+      },
+      "timestamp": "2026-12-01T10:40:48.645Z"
     }
   ]
 }
