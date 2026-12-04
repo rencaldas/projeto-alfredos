@@ -2,191 +2,6 @@
   "entries": [
     {
       "agent": "Alfredo Jornalista",
-      "title": "Binance diz que hackers prepararam roubo bilionário por meses",
-      "summary": "Investigação aponta falsas entrevistas de emprego, programas maliciosos e até o uso de ferramenta interna de IA. Binance diz que hackers prepararam roubo bilionário por meses",
-      "link": "https://tecnoblog.net/noticias/binance-diz-que-hackers-prepararam-roubo-bilionario-por-meses/",
-      "meta": {
-        "categorias": [
-          "Blockchain",
-          "Binance",
-          "Bitcoin",
-          "cibersegurança",
-          "Coreia do Norte",
-          "Criptomoedas",
-          "Ethereum",
-          "Hackers",
-          "inteligência artificial",
-          "Inteligência Artificial (IA)"
-        ]
-      },
-      "timestamp": "2026-11-04T15:44:18.456Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "ChatGPT já equivale a 20% das buscas do Google, mas calma",
-      "summary": "Com 1,2 bilhão de usuários ativos, ChatGPT já é o maior rival do buscador, mas \"império do Google\" está longe do fim. ChatGPT já equivale a 20% das buscas do Google, mas calma",
-      "link": "https://tecnoblog.net/noticias/chatgpt-ja-equivale-a-20-das-buscas-do-google-mas-calma/",
-      "meta": {
-        "categorias": [
-          "Inteligência Artificial",
-          "ChatGPT",
-          "Google",
-          "Inteligência Artificial (IA)",
-          "OpenAI"
-        ]
-      },
-      "timestamp": "2026-11-04T15:44:18.727Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Apple Music vai permitir gravar vídeos de karaokê no iPhone",
-      "summary": "Selfie Sing filma o usuário enquanto exibe letras sincronizadas e permite aplicar efeitos à voz. Apple Music vai permitir gravar vídeos de karaokê no iPhone",
-      "link": "https://tecnoblog.net/noticias/apple-music-vai-permitir-gravar-videos-de-karaoke-no-iphone/",
-      "meta": {
-        "categorias": [
-          "Celulares",
-          "Apple",
-          "Apple Music",
-          "iOS",
-          "iPhone"
-        ]
-      },
-      "timestamp": "2026-11-04T15:44:18.993Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/console (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.19 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.149Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/error-handler (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.17 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.150Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/finder (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.19 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.150Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/http-foundation (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.19 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.150Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/http-kernel (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.19 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.150Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/mailer (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.19 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.150Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/mime (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.19 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.150Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/process (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.19 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.150Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/routing (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.18 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.150Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/uid (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.17 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.150Z"
-    },
-    {
-      "agent": "Alfredo Sentinela",
-      "title": "Atualização major disponível: symfony/var-dumper (rencaldas/ideal-marketplace-project)",
-      "summary": "Versão instalada v7.4.18 → versão mais recente 8.2.0.0-beta1 (Packagist).",
-      "link": "https://github.com/rencaldas/ideal-marketplace-project",
-      "meta": {
-        "tipo": "atualizacao",
-        "tipoAtualizacao": "major",
-        "repositorio": "rencaldas/ideal-marketplace-project"
-      },
-      "timestamp": "2026-11-04T16:39:17.150Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
       "title": "Anatel decide: operadoras deverão bloquear SMS usado em golpes",
       "summary": "Operadoras terão 90 dias para identificar remetentes não cadastrados. Medida integra novo conjunto de regras para combater fraudes com mensagens falsas. Anatel decide: operadoras deverão bloquear SMS usado em golpes",
       "link": "https://tecnoblog.net/noticias/anatel-decide-operadoras-deverao-bloquear-o-sms-de-empresas-sem-cadastro/",
@@ -6934,6 +6749,66 @@
         "nota": 8
       },
       "timestamp": "2026-12-04T07:45:47.727Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Firefox 159 ativa animações CSS baseadas em rolagem e completa suporte Baseline nos navegadores",
+      "summary": "O Firefox 159 passou a suportar animações baseadas em rolagem via CSS por padrão. Com essa atualização, o recurso alcançou o status de Baseline, funcionando de forma nativa em todos os principais navegadores sem a necessidade de JavaScript.",
+      "link": "https://www.infoq.com/news/2026/12/firefox-159-scroll-animations/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "Linguagens e frameworks",
+        "nota": 8
+      },
+      "timestamp": "2026-12-04T16:52:00.339Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Estudo de Harvard indica que IA acelerou a escrita de código, mas não a entrega de software",
+      "summary": "Uma pesquisa de Harvard analisou 445 milhões de eventos de trabalho para avaliar o impacto da inteligência artificial na engenharia de software. O estudo concluiu que as ferramentas de IA aceleraram o processo de escrita de código, mas não o envio de software para produção.",
+      "link": "https://thenewstack.io/ai-coding-delivery-gap/",
+      "meta": {
+        "fonte": "The New Stack",
+        "categoria": "Tendências",
+        "nota": 8
+      },
+      "timestamp": "2026-12-04T16:52:00.590Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Uber remove 1 milhão de linhas de código obsoleto e 16 mil feature flags com o AutoClean",
+      "summary": "O sistema AutoClean da Uber limpou código antigo em seus monorepositórios combinando agentes de IA, transformações estruturais com PolyglotPiranha e reparos via CI. As alterações passam por validação independente antes de serem enviadas para revisão humana.",
+      "link": "https://www.infoq.com/news/2026/12/uber-autoclean-flag-cleanup/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "Ferramentas",
+        "nota": 8
+      },
+      "timestamp": "2026-12-04T16:52:00.841Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Alibaba lança primeiro modelo com pesos abertos da família Qwen4 com foco em agentes de IA",
+      "summary": "A Alibaba disponibilizou o primeiro modelo com pesos abertos da família Qwen4, voltado para capacitar agentes de IA. O modelo destaca-se pela inteligência em sua classe de tamanho, embora consuma mais tokens durante a execução.",
+      "link": "https://thenewstack.io/alibaba-qwen4-open-weights/",
+      "meta": {
+        "fonte": "The New Stack",
+        "categoria": "IA",
+        "nota": 8
+      },
+      "timestamp": "2026-12-04T16:52:01.082Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Alerta do GCP dispara com atraso de 10 horas e gera cobrança de US$ 76 mil em IA",
+      "summary": "Um usuário do Google Cloud relata ter recebido uma cobrança de 76 mil dólares após um alerta configurado para 20 minutos falhar e disparar apenas 10 horas depois no Vertex AI. A conta não paga acabou sendo enviada para cobrança judicial.",
+      "link": "https://www.reddit.com/r/googlecloud/comments/1yazk1p/google_sent_me_to_collections_20min_vertex_ai/",
+      "meta": {
+        "fonte": "Hacker News",
+        "categoria": "Cloud e DevOps",
+        "nota": 8
+      },
+      "timestamp": "2026-12-04T16:52:01.324Z"
     }
   ]
 }
