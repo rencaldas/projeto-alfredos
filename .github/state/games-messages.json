@@ -1,20 +1,5 @@
 {
   "games": {
-    "3029": {
-      "title": "Astrea: Six Sided Oracles (Epic Games) Giveaway",
-      "endDate": "2026-10-01 23:59:00",
-      "expiredNotifiedAt": "2026-10-02T07:37:30.722Z",
-      "messages": [
-        {
-          "chatId": "7829764630",
-          "messageId": 260
-        },
-        {
-          "chatId": "726946412",
-          "messageId": 261
-        }
-      ]
-    },
     "3426": {
       "title": "Sorry We're Closed (Epic Games) Giveaway",
       "endDate": "2026-11-05 23:59:00",
@@ -27,21 +12,6 @@
         {
           "chatId": "726946412",
           "messageId": 287
-        }
-      ]
-    },
-    "3790": {
-      "title": "Mechabellum (Epic Games) Giveaway",
-      "endDate": "2026-10-01 23:59:00",
-      "expiredNotifiedAt": "2026-10-02T07:37:31.584Z",
-      "messages": [
-        {
-          "chatId": "7829764630",
-          "messageId": 262
-        },
-        {
-          "chatId": "726946412",
-          "messageId": 263
         }
       ]
     },
@@ -348,7 +318,7 @@
     "3852": {
       "title": "Contractor: The Clean Up Part 2 (Epic Games) Giveaway",
       "endDate": "2026-12-02 23:59:00",
-      "expiredNotifiedAt": null,
+      "expiredNotifiedAt": "2026-12-04T02:36:10.444Z",
       "messages": [
         {
           "chatId": "7829764630",
@@ -378,7 +348,7 @@
     "3857": {
       "title": "Bread and Fred (Epic Games) Giveaway",
       "endDate": "2026-12-03 23:59:00",
-      "expiredNotifiedAt": null,
+      "expiredNotifiedAt": "2026-12-04T02:36:11.680Z",
       "messages": [
         {
           "chatId": "7829764630",
@@ -387,6 +357,21 @@
         {
           "chatId": "726946412",
           "messageId": 311
+        }
+      ]
+    },
+    "3869": {
+      "title": "Strange Antiquities (Epic Games) Giveaway",
+      "endDate": "2026-12-10 23:59:00",
+      "expiredNotifiedAt": null,
+      "messages": [
+        {
+          "chatId": "7829764630",
+          "messageId": 312
+        },
+        {
+          "chatId": "726946412",
+          "messageId": 313
         }
       ]
     }
