@@ -2,54 +2,6 @@
   "entries": [
     {
       "agent": "Alfredo Jornalista",
-      "title": "R$ 31 milhões: Anatel fica sem dinheiro para pagar o próprio data center",
-      "summary": "Agência pediu, mas não recebeu recurso do Tesouro Nacional em outras ocasiões. R$ 31 milhões: Anatel fica sem dinheiro para pagar o próprio data center",
-      "link": "https://tecnoblog.net/noticias/r-31-milhoes-anatel-fica-sem-dinheiro-para-pagar-o-proprio-data-center/",
-      "meta": {
-        "categorias": [
-          "Governo e Legislação",
-          "Anatel",
-          "Brasília",
-          "Carlos Manuel Baigorri",
-          "Federal government of Brazil",
-          "Ministério do Planejamento e Orçamento"
-        ]
-      },
-      "timestamp": "2026-11-04T07:38:26.664Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Garmin Forerunner 165 para treinos despenca 51% em oferta inédita",
-      "summary": "Garmin Forerunner 165 vem com Garmin Coach e GPS integrado; smartwatch para corrida atinge menor preço até hoje com cupom da Black November Garmin Forerunner 165 para treinos despenca 51% em oferta inédita",
-      "link": "https://tecnoblog.net/achados/garmin-forerunner-165-para-treinos-despenca-51-em-oferta-inedita/",
-      "meta": {
-        "categorias": [
-          "Smartwatches",
-          "Black Friday",
-          "Black November 2026",
-          "Garmin",
-          "Garmin Forerunner",
-          "Pix"
-        ]
-      },
-      "timestamp": "2026-11-04T07:38:26.945Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Apps de namoro e chatbots com romance se tornam 18+ no iPhone",
-      "summary": "No Brasil, esses recursos terão classificação mínima A16 ou A18. Apps de namoro e chatbots com romance se tornam 18+ no iPhone",
-      "link": "https://tecnoblog.net/noticias/apps-de-namoro-e-chatbots-com-romance-se-tornam-18-no-iphone/",
-      "meta": {
-        "categorias": [
-          "Governo e Legislação",
-          "App Store",
-          "Brasil"
-        ]
-      },
-      "timestamp": "2026-11-04T07:38:27.224Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
       "title": "Binance diz que hackers prepararam roubo bilionário por meses",
       "summary": "Investigação aponta falsas entrevistas de emprego, programas maliciosos e até o uso de ferramenta interna de IA. Binance diz que hackers prepararam roubo bilionário por meses",
       "link": "https://tecnoblog.net/noticias/binance-diz-que-hackers-prepararam-roubo-bilionario-por-meses/",
@@ -6922,6 +6874,66 @@
         "thumbnail": "https://www.gamerpower.com/offers/1/6b119210cd1c2.jpg"
       },
       "timestamp": "2026-12-04T02:36:12.234Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "API do Gemini ganha suporte a instruções e ferramentas no meio da conversa",
+      "summary": "A API do Gemini agora permite atualizar as instruções do sistema e as ferramentas no meio de uma conversa sem perder o cache do prompt. A atualização proporciona mais flexibilidade no controle do fluxo dos modelos.",
+      "link": "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/",
+      "meta": {
+        "fonte": "Google AI",
+        "categoria": "IA",
+        "nota": 9
+      },
+      "timestamp": "2026-12-04T07:45:46.706Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Autenticação servidor para servidor do GitHub Copilot atinge disponibilidade geral",
+      "summary": "A autenticação servidor para servidor do GitHub Copilot está agora disponível para todos os usuários. O recurso permite que serviços e agentes construídos com o Copilot SDK utilizem credenciais de curta duração.",
+      "link": "https://blog.github.com/changelog/2026-12-03-github-copilot-server-to-server-authentication-is-now-generally-available/",
+      "meta": {
+        "fonte": "GitHub Changelog",
+        "categoria": "Ferramentas",
+        "nota": 8
+      },
+      "timestamp": "2026-12-04T07:45:46.954Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Copilot code review recebe escaneamento de vulnerabilidade de dependências e licenças",
+      "summary": "O GitHub Copilot code review agora pode sinalizar dependências arriscadas diretamente na pull request em que foram adicionadas. A funcionalidade entrou em visualização pública e inclui também verificações de conformidade de licenças.",
+      "link": "https://blog.github.com/changelog/2026-12-03-copilot-code-review-dependency-scans/",
+      "meta": {
+        "fonte": "GitHub Changelog",
+        "categoria": "Segurança",
+        "nota": 8
+      },
+      "timestamp": "2026-12-04T07:45:47.221Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Vercel permite que Claude Code e Codex chamem modelos via AI Gateway sem chave de API",
+      "summary": "Desenvolvedores que utilizam Claude Code, Codex e outros agentes de código compatíveis agora podem invocar modelos de IA por meio do Vercel AI Gateway. O recurso elimina a necessidade de gerenciar chaves de API individuais para esses modelos.",
+      "link": "https://thenewstack.io/vercel-mcp-inference-tools/",
+      "meta": {
+        "fonte": "The New Stack",
+        "categoria": "Cloud e DevOps",
+        "nota": 8
+      },
+      "timestamp": "2026-12-04T07:45:47.474Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "GitHub Copilot ganha suporte a conectores para Azure DevOps, Trello, Cypress e mais",
+      "summary": "O GitHub disponibilizou em visualização pública 17 novos conectores baseados em servidores MCP verificados para o Copilot. A atualização permite integrar ferramentas como Azure DevOps, Trello e Cypress diretamente ao assistente.",
+      "link": "https://blog.github.com/changelog/2026-12-03-connect-azure-devops-trello-cypress-and-more-to-copilot/",
+      "meta": {
+        "fonte": "GitHub Changelog",
+        "categoria": "Ferramentas",
+        "nota": 8
+      },
+      "timestamp": "2026-12-04T07:45:47.727Z"
     }
   ]
 }
