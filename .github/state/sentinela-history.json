@@ -270,6 +270,7 @@
     "update|rencaldas/hyperframes-jpix|npm|chromium-bidi|157.0.8090-0|161.0.8198-0",
     "update|rencaldas/hyperframes-jpix|npm|puppeteer-core|25.14.0|26.0.0",
     "update|rencaldas/hyperframes-jpix|npm|chromium-bidi|157.0.8090-0|161.0.8201-0",
-    "update|rencaldas/hyperframes-jpix|npm|undici|7.30.2|8.14.1"
+    "update|rencaldas/hyperframes-jpix|npm|undici|7.30.2|8.14.1",
+    "update|rencaldas/hyperframes-jpix|npm|chromium-bidi|157.0.8090-0|161.0.8203-0"
   ]
 }
