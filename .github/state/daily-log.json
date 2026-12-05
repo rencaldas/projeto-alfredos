@@ -2,100 +2,6 @@
   "entries": [
     {
       "agent": "Alfredo Jornalista",
-      "title": "Proton se desculpa após polêmica sobre uso de IA",
-      "summary": "Empresa prometeu mais transparência depois de relatos sobre pressão interna para usar inteligência artificial. Proton se desculpa após polêmica sobre uso de IA",
-      "link": "https://tecnoblog.net/noticias/proton-se-desculpa-apos-polemica-sobre-uso-de-ia/",
-      "meta": {
-        "categorias": [
-          "Inteligência Artificial",
-          "inteligência artificial",
-          "Inteligência Artificial (IA)",
-          "Lumo",
-          "Privacidade",
-          "Programação",
-          "Proton",
-          "Proton Mail",
-          "Proton VPN",
-          "ProtonMail",
-          "Segurança Digital"
-        ]
-      },
-      "timestamp": "2026-11-05T22:16:57.263Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Celular com a 2ª melhor câmera do mundo chega ao Brasil",
-      "summary": "Motorola Signature 27 tem preço a partir de R$ 10.999, com Snapdragon 8 Elite Extreme Gen 6 e memória RAM de 12 GB. Celular com a 2ª melhor câmera do mundo chega ao Brasil",
-      "link": "https://tecnoblog.net/noticias/celular-com-a-2a-melhor-camera-do-mundo-chega-ao-brasil/",
-      "meta": {
-        "categorias": [
-          "Celulares",
-          "Motorola Razr 70 Ultra",
-          "Motorola Razr Fold",
-          "Motorola Signature 27",
-          "Snapdragon 8 Elite Extreme Gen 6"
-        ]
-      },
-      "timestamp": "2026-11-05T22:16:57.612Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Android permitirá backup automático de fotos e vídeos no Windows",
-      "summary": "Novidade do Android usará a ferramenta Quick Share para permitir que fotos e vídeos sejam enviados automaticamente para o Windows. Android permitirá backup automático de fotos e vídeos no Windows",
-      "link": "https://tecnoblog.net/noticias/android-permitira-backup-automatico-de-fotos-e-videos-no-windows/",
-      "meta": {
-        "categorias": [
-          "Sistemas Operacionais",
-          "Android",
-          "Dropbox",
-          "Google Drive",
-          "OneDrive",
-          "Windows"
-        ]
-      },
-      "timestamp": "2026-11-05T22:16:57.944Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Qualcomm fecha acordo de infraestrutura 5G com a Starlink",
-      "summary": "Empresa vai fornecer componentes para implementar tecnologia terrestre do serviço Starlink Mobile nos EUA. Qualcomm fecha acordo de infraestrutura 5G com a Starlink",
-      "link": "https://tecnoblog.net/noticias/qualcomm-fecha-acordo-de-infraestrutura-5g-com-a-starlink/",
-      "meta": {
-        "categorias": [
-          "Telecomunicações",
-          "5G",
-          "Anatel",
-          "AT&T",
-          "Elon Musk",
-          "Estados Unidos (EUA)",
-          "FCC",
-          "Qualcomm",
-          "SpaceX",
-          "Starlink",
-          "Starlink Mobile",
-          "T-Mobile",
-          "TIM",
-          "Verizon",
-          "Vivo"
-        ]
-      },
-      "timestamp": "2026-11-05T22:16:58.234Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "FGC sofre invasão e notifica investidores sobre dados vazados",
-      "summary": "Fundo Garantidor de Créditos sofreu um vazamento que expôs nomes, CPFs e dados de pagamento de garantias. FGC sofre invasão e notifica investidores sobre dados vazados",
-      "link": "https://tecnoblog.net/noticias/fgc-sofre-invasao-e-notifica-investidores-sobre-dados-vazados/",
-      "meta": {
-        "categorias": [
-          "Segurança e Privacidade",
-          "Fundo Garantidor de Créditos"
-        ]
-      },
-      "timestamp": "2026-11-05T22:16:58.528Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
       "title": "Oferta histórica: Motorola Razr 70 cai 43% no mês da Black Friday",
       "summary": "Motorola Razr 70 (256 GB) com tela AMOLED flexível de 120 Hz e câmeras de 50 MP atinge o menor preço desde o lançamento, em oferta do Mercado Livre no Pix com cupom Oferta histórica: Motorola Razr 70 cai 43% no mês da Black Friday",
       "link": "https://tecnoblog.net/achados/oferta-historica-motorola-razr-70-cai-43-no-mes-da-black-friday/",
@@ -6643,6 +6549,66 @@
         "repositorio": "rencaldas/hyperframes-jpix"
       },
       "timestamp": "2026-12-05T17:33:43.967Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Mistral lança Vibe, agente de código focado em grandes bases de código",
+      "summary": "A Mistral anunciou o Vibe, um novo agente de inteligência artificial direcionado para programação. A ferramenta foi desenvolvida especificamente para lidar com bases de código extensas e complexas.",
+      "link": "https://mistral.ai/products/vibe/",
+      "meta": {
+        "fonte": "Hacker News",
+        "categoria": "IA",
+        "nota": 8
+      },
+      "timestamp": "2026-12-05T23:00:58.996Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "OpenAI e Anthropic publicam declaração conjunta sobre avanços em criptografia",
+      "summary": "OpenAI e Anthropic relataram fragilidades em algumas criptografias utilizadas na internet e defenderam a adoção mais rápida dos padrões pós-quânticos do NIST. As empresas destacaram que os padrões do NIST não foram afetados pelas vulnerabilidades.",
+      "link": "https://openai.com/index/joint-statement-recent-advances-cryptography",
+      "meta": {
+        "fonte": "OpenAI",
+        "categoria": "Segurança",
+        "nota": 8
+      },
+      "timestamp": "2026-12-05T23:00:59.273Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "AWS lança modelo Ergo para código com custo maior e menor velocidade segundo análises",
+      "summary": "A AWS apresentou o Ergo na conferência re:Invent, um modelo de inteligência artificial voltado para desenvolvimento de software. No entanto, testes comparativos indicam desempenho parecido ao GPT-6.2 Astra custando o dobro e sendo 280% mais lento.",
+      "link": "https://thenewstack.io/amazon-ergo-vs-chatgpt-astra/",
+      "meta": {
+        "fonte": "The New Stack",
+        "categoria": "IA",
+        "nota": 7
+      },
+      "timestamp": "2026-12-05T23:00:59.547Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Discussão no GitHub avalia reescrita do ESLint em Rust",
+      "summary": "Uma discussão no repositório oficial do ESLint debate a possibilidade de reescrever a ferramenta em Rust. A comunidade analisa os motivos e os desafios de migrar o linter para uma linguagem voltada a desempenho.",
+      "link": "https://github.com/eslint/eslint/discussions/21626",
+      "meta": {
+        "fonte": "Hacker News",
+        "categoria": "Ferramentas",
+        "nota": 7
+      },
+      "timestamp": "2026-12-05T23:00:59.832Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Relato detalha problemas práticos ao ativar criptografia pós-quântica no Git e SSH",
+      "summary": "Um artigo técnico documenta quais rotinas quebraram ao habilitar a criptografia pós-quântica (PQC) em ferramentas como Git e SSH. O autor relata as incompatibilidades enfrentadas durante a experiência prática.",
+      "link": "https://nordlenord.github.io/my-shared-notes/?id=f86ed9e6f4ac17225617717a5a14255f",
+      "meta": {
+        "fonte": "Hacker News",
+        "categoria": "Segurança",
+        "nota": 7
+      },
+      "timestamp": "2026-12-05T23:01:00.101Z"
     }
   ]
 }
