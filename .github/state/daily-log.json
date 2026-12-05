@@ -2,98 +2,6 @@
   "entries": [
     {
       "agent": "Alfredo Jornalista",
-      "title": "Xbox vai sortear Series X escondido em réplica de jacaré",
-      "summary": "Batizado de Series X-BITE, edição única do console foi instalada em uma escultura de 1,5 metro. Versão será sorteada nos EUA. Xbox vai sortear Series X escondido em réplica de jacaré",
-      "link": "https://tecnoblog.net/noticias/xbox-vai-sortear-series-x-escondido-em-replica-de-jacare/",
-      "meta": {
-        "categorias": [
-          "Jogos",
-          "Microsoft",
-          "Xbox One",
-          "Xbox Series X e Series S"
-        ]
-      },
-      "timestamp": "2026-11-05T01:40:19.276Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Galaxy Tab S10 FE Plus 5G tem melhor oferta de 2026",
-      "summary": "Galaxy Tab S10 FE Plus 5G (128 GB) com tela de 13,1\" e S Pen na caixa alcança o menor preço do ano durante o Black November, com desconto de 53% no Pix na Amazon Galaxy Tab S10 FE Plus 5G tem melhor oferta de 2026",
-      "link": "https://tecnoblog.net/achados/galaxy-tab-s10-fe-plus-5g-tem-melhor-oferta-de-2026/",
-      "meta": {
-        "categorias": [
-          "Tablets",
-          "Amazon",
-          "Black Friday",
-          "Black Friday 2026",
-          "Black November 2026",
-          "Galaxy AI",
-          "Galaxy Tab S10 FE Plus 5G",
-          "Pix",
-          "Samsung",
-          "Stylus"
-        ]
-      },
-      "timestamp": "2026-11-05T01:40:19.521Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Samsung libera One UI 9 para mais smartphones no Brasil",
-      "summary": "Modelos de entrada e intermediários da fabricante sul-coreana ganham Android 17 com One UI 9. Samsung libera One UI 9 para mais smartphones no Brasil",
-      "link": "https://tecnoblog.net/noticias/samsung-libera-one-ui-9-para-mais-smartphones/",
-      "meta": {
-        "categorias": [
-          "Celulares",
-          "Android",
-          "Android 17",
-          "Galaxy",
-          "Galaxy A35",
-          "Galaxy AI",
-          "Galaxy M35",
-          "Galaxy M54 5G",
-          "One UI",
-          "Samsung"
-        ]
-      },
-      "timestamp": "2026-11-05T01:40:19.774Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Garmin Forerunner 70 com 5 ATM cai 38% com cupom no Mercado Livre",
-      "summary": "Garmin Forerunner 70 resiste à água e possui bateria que dura até 28 dias; smartwatch para treinos recebe desconto com cupom no mês da Black Friday Garmin Forerunner 70 com 5 ATM cai 38% com cupom no Mercado Livre",
-      "link": "https://tecnoblog.net/achados/garmin-forerunner-70-com-5-atm-cai-38-com-cupom-no-mercado-livre/",
-      "meta": {
-        "categorias": [
-          "Smartwatches",
-          "Black Friday",
-          "Black Friday 2026",
-          "Black November 2026",
-          "Garmin",
-          "Garmin Forerunner",
-          "Garmin Forerunner 70",
-          "Mercado Livre",
-          "Pix"
-        ]
-      },
-      "timestamp": "2026-11-05T01:40:20.021Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Nova tecnologia deixa o Bluetooth 4 vezes mais rápido",
-      "summary": "Padrão HDT permite que conexões Bluetooth LE alcance até 7,5 Mb/s, sendo útil para fones de ouvido avançados, por exemplo. Nova tecnologia deixa o Bluetooth 4 vezes mais rápido",
-      "link": "https://tecnoblog.net/noticias/nova-tecnologia-deixa-o-bluetooth-4-vezes-mais-rapido/",
-      "meta": {
-        "categorias": [
-          "Hardware e Componentes",
-          "Bluetooth",
-          "Bluetooth Low Energy",
-          "Bluetooth SIG"
-        ]
-      },
-      "timestamp": "2026-11-05T01:40:20.262Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
       "title": "Google amplia demissões voluntárias para investir mais em IA",
       "summary": "Programa chegou a cinco países, mas não inclui o Brasil. Funcionários receberam ofertas de até 12 meses de salário para deixar a empresa. Google amplia demissões voluntárias para investir mais em IA",
       "link": "https://tecnoblog.net/noticias/google-amplia-demissoes-voluntarias-para-investir-mais-em-ia/",
@@ -6805,6 +6713,66 @@
         "nota": 7
       },
       "timestamp": "2026-12-04T23:46:33.187Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "GitHub lança visualização de cobertura de código em preview público",
+      "summary": "O GitHub Code Quality passou a oferecer uma visualização de cobertura de código para cada repositório em preview público. A funcionalidade mede a porcentagem de linhas de código-fonte executadas pelos testes da aplicação.",
+      "link": "https://blog.github.com/changelog/2026-12-04-repository-code-coverage-view-is-now-in-public-preview/",
+      "meta": {
+        "fonte": "GitHub Changelog",
+        "categoria": "Ferramentas",
+        "nota": 8
+      },
+      "timestamp": "2026-12-05T07:25:49.439Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "AWS disponibiliza código aberto do Strands Stash para Claude Code e Codex",
+      "summary": "A AWS abriu o código do Strands Stash para permitir que agentes de IA como Claude Code e Codex extraiam contexto a partir de uma única pasta. A ferramenta auxilia o agente quando ele precisa apenas de trechos específicos de documentos ou bancos de dados para concluir uma tarefa.",
+      "link": "https://thenewstack.io/aws-strands-stash-context/",
+      "meta": {
+        "fonte": "The New Stack",
+        "categoria": "IA",
+        "nota": 8
+      },
+      "timestamp": "2026-12-05T07:25:49.712Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "AWS lança Greenlight para elaborar e verificar políticas para agentes de IA",
+      "summary": "A AWS disponibilizou em preview o Greenlight, um serviço que elabora regras para agentes a partir de documentos e rastros de execução. O serviço valida as regras com raciocínio automatizado e aplica as políticas aprovadas externamente ao agente.",
+      "link": "https://www.infoq.com/news/2026/12/aws-greenlight-agents/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "IA",
+        "nota": 8
+      },
+      "timestamp": "2026-12-05T07:25:49.984Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Anthony Fu lança Devframe v1.0 para criação de DevTools plugáveis",
+      "summary": "Devframe é uma base neutra em relação a frameworks criada para definir ferramentas de desenvolvimento uma só vez e entregá-las via CLI, plugin do Vite DevTools, servidor MCP ou relatório estático. O projeto possui licença MIT e é a base das versões v4 do Vite DevTools e Nuxt DevTools.",
+      "link": "https://www.infoq.com/news/2026/12/devframe-dev-tools/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "Linguagens e frameworks",
+        "nota": 8
+      },
+      "timestamp": "2026-12-05T07:25:50.258Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Cloudflare adota QuePaxa, novo algoritmo de consenso sem líder",
+      "summary": "A Cloudflare apresentou o QuePaxa, um novo algoritmo de consenso projetado para manter o progresso de um sistema sem depender de um líder estável. Diferente de abordagens tradicionais, o QuePaxa permite que os nós continuem operando mesmo com falhas de líder, reduzindo atrasos de eleição e recuperação.",
+      "link": "https://www.infoq.com/news/2026/12/quepaxa-consensus-algorithm/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "Cloud e DevOps",
+        "nota": 7
+      },
+      "timestamp": "2026-12-05T07:25:50.529Z"
     }
   ]
 }
