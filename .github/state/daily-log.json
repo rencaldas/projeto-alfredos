@@ -2,88 +2,6 @@
   "entries": [
     {
       "agent": "Alfredo Jornalista",
-      "title": "Custo-benefício: Galaxy A57 fica 57% mais barato com cupom",
-      "summary": "Galaxy A57 é opção certeira para quem busca durabilidade e desempenho; celular da Samsung entra em oferta no mês da Black Friday no Mercado Livre Custo-benefício: Galaxy A57 fica 57% mais barato com cupom",
-      "link": "https://tecnoblog.net/achados/custo-beneficio-galaxy-a57-fica-57-mais-barato-com-cupom/",
-      "meta": {
-        "categorias": [
-          "Celulares",
-          "Black Friday",
-          "Black November 2026",
-          "Mercado Livre",
-          "Pix",
-          "Samsung"
-        ]
-      },
-      "timestamp": "2026-11-06T16:59:08.534Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Google anuncia Gemini Omni 1.2 Flash para criar vídeos de até 15 segundos",
-      "summary": "Novo modelo gera vídeos de até 15 segundos com mais qualidade. Novidade também traz maior controle de tempo e ajustes por comandos de voz ou texto. Google anuncia Gemini Omni 1.2 Flash para criar vídeos de até 15 segundos",
-      "link": "https://tecnoblog.net/noticias/google-anuncia-gemini-omni-1-2-flash-para-criar-videos-de-ate-15-segundos/",
-      "meta": {
-        "categorias": [
-          "Inteligência Artificial",
-          "Google"
-        ]
-      },
-      "timestamp": "2026-11-06T16:59:08.889Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "TV Philips é boa? Veja 6 modelos para comprar em 2026",
-      "summary": "Encontre as melhores TVs Philips em diversos tamanhos e faixas de preço; lista inclui modelos 4K e com tecnologia Ambilight para maior imersão TV Philips é boa? Veja 6 modelos para comprar em 2026",
-      "link": "https://tecnoblog.net/guias/melhor-tv-philips/",
-      "meta": {
-        "categorias": [
-          "TVs",
-          "Philips"
-        ]
-      },
-      "timestamp": "2026-11-06T16:59:09.200Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Black November: iPhone 15 (256 GB) cai para quase metade do preço original",
-      "summary": "iPhone 15 (256 GB) tem tela OLED de 2.000 nits e câmera de 48 MP; celular entre os mais acessíveis da Apple recebe desconto de 48% em oferta da Amazon no Pix Black November: iPhone 15 (256 GB) cai para quase metade do preço original",
-      "link": "https://tecnoblog.net/achados/black-november-iphone-15-256-gb-cai-para-quase-metade-do-preco-original/",
-      "meta": {
-        "categorias": [
-          "Celulares",
-          "Amazon",
-          "Apple",
-          "Black Friday 2026",
-          "Black November 2026",
-          "iPhone 15",
-          "Pix"
-        ]
-      },
-      "timestamp": "2026-11-06T16:59:09.508Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Nubank demite funcionários após IA reduzir fila de fraudes",
-      "summary": "Automação teria diminuído em 80% as reclamações sobre golpes financeiros. Instituição atribui cortes a uma reestruturação interna. Nubank demite funcionários após IA reduzir fila de fraudes",
-      "link": "https://tecnoblog.net/noticias/nubank-demite-funcionarios-apos-ia-reduzir-fila-de-fraudes/",
-      "meta": {
-        "categorias": [
-          "Inteligência Artificial",
-          "automação",
-          "Bancos digitais",
-          "Demissões",
-          "Fraudes",
-          "inteligência artificial",
-          "Inteligência Artificial (IA)",
-          "Mercado de Trabalho",
-          "Nubank",
-          "Segurança Digital"
-        ]
-      },
-      "timestamp": "2026-11-06T16:59:09.818Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
       "title": "Huawei Watch GT 7 com GPS está 42% mais barato na Amazon",
       "summary": "Watch GT 7 (46 mm) traz GPS com IA mais preciso e tela AMOLED de 3.000 nits; novo smartwatch da Huawei recebe desconto de 42% em oferta da Black November no Pix Huawei Watch GT 7 com GPS está 42% mais barato na Amazon",
       "link": "https://tecnoblog.net/achados/huawei-watch-gt-7-com-gps-esta-42-mais-barato-na-amazon/",
@@ -6466,6 +6384,30 @@
         "nota": 7
       },
       "timestamp": "2026-12-06T13:15:30.493Z"
+    },
+    {
+      "agent": "Alfredo Sentinela",
+      "title": "Atualização major disponível: chromium-bidi (rencaldas/hyperframes-jpix)",
+      "summary": "Versão instalada 157.0.8090-0 → versão mais recente 161.0.8205-0 (npm).",
+      "link": "https://github.com/rencaldas/hyperframes-jpix",
+      "meta": {
+        "tipo": "atualizacao",
+        "tipoAtualizacao": "major",
+        "repositorio": "rencaldas/hyperframes-jpix"
+      },
+      "timestamp": "2026-12-06T17:30:59.260Z"
+    },
+    {
+      "agent": "Alfredo Sentinela",
+      "title": "Atualização major disponível: guzzlehttp/psr7 (rencaldas/ideal-marketplace-project)",
+      "summary": "Versão instalada 2.13.1 → versão mais recente 3.6.1 (Packagist).",
+      "link": "https://github.com/rencaldas/ideal-marketplace-project",
+      "meta": {
+        "tipo": "atualizacao",
+        "tipoAtualizacao": "major",
+        "repositorio": "rencaldas/ideal-marketplace-project"
+      },
+      "timestamp": "2026-12-06T17:30:59.260Z"
     }
   ]
 }
