@@ -15,36 +15,6 @@
         }
       ]
     },
-    "3797": {
-      "title": "System Shock 2: 25th Anniversary Remaster (Epic Games) Giveaway",
-      "endDate": "2026-10-08 23:59:00",
-      "expiredNotifiedAt": "2026-10-09T08:04:46.882Z",
-      "messages": [
-        {
-          "chatId": "7829764630",
-          "messageId": 264
-        },
-        {
-          "chatId": "726946412",
-          "messageId": 265
-        }
-      ]
-    },
-    "3798": {
-      "title": "BURIED STARS (Epic Games) Giveaway",
-      "endDate": "2026-10-08 23:59:00",
-      "expiredNotifiedAt": "2026-10-09T08:04:47.951Z",
-      "messages": [
-        {
-          "chatId": "7829764630",
-          "messageId": 266
-        },
-        {
-          "chatId": "726946412",
-          "messageId": 267
-        }
-      ]
-    },
     "3806": {
       "title": "Out of Sight (Epic Games) Giveaway",
       "endDate": "2026-10-15 23:59:00",
@@ -372,6 +342,36 @@
         {
           "chatId": "726946412",
           "messageId": 313
+        }
+      ]
+    },
+    "3873": {
+      "title": "Julai (Epic Games) Giveaway",
+      "endDate": "2026-12-14 23:59:00",
+      "expiredNotifiedAt": null,
+      "messages": [
+        {
+          "chatId": "7829764630",
+          "messageId": 314
+        },
+        {
+          "chatId": "726946412",
+          "messageId": 315
+        }
+      ]
+    },
+    "3874": {
+      "title": "Zi (Epic Games) Giveaway",
+      "endDate": "2026-12-14 23:59:00",
+      "expiredNotifiedAt": null,
+      "messages": [
+        {
+          "chatId": "7829764630",
+          "messageId": 316
+        },
+        {
+          "chatId": "726946412",
+          "messageId": 317
         }
       ]
     }
