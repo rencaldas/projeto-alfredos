@@ -277,6 +277,9 @@
     "update|rencaldas/hyperframes-jpix|npm|chromium-bidi|157.0.8090-0|161.0.8207-0",
     "update|rencaldas/ideal-marketplace-project|Packagist|guzzlehttp/guzzle|7.15.5|8.6.4",
     "update|rencaldas/hyperframes-jpix|npm|chromium-bidi|157.0.8090-0|161.0.8209-0",
-    "update|rencaldas/hyperframes-jpix|npm|hono|4.13.18|5.0.0"
+    "update|rencaldas/hyperframes-jpix|npm|hono|4.13.18|5.0.0",
+    "update|rencaldas/hyperframes-jpix|npm|chromium-bidi|157.0.8090-0|161.0.8211-0",
+    "update|rencaldas/hyperframes-jpix|npm|puppeteer-core|25.14.0|26.1.0",
+    "update|rencaldas/ideal-marketplace-project|Packagist|guzzlehttp/guzzle|7.15.5|8.6.5"
   ]
 }
