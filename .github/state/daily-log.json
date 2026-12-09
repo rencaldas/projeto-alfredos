@@ -1,24 +1,6 @@
 {
   "entries": [
     {
-      "agent": "Alfredo Jornalista",
-      "title": "Dona da 99 teve número “insignificante” de corridas solicitadas por agentes de IA",
-      "summary": "Na semana passada, Uber revelou que apenas quatro viagens por IA foram registradas. Dona da 99 teve número “insignificante” de corridas solicitadas por agentes de IA",
-      "link": "https://tecnoblog.net/noticias/dona-da-99-teve-numero-insignificante-de-corridas-solicitadas-por-agentes-de-ia/",
-      "meta": {
-        "categorias": [
-          "Mobilidade",
-          "99",
-          "Brasil",
-          "ChatGPT",
-          "Claude",
-          "DiDi",
-          "Inteligência Artificial (IA)"
-        ]
-      },
-      "timestamp": "2026-11-09T09:42:35.285Z"
-    },
-    {
       "agent": "Alfredo Sentinela",
       "title": "Atualização major disponível: ansi-styles (rencaldas/hyperframes-jpix)",
       "summary": "Versão instalada 6.2.3 → versão mais recente 7.0.0 (npm).",
@@ -6587,6 +6569,66 @@
         "nota": 7
       },
       "timestamp": "2026-12-09T02:29:30.960Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Laravel lança versão para Rust em beta público com runtime assíncrono",
+      "summary": "O ecossistema Laravel disponibilizou a versão para Rust em beta público, construída sobre os frameworks Axum e Tokio. A novidade inclui roteamento verificado em tempo de compilação, validação tipada, workflows duráveis e servidor WebSockets nativo.",
+      "link": "https://www.infoq.com/news/2026/12/laravel-rust-beta/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "Linguagens e frameworks",
+        "nota": 8
+      },
+      "timestamp": "2026-12-09T16:23:13.870Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Cloudflare anuncia disponibilidade geral da Cloudflare CLI (cf) 1.0",
+      "summary": "A Cloudflare lançou oficialmente a versão 1.0 de sua interface de linha de comando (cf). A ferramenta entra em disponibilidade geral para gerenciar serviços e recursos diretamente pelo terminal.",
+      "link": "https://developers.cloudflare.com/changelog/post/2026-12-08-general-availability/",
+      "meta": {
+        "fonte": "Hacker News",
+        "categoria": "Cloud e DevOps",
+        "nota": 8
+      },
+      "timestamp": "2026-12-09T16:23:14.143Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "GitHub lança Copilot Fusion com foco em alta performance para agentes a um terço do custo",
+      "summary": "O GitHub apresentou o Copilot Fusion para o desenvolvimento guiado por IA. O novo modelo busca alcançar o topo dos benchmarks de agentes de código oferecendo um custo equivalente a um terço das alternativas.",
+      "link": "https://blog.github.com/ai-and-ml/copilot-fusion-1-among-coding-agents-at-one-third-the-cost/",
+      "meta": {
+        "fonte": "Hacker News",
+        "categoria": "IA",
+        "nota": 8
+      },
+      "timestamp": "2026-12-09T16:23:14.466Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "PayPal constrói gateway MCP corporativo para conectar 200 servidores e 3.318 ferramentas",
+      "summary": "O PayPal desenvolveu um gateway corporativo para o Model Context Protocol (MCP) conectando quase 200 servidores e 3.318 ferramentas. A solução centraliza conectividade, identidade e autorização, além de utilizar busca semântica para limitar as definições expostas aos modelos de IA.",
+      "link": "https://www.infoq.com/news/2026/12/paypal-mcp-gateway-tool/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "IA",
+        "nota": 7
+      },
+      "timestamp": "2026-12-09T16:23:14.725Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Uber detalha processo de testes para avaliar eficácia de habilidades de agentes de IA",
+      "summary": "A engenharia da Uber explicou como testa se uma habilidade melhora os resultados de um agente de IA executando os mesmos prompts com e sem ela em um ambiente isolado. Um sistema juiz escolhe a melhor resposta de forma cega, além de testar a remoção de partes das instruções para verificar o impacto real.",
+      "link": "https://www.infoq.com/news/2026/12/uber-agent-skills/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "IA",
+        "nota": 7
+      },
+      "timestamp": "2026-12-09T16:23:14.983Z"
     }
   ]
 }
