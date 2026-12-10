@@ -1,0 +1,379 @@
+{
+  "games": {
+    "3426": {
+      "title": "Sorry We're Closed (Epic Games) Giveaway",
+      "endDate": "2026-11-05 23:59:00",
+      "expiredNotifiedAt": "2026-11-06T08:38:42.231Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 286
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 287
+        }
+      ]
+    },
+    "3806": {
+      "title": "Out of Sight (Epic Games) Giveaway",
+      "endDate": "2026-10-15 23:59:00",
+      "expiredNotifiedAt": "2026-10-16T06:29:50.909Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 268
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 269
+        }
+      ]
+    },
+    "3807": {
+      "title": "TerraScape (Epic Games) Giveaway",
+      "endDate": "2026-10-15 23:59:00",
+      "expiredNotifiedAt": "2026-10-16T06:29:51.823Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 270
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 271
+        }
+      ]
+    },
+    "3816": {
+      "title": "Bad Cheese (Epic Games) Giveaway",
+      "endDate": "2026-10-22 23:59:00",
+      "expiredNotifiedAt": "2026-10-23T06:38:12.806Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 272
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 273
+        }
+      ]
+    },
+    "3817": {
+      "title": "Agent A: A puzzle in disguise (Epic Games) Giveaway",
+      "endDate": "2026-10-22 23:59:00",
+      "expiredNotifiedAt": "2026-10-23T06:38:13.782Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 274
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 275
+        }
+      ]
+    },
+    "3820": {
+      "title": "GetHigh.EXE (Epic Games) Giveaway",
+      "endDate": "2026-11-02 23:59:00",
+      "expiredNotifiedAt": "2026-11-03T08:43:10.952Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 276
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 277
+        }
+      ]
+    },
+    "3822": {
+      "title": "Terraspace (Epic Games) Giveaway",
+      "endDate": "2026-10-27 23:59:00",
+      "expiredNotifiedAt": "2026-10-28T07:36:45.595Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 278
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 279
+        }
+      ]
+    },
+    "3823": {
+      "title": "Home (Epic Games) Giveaway",
+      "endDate": "2026-10-29 23:59:59",
+      "expiredNotifiedAt": "2026-10-30T07:48:50.703Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 280
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 281
+        }
+      ]
+    },
+    "3824": {
+      "title": "Sker Ritual (Epic Games) Giveaway",
+      "endDate": "2026-10-29 23:59:59",
+      "expiredNotifiedAt": "2026-10-30T07:48:51.655Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 282
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 283
+        }
+      ]
+    },
+    "3825": {
+      "title": "MAFIA HOTEL (Epic Games) Giveaway",
+      "endDate": "2026-11-01 23:59:00",
+      "expiredNotifiedAt": "2026-11-02T08:29:44.874Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 284
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 285
+        }
+      ]
+    },
+    "3837": {
+      "title": "Quiztopia: The Ultimate Trivia (Epic Games) Giveaway",
+      "endDate": "2026-11-08 23:59:00",
+      "expiredNotifiedAt": "2026-11-09T08:46:16.361Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 288
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 289
+        }
+      ]
+    },
+    "3838": {
+      "title": "Gladiator: Blades of Fury (Epic Games) Giveaway",
+      "endDate": "2026-11-08 23:59:00",
+      "expiredNotifiedAt": "2026-11-09T08:46:17.232Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 290
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 291
+        }
+      ]
+    },
+    "3839": {
+      "title": "Epic World - Hunt For Quest (Epic Games) Giveaway",
+      "endDate": "2026-11-08 23:59:00",
+      "expiredNotifiedAt": "2026-11-09T08:46:18.117Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 292
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 293
+        }
+      ]
+    },
+    "3840": {
+      "title": "Horse Racing (Epic Games) Giveaway",
+      "endDate": "2026-11-08 23:59:00",
+      "expiredNotifiedAt": "2026-11-09T08:46:19.278Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 294
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 295
+        }
+      ]
+    },
+    "3841": {
+      "title": "Dark Mystery (Epic Games) Giveaway",
+      "endDate": "2026-11-08 23:59:00",
+      "expiredNotifiedAt": "2026-11-09T08:46:20.141Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 296
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 297
+        }
+      ]
+    },
+    "3842": {
+      "title": "Highway Driving (Epic Games) Giveaway",
+      "endDate": "2026-11-08 23:59:00",
+      "expiredNotifiedAt": "2026-11-09T08:46:21.005Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 298
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 299
+        }
+      ]
+    },
+    "3845": {
+      "title": "Flotsam (Epic Games) Giveaway",
+      "endDate": "2026-11-12 23:59:00",
+      "expiredNotifiedAt": "2026-11-13T08:50:36.907Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 300
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 301
+        }
+      ]
+    },
+    "3847": {
+      "title": "GMH - Good Morning Human (Epic Games) Giveaways",
+      "endDate": "2026-11-08 23:59:00",
+      "expiredNotifiedAt": "2026-11-09T08:46:21.868Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 302
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 303
+        }
+      ]
+    },
+    "3850": {
+      "title": "Knightica (Epic Games) Giveaway",
+      "endDate": "2026-11-19 23:59:00",
+      "expiredNotifiedAt": "2026-11-20T09:17:25.547Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 304
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 305
+        }
+      ]
+    },
+    "3852": {
+      "title": "Contractor: The Clean Up Part 2 (Epic Games) Giveaway",
+      "endDate": "2026-12-02 23:59:00",
+      "expiredNotifiedAt": "2026-12-04T02:36:10.444Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 306
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 307
+        }
+      ]
+    },
+    "3853": {
+      "title": "Mark of the Deep (Epic Games) Giveaway",
+      "endDate": "2026-11-26 23:59:00",
+      "expiredNotifiedAt": "2026-11-27T10:12:56.432Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 308
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 309
+        }
+      ]
+    },
+    "3857": {
+      "title": "Bread and Fred (Epic Games) Giveaway",
+      "endDate": "2026-12-03 23:59:00",
+      "expiredNotifiedAt": "2026-12-04T02:36:11.680Z",
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 310
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 311
+        }
+      ]
+    },
+    "3869": {
+      "title": "Strange Antiquities (Epic Games) Giveaway",
+      "endDate": "2026-12-10 23:59:00",
+      "expiredNotifiedAt": null,
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 312
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 313
+        }
+      ]
+    },
+    "3873": {
+      "title": "Julai (Epic Games) Giveaway",
+      "endDate": "2026-12-14 23:59:00",
+      "expiredNotifiedAt": null,
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 314
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 315
+        }
+      ]
+    },
+    "3874": {
+      "title": "Zi (Epic Games) Giveaway",
+      "endDate": "2026-12-14 23:59:00",
+      "expiredNotifiedAt": null,
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 316
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 317
+        }
+      ]
+    }
+  }
+}
