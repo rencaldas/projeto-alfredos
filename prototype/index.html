@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1159b5">
+  <title>Alfredos — protótipo da caixa de entrada</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      font-family: "DM Sans", system-ui, sans-serif;
+      color-scheme: light;
+      --canvas: #f4f7fc;
+      --surface: #ffffff;
+      --surface-soft: #ebf2fc;
+      --text: #17243a;
+      --muted: #536681;
+      --line: #dbe6f5;
+      --blue: #075fcf;
+      --blue-soft: #dcecff;
+      --blue-text: #0753b4;
+      --green: #137b55;
+      --green-soft: #eaf8f1;
+      --red: #b72e40;
+      --red-soft: #fff0f2;
+      --amber: #9a6110;
+      --amber-soft: #fff5e4;
+      --sidebar: #1054aa;
+      --sidebar-text: #f1f7ff;
+      --sidebar-muted: #afc8e5;
+      --focus: #087dff;
+      --button-text: #ffffff;
+      --shadow: none;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: #111b2b;
+      --surface: #193f72;
+      --surface-soft: #24558f;
+      --text: #f1f6ff;
+      --muted: #cfddf2;
+      --line: #376ba9;
+      --blue: #238fff;
+      --blue-soft: #275a97;
+      --blue-text: #d1e7ff;
+      --green: #a6d9bd;
+      --green-soft: #253a2e;
+      --red: #f1adb1;
+      --red-soft: #3d2a2d;
+      --amber: #e7c991;
+      --amber-soft: #3b3529;
+      --sidebar: #1054aa;
+      --sidebar-text: #f1f7ff;
+      --sidebar-muted: #afc8e5;
+      --focus: #8cc3ff;
+      --button-text: #06192f;
+      --shadow: none;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    html { scrollbar-width: thin; scrollbar-color: #3f8dec transparent; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #3f8dec88; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f8dec; }
+    body { background: var(--canvas); color: var(--text); font-size: 16px; line-height: 1.5; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    a { color: var(--blue-text); }
+    svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .skip { position: fixed; left: 12px; top: -60px; z-index: 99; background: var(--surface); padding: 10px 14px; }
+    .skip:focus { top: 12px; }
+    .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100dvh; }
+    .sidebar { position: sticky; top: 0; height: 100dvh; background: linear-gradient(168deg, #176fdf 0%, var(--sidebar) 42%, #0b3d87 100%); color: var(--sidebar-text); border-right: 1px solid #368afa; padding: 27px 14px 20px; display: flex; flex-direction: column; gap: 30px; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 12px; font-family: "Space Grotesk", sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -.06em; }
+    .brand-mark { display: grid; place-items: center; width: 44px; height: 44px; padding: 4px; border: 1px solid #75baff; border-radius: 11px; background: #071b38; }
+    .brand-logo { width: 100%; height: 100%; stroke: none; }
+    .brand small { display: block; font: 500 11px "DM Sans", sans-serif; letter-spacing: .06em; color: var(--sidebar-muted); text-transform: uppercase; }
+    .nav-label { color: var(--sidebar-muted); padding: 0 14px 8px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 4px; }
+    .nav-btn { width: 100%; min-height: 45px; display: flex; align-items: center; gap: 12px; color: var(--sidebar-muted); border: 0; border-radius: 11px; background: transparent; padding: 0 13px; text-align: left; font-weight: 500; }
+    .nav-btn:hover { background: rgba(255,255,255,.08); color: white; }
+    .nav-btn.active { background: #073b83; color: white; box-shadow: inset 3px 0 0 #92caff; }
+    .nav-btn svg { width: 19px; height: 19px; }
+    .nav-btn .count { margin-left: auto; font-size: 12px; color: #c9e4ff; }
+    .sidebar-footer { margin-top: auto; border-top: 1px solid rgba(255,255,255,.12); padding: 20px 10px 0; color: var(--sidebar-muted); font-size: 12px; }
+    .sidebar-footer strong { display: block; margin-top: 5px; color: var(--sidebar-text); font-size: 13px; font-weight: 500; }
+    .workspace { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .eyebrow { color: var(--blue-text); font: 700 11px "Space Grotesk", sans-serif; letter-spacing: .15em; text-transform: uppercase; }
+    .icon-btn { display: inline-grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--text); }
+    .icon-btn:hover, .outline-btn:hover { background: var(--surface-soft); }
+    .icon-btn[aria-pressed="true"] { color: var(--blue-text); background: var(--blue-soft); }
+    .content { width: min(100%, 1440px); margin: 0 auto; padding: 28px 30px 30px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 22px; }
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 18px; }
+    .intro h1 { margin: 4px 0 0; font: 700 clamp(29px, 3vw, 42px)/1.12 "Space Grotesk", sans-serif; letter-spacing: -.055em; }
+    .intro p { color: var(--muted); margin: 7px 0 0; }
+    .summary { display: flex; align-items: center; gap: 10px; }
+    .intro .icon-btn { flex: none; }
+    .summary-pill { background: var(--blue-soft); color: var(--blue-text); padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .dashboard { padding-bottom: 32px; }
+    .dash-section + .dash-section { margin-top: 38px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
+    .section-head h2 { margin: 0; font: 700 23px/1.2 "Space Grotesk", sans-serif; letter-spacing: -.045em; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 13px; }
+    .feature-grid { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: 15px; }
+    .feature-main { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: end; min-height: 510px; padding: 27px; border: 1px solid #5aa6ff; border-radius: 21px; background: linear-gradient(145deg, #126bd7, #0d3d89); color: white; text-align: left; }
+    .feature-main img, .feature-main .feature-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+    .feature-main::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(4,19,45,.08) 0%, rgba(4,23,54,.3) 36%, rgba(3,20,47,.96) 100%); }
+    .feature-fallback { display: grid; place-items: center; background: linear-gradient(135deg, #0c75e9, #0b356d); color: #dcecff; font-weight: 700; }
+    .feature-main .feature-copy { position: relative; display: block; width: 100%; }
+    .feature-kicker { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid #ffffff80; border-radius: 999px; background: #071b3d88; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .feature-kicker svg { width: 15px; height: 15px; }
+    .feature-main strong { display: block; max-width: 540px; margin-top: 16px; font: 700 clamp(30px, 3.2vw, 44px)/1.04 "Space Grotesk", sans-serif; letter-spacing: -.055em; }
+    .feature-main small { display: block; max-width: 460px; margin-top: 10px; color: #d8eaff; font-size: 14px; line-height: 1.45; }
+    .feature-cta { display: inline-flex; align-items: center; gap: 8px; margin-top: 23px; color: #a9d5ff; font-size: 13px; font-weight: 700; }
+    .feature-cta svg { width: 16px; height: 16px; }
+    .feature-stack { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 12px; }
+    .feature-card { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: 116px; padding: 15px 20px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); color: var(--text); text-align: left; }
+    .feature-card:hover, .stream-row:hover { background: var(--surface-soft); }
+    .feature-card.news img, .feature-card.job img, .feature-card.game img { position: absolute; inset: 0 0 0 auto; z-index: -2; width: 50%; height: 100%; object-fit: cover; }
+    .feature-card.job img { width: 58%; object-position: 68% center; }
+    .feature-media-fallback { position: absolute; inset: 0 0 0 auto; z-index: -2; display: grid; place-items: center; width: 50%; height: 100%; color: #dceeff; background: radial-gradient(circle at 60% 40%, #3b9ef5, #10437e); }
+    .feature-media-fallback.job { width: 58%; }
+    .feature-media-fallback svg { width: 58px; height: 58px; }
+    .feature-media-fallback .paper-art { transform: rotate(-8deg) scale(1.6); }
+    .feature-card.news::after, .feature-card.job::after, .feature-card.game::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--surface) 48%, transparent 100%); }
+    .feature-card.game { border-color: #438cf0; }
+    .feature-card.game::after { background: linear-gradient(90deg, var(--surface) 47%, #063c7a20 100%); }
+    .feature-card.security { background: radial-gradient(circle at 88% 50%, #2f6fba 0%, var(--surface) 56%); }
+    .feature-sentinel { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 98px; height: 98px; color: #abd7ff; opacity: .92; }
+    .feature-sentinel svg { width: 100%; height: 100%; stroke-width: 2.5; }
+    .feature-card .feature-card-copy { position: relative; display: block; max-width: 78%; }
+    .feature-card.security .feature-card-copy { max-width: 70%; }
+    .feature-card .mini-kicker { display: block; color: var(--blue-text); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    .feature-card strong { display: block; margin-top: 6px; font: 700 18px/1.22 "Space Grotesk", sans-serif; letter-spacing: -.025em; }
+    .feature-card small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.35; }
+    .week-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .week-item { min-width: 0; padding: 21px 20px 23px; border-left: 1px solid var(--line); }
+    .week-item:first-child { border-left: 0; padding-left: 0; }
+    .week-item .week-label { display: block; color: var(--blue-text); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .week-item .week-value { display: block; margin: 8px 0 3px; font: 700 38px/1 "Space Grotesk", sans-serif; letter-spacing: -.07em; }
+    .week-item .week-title { display: block; font-size: 14px; font-weight: 700; }
+    .week-item .week-note { display: block; margin-top: 7px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .week-item .week-mark { display: block; width: 38px; height: 3px; margin-top: 17px; border-radius: 99px; background: var(--blue); }
+    .dashboard-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(290px, .75fr); gap: 30px; }
+    .dash-panel { min-width: 0; }
+    .dash-panel .section-head { margin-bottom: 8px; }
+    .stream-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; min-height: 91px; padding: 11px 2px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); text-align: left; }
+    .stream-thumb { display: grid; place-items: center; width: 72px; height: 68px; overflow: hidden; border: 1px solid #5197e7; border-radius: 12px; background: var(--surface-soft); color: var(--blue-text); }
+    .stream-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .stream-thumb.job img { object-position: 74% center; }
+    .thumb-art { display: grid; place-items: center; width: 100%; height: 100%; }
+    .thumb-art.security { background: radial-gradient(circle at 50% 40%, #2b8bed, #0a346c); color: #d7ecff; }
+    .thumb-art.security svg { width: 47px; height: 47px; stroke-width: 1.8; }
+    .thumb-art.news { background: linear-gradient(145deg, #f2f7ff, #83b8f6); }
+    .paper-art { display: grid; align-content: center; gap: 5px; width: 37px; height: 45px; padding: 8px 7px; border-radius: 3px; background: #0c4c9d; transform: rotate(-8deg); }
+    .paper-art i { display: block; height: 3px; border-radius: 4px; background: #b4d9ff; }
+    .paper-art i:first-child { width: 80%; height: 5px; background: #ffffff; }
+    .paper-art i:last-child { width: 65%; }
+    .thumb-art.game { background: radial-gradient(circle at 65% 25%, #4bb5ff, #0b3c99 70%); color: #e2f5ff; }
+    .thumb-art.job { background: linear-gradient(145deg, #318cf1, #0a3d83); color: #e2f5ff; }
+    .thumb-art.game svg, .thumb-art.job svg { width: 32px; height: 32px; }
+    .stream-bot { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 4px; color: #aad5ff; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .stream-bot svg { width: 13px; height: 13px; }
+    .stream-bot.security { color: #c6e4ff; }
+    .stream-bot.job { color: #97c8ff; }
+    .stream-bot.game { color: #7bd3ff; }
+    .stream-row strong, .stream-row small { display: block; }
+    .stream-row strong { font: 600 14px/1.25 "Space Grotesk", sans-serif; }
+    .stream-row small, .stream-row time { color: var(--muted); font-size: 12px; }
+    .stream-row small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; margin-top: 5px; }
+    .stream-row time { white-space: nowrap; }
+    .bot-panel { padding: 20px 21px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); }
+    .bot-panel h2 { margin: 0 0 8px; font: 700 18px "Space Grotesk", sans-serif; }
+    .bot-panel p { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+    .agent-status { display: grid; grid-template-columns: 47px minmax(0, 1fr) auto; align-items: center; gap: 11px; min-height: 68px; border-top: 1px solid var(--line); font-size: 13px; }
+    .agent-status .stream-thumb { width: 47px; height: 47px; border-radius: 9px; }
+    .agent-status .thumb-art.security svg { width: 36px; height: 36px; }
+    .agent-status .paper-art { transform: rotate(-8deg) scale(.75); }
+    .agent-status .bot-name { display: block; font: 700 13px "Space Grotesk", sans-serif; }
+    .agent-status .bot-last { display: block; color: var(--muted); font-size: 11px; }
+    .run-state { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-size: 11px; font-weight: 700; }
+    .run-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .mobile-categories { display: none; }
+    .inbox-shell { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+    .inbox-commandbar { display: flex; align-items: end; justify-content: space-between; gap: 18px; padding: 2px 1px; }
+    .inbox-commandbar strong { display: block; margin-top: 4px; font: 700 20px/1.2 "Space Grotesk", sans-serif; letter-spacing: -.03em; }
+    .inbox-command-actions { display: flex; align-items: center; gap: 9px; }
+    .sort-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .sort-control select, .toolbar-btn { min-height: 39px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; }
+    .toolbar-btn { display: inline-flex; align-items: center; gap: 7px; }
+    .toolbar-btn[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+    .toolbar-btn svg { width: 16px; height: 16px; }
+    .bulk-bar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #5c9fe9; border-radius: 12px; background: var(--blue-soft); }
+    .bulk-bar strong { margin-right: 3px; font-size: 13px; white-space: nowrap; }
+    .bulk-bar button { min-height: 34px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; }
+    .bulk-bar button:hover { border-color: var(--blue); }
+    .bulk-bar button:disabled { opacity: .45; cursor: not-allowed; }
+    .bulk-spacer { flex: 1; }
+    .inbox-grid { display: grid; grid-template-columns: minmax(340px, 415px) minmax(0, 1fr); height: calc(100dvh - 226px); min-height: 530px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+    .inbox-pane { min-width: 0; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+    .list-controls { padding: 18px; border-bottom: 1px solid var(--line); display: grid; gap: 12px; background: var(--surface-soft); }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; top: 13px; left: 14px; width: 18px; height: 18px; color: var(--muted); }
+    .search-wrap input { width: 100%; height: 46px; padding: 0 15px 0 42px; border: 1px solid var(--line); border-radius: 11px; color: var(--text); background: var(--surface); outline-offset: 1px; }
+    .search-wrap input::placeholder { color: var(--muted); opacity: 1; }
+    .filter-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .filter-btn { min-height: 35px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; }
+    .filter-btn.active { color: var(--blue-text); background: var(--blue-soft); border-color: transparent; }
+    .filter-btn:hover { border-color: var(--blue); }
+    .list-scroll { min-height: 0; flex: 1; overflow-y: auto; }
+    .list-heading { display: flex; justify-content: space-between; padding: 19px 19px 7px; color: var(--blue-text); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .list-heading small { color: var(--muted); font-size: 11px; }
+    .message-row { position: relative; width: 100%; display: grid; grid-template-columns: 58px minmax(0,1fr); align-items: start; gap: 12px; padding: 16px 18px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); text-align: left; }
+    .message-row.selecting { grid-template-columns: 20px 58px minmax(0,1fr); }
+    .message-row:hover { background: var(--surface-soft); }
+    .message-row.active { background: var(--blue-soft); }
+    .message-row.active::before { content: ""; position: absolute; width: 3px; left: 0; top: 0; bottom: 0; background: var(--blue); }
+    .message-row.chosen { background: var(--blue-soft); }
+    .select-check { display: grid; place-items: center; width: 19px; height: 19px; margin-top: 18px; border: 2px solid var(--muted); border-radius: 5px; }
+    .select-check svg { display: none; width: 14px; height: 14px; }
+    .message-row.chosen .select-check { border-color: var(--blue); background: var(--blue); color: var(--button-text); }
+    .message-row.chosen .select-check svg { display: block; }
+    .message-row .stream-thumb { width: 58px; height: 58px; }
+    .agent-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; }
+    .agent-icon.news, .agent-icon.game, .agent-icon.security, .agent-icon.job { background: var(--blue-soft); color: var(--blue-text); }
+    .row-main { min-width: 0; }
+    .row-top { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+    .row-top .time { margin-left: auto; white-space: nowrap; }
+    .row-top .unread-dot { width: 7px; height: 7px; background: var(--blue); border-radius: 50%; flex: none; }
+    .row-title { display: block; font: 600 15px/1.3 "Space Grotesk", sans-serif; margin: 5px 0 4px; }
+    .row-snippet { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .row-badge { display: inline-block; margin-top: 9px; color: var(--red); font-size: 11px; font-weight: 700; }
+    .row-saved { display: inline-flex; align-items: center; gap: 3px; margin-top: 7px; color: var(--blue-text); font-size: 11px; font-weight: 700; }
+    .row-saved svg { width: 12px; height: 12px; }
+    .empty { padding: 42px 28px; text-align: center; color: var(--muted); }
+    .empty svg { width: 32px; height: 32px; color: var(--blue); }
+    .empty h3 { margin: 13px 0 4px; color: var(--text); }
+    .empty p { margin: 0; font-size: 14px; }
+    .detail-pane { min-width: 0; min-height: 0; }
+    .detail-scroll { height: 100%; overflow-y: auto; padding: 28px 34px 42px; }
+    .back-btn { display: none; align-items: center; gap: 8px; min-height: 44px; border: 0; background: transparent; color: var(--blue-text); font-weight: 600; padding: 0; margin: -7px 0 14px; }
+    .detail-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .detail-agent { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; font-weight: 600; }
+    .detail-agent .agent-icon { width: 36px; height: 36px; border-radius: 10px; }
+    .detail-agent .agent-icon svg { width: 17px; height: 17px; }
+    .detail-date { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+    .detail-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 22px; }
+    .detail-actions .toolbar-btn { min-height: 38px; }
+    .detail-actions svg { width: 16px; height: 16px; }
+    .detail-kicker { display: block; margin-top: 24px; color: var(--blue-text); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .detail-title { margin: 8px 0 11px; max-width: 740px; font: 700 clamp(26px, 2.8vw, 38px)/1.12 "Space Grotesk", sans-serif; letter-spacing: -.05em; overflow-wrap: anywhere; }
+    .detail-summary { margin: 0; max-width: 700px; color: var(--muted); font-size: 16px; line-height: 1.65; }
+    .meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 21px; }
+    .chip { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 7px; background: var(--surface-soft); border: 1px solid var(--line); font-size: 12px; font-weight: 600; }
+    .chip.danger { color: var(--red); background: var(--red-soft); border-color: transparent; }
+    .chip.success { color: var(--green); background: var(--green-soft); border-color: transparent; }
+    .chip.warn { color: var(--amber); background: var(--amber-soft); border-color: transparent; }
+    .detail-section { margin-top: 30px; padding-top: 25px; border-top: 1px solid var(--line); }
+    .detail-section h3 { margin: 0 0 11px; font-size: 15px; letter-spacing: -.01em; }
+    .detail-section p { margin: 0 0 13px; max-width: 690px; line-height: 1.7; }
+    .detail-section p:last-child { margin-bottom: 0; }
+    .detail-section ul { margin: 0; padding-left: 20px; line-height: 1.7; }
+    .detail-section li + li { margin-top: 8px; }
+    .quote-card { border-left: 3px solid var(--blue); background: var(--surface-soft); border-radius: 0 11px 11px 0; padding: 17px 20px; }
+    .quote-card p { margin: 0; }
+    .primary-btn, .outline-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 43px; padding: 8px 15px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 14px; }
+    .primary-btn { background: var(--blue); color: var(--button-text); border: 1px solid var(--blue); }
+    .primary-btn:hover { filter: brightness(1.09); color: var(--button-text); }
+    .outline-btn { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+    .primary-btn svg, .outline-btn svg { width: 17px; height: 17px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 27px; }
+    .media-preview { position: relative; margin: 24px 0 0; border: 1px solid var(--line); border-radius: 13px; overflow: hidden; background: var(--surface-soft); }
+    .media-preview img { display: block; width: 100%; aspect-ratio: 16 / 8.5; object-fit: cover; }
+    .media-preview figcaption { padding: 9px 13px; color: var(--muted); font-size: 12px; }
+    .media-unavailable { padding: 38px 15px; color: var(--muted); text-align: center; font-size: 13px; }
+    .media-preview.expired img { filter: grayscale(.8) brightness(.65); }
+    .media-preview .status-overlay { position: absolute; top: 12px; left: 12px; padding: 6px 10px; border-radius: 7px; background: rgba(15,17,16,.88); color: #fff; font-size: 12px; font-weight: 700; }
+    .attachment-list { display: grid; gap: 8px; }
+    .attachment-list a { display: flex; align-items: center; gap: 9px; width: fit-content; min-height: 40px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; font-size: 13px; }
+    .attachment-list a svg { width: 16px; height: 16px; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 26px; }
+    .info-tile { border: 1px solid var(--line); border-radius: 11px; padding: 14px 16px; }
+    .info-tile small { display: block; color: var(--muted); font-size: 12px; }
+    .info-tile strong { display: block; margin-top: 3px; font-size: 14px; }
+    .copy-block { border: 1px solid var(--line); border-radius: 11px; margin-top: 12px; overflow: hidden; }
+    .copy-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px 9px 16px; background: var(--surface-soft); border-bottom: 1px solid var(--line); }
+    .copy-head strong { font-size: 13px; }
+    .copy-head button { display: inline-flex; align-items: center; gap: 7px; min-height: 35px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; color: var(--blue-text); font-size: 12px; font-weight: 700; }
+    .copy-head svg { width: 15px; height: 15px; }
+    .copy-block p { margin: 0; padding: 15px 16px; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+    .bottom-nav { display: none; }
+    .toast { position: fixed; z-index: 30; left: 50%; bottom: 25px; transform: translateX(-50%); background: var(--sidebar); color: white; padding: 10px 15px; border-radius: 9px; font-size: 13px; box-shadow: var(--shadow); }
+    [hidden] { display: none !important; }
+    @media (max-width: 1050px) {
+      .shell { grid-template-columns: 76px minmax(0, 1fr); }
+      .sidebar { align-items: center; padding-inline: 9px; }
+      .brand { padding: 0; }
+      .brand > span:last-child, .nav-label, .nav-btn span:not(.count), .nav-btn .count, .sidebar-footer { display: none; }
+      .nav-btn { justify-content: center; padding: 0; width: 48px; }
+      .content { padding: 22px; }
+      .inbox-grid { grid-template-columns: minmax(290px, 360px) minmax(0, 1fr); }
+      .detail-scroll { padding-inline: 24px; }
+      .feature-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+      .feature-main { min-height: 390px; }
+      .week-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .week-item:nth-child(3) { border-left: 0; }
+      .week-item:nth-child(n+3) { border-top: 1px solid var(--line); }
+      .week-item:nth-child(3) { padding-left: 0; }
+    }
+    @media (max-width: 900px) {
+      .shell { display: block; height: auto; min-height: 100dvh; overflow: visible; }
+      .sidebar { display: none; }
+      .content { display: block; padding: 18px 14px 0; }
+      .intro { align-items: start; margin-bottom: 19px; }
+      .intro h1 { font-size: 27px; }
+      .intro p { font-size: 14px; margin-top: 4px; }
+      .summary-pill { font-size: 12px; padding: 6px 9px; }
+      .dashboard { padding-bottom: 88px; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .feature-main { min-height: 330px; }
+      .feature-stack { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
+      .feature-card.news, .feature-card.game { grid-column: 1 / -1; }
+      .feature-card { min-height: 130px; }
+      .dashboard-columns { grid-template-columns: 1fr; }
+      .inbox-commandbar { align-items: start; flex-wrap: wrap; }
+      .inbox-command-actions { width: 100%; justify-content: space-between; }
+      .inbox-grid { display: block; height: auto; min-height: calc(100dvh - 205px); border-radius: 14px; margin-bottom: 86px; }
+      .inbox-pane { border-right: 0; }
+      .list-scroll, .detail-scroll { height: auto; max-height: none; overflow: visible; }
+      .list-controls { padding: 13px; }
+      .mobile-categories { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+      .mobile-categories::-webkit-scrollbar { display: none; }
+      .mobile-categories .filter-btn { flex: none; min-height: 42px; }
+      .message-row { padding: 15px 14px; }
+      .detail-pane { display: none; }
+      body.show-detail .inbox-pane, body.show-detail .inbox-commandbar, body.show-detail .bulk-bar, body.show-detail .intro, body.show-detail .dashboard { display: none; }
+      body.show-detail .detail-pane { display: block; }
+      body.show-detail .inbox-grid { min-height: calc(100dvh - 190px); }
+      .detail-scroll { padding: 19px 18px 34px; }
+      .back-btn { display: inline-flex; }
+      .detail-title { font-size: 27px; }
+      .info-grid { grid-template-columns: 1fr 1fr; }
+      .bottom-nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 6px 5px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
+      .bottom-nav button { display: grid; justify-items: center; gap: 2px; min-height: 53px; padding: 5px 1px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 10px; font-weight: 600; }
+      .bottom-nav button.active { color: var(--blue-text); background: var(--blue-soft); }
+      .bottom-nav svg { width: 19px; height: 19px; }
+      .toast { bottom: 87px; max-width: calc(100% - 30px); text-align: center; }
+    }
+    @media (max-width: 620px) {
+      .feature-stack { grid-template-columns: 1fr; }
+      .feature-card.news, .feature-card.game { grid-column: auto; }
+    }
+    @media (max-width: 420px) {
+      .intro { align-items: start; }
+      .summary-pill { display: none; }
+      .feature-main { min-height: 292px; padding: 20px; }
+      .feature-main strong { font-size: 31px; }
+      .feature-card { min-height: 116px; }
+      .week-item { padding: 18px 11px; }
+      .week-item .week-value { font-size: 32px; }
+      .week-item .week-title { font-size: 13px; }
+      .stream-row { grid-template-columns: 54px minmax(0, 1fr); }
+      .stream-thumb { width: 54px; height: 54px; }
+      .stream-row time { display: none; }
+      .detail-actions { gap: 5px; }
+      .detail-actions .toolbar-btn { flex: 1 1 auto; justify-content: center; }
+      .info-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Pular para o conteúdo</a>
+  <svg class="sr-only" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-inbox" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13h5l2 3h4l2-3h5"/></symbol>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-game" viewBox="0 0 24 24"><path d="M6.5 9h11a4 4 0 0 1 3.8 3l.8 3.3a2.6 2.6 0 0 1-4.2 2.6L15.5 16h-7l-2.4 1.9a2.6 2.6 0 0 1-4.2-2.6l.8-3.3a4 4 0 0 1 3.8-3Z"/><path d="M8 11v4M6 13h4M16.5 12h.01M18.5 14h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 20 5v6c0 5-3.4 8.2-8 11-4.6-2.8-8-6-8-11V5l8-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-sentinel-art" viewBox="0 0 120 120"><path d="M60 10 101 26v29c0 27-16 47-41 58C35 102 19 82 19 55V26L60 10Z"/><path d="M60 24 88 35v20c0 18-10 31-28 41-18-10-28-23-28-41V35L60 24Z"/><path d="m47 58 9 9 19-21"/><path d="M8 49h12m80 0h12M11 70h12m74 0h12M31 14l8 11m50-11-8 11"/></symbol>
+    <symbol id="i-job" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18M10 13v2h4v-2"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v18l-7-5-7 5V4Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4 8.3 8.3 0 1 0 20 14.2Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M12 17v-6m0 0-3 3m3-3 3 3"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></symbol>
+    <symbol id="i-attachment" viewBox="0 0 24 24"><path d="m8 12.5 6.7-6.7a3 3 0 0 1 4.2 4.2l-8.5 8.5a5 5 0 0 1-7.1-7.1l8.5-8.5"/></symbol>
+  </svg>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="Navegação principal">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg class="brand-logo" viewBox="48 72 355 328"><defs><linearGradient id="logo-blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b97ff"/><stop offset="1" stop-color="#0557e8"/></linearGradient></defs><path fill="url(#logo-blue)" d="M58 82h119c23 0 39 8 55 25l55 57-33 19-52-55c-8-8-16-11-27-11H84Z"/><path fill="url(#logo-blue)" d="M87 195h79c18 0 31-10 39-34l29 26c-16 28-40 42-72 42l46 44 2 30h-30l-56-65-36-36Z"/><path fill="url(#logo-blue)" d="M392 175l-26 34h-38c-40 0-70 30-73 70-4 42 26 76 72 76h40l26 34h-67c-64 0-105-43-105-105s46-109 107-109Z"/></svg></span><span>alfredos<small>sua central pessoal</small></span></div>
+      <div>
+        <div class="nav-label">Explorar</div>
+        <nav class="nav-list" id="desktop-nav"></nav>
+      </div>
+      <div class="sidebar-footer">PROTÓTIPO INTERATIVO<strong>Somente dados fictícios</strong></div>
+    </aside>
+
+    <div class="workspace">
+      <main class="content" id="main">
+        <div class="intro">
+          <div><div class="eyebrow">Alfredos · protótipo com exemplos</div><h1 id="page-title">Seu radar</h1><p id="page-subtitle">O que os Alfredos encontraram para você.</p></div>
+          <div class="summary"><span class="summary-pill" id="unread-count">0 não lidas</span><button class="icon-btn" id="theme-toggle" type="button" aria-label="Ativar modo claro"><svg aria-hidden="true"><use href="#i-sun"/></svg></button></div>
+        </div>
+        <div class="dashboard" id="dashboard"></div>
+        <div class="inbox-shell" id="inbox-shell" hidden>
+          <div class="inbox-commandbar">
+            <div><span class="eyebrow">Organize seu fluxo</span><strong id="inbox-count">0 mensagens</strong></div>
+            <div class="inbox-command-actions"><label class="sort-control">Ordenar <select id="sort-order" aria-label="Ordenar mensagens"><option value="newest">Mais recentes</option><option value="oldest">Mais antigas</option></select></label><button class="toolbar-btn" id="select-mode" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-select"/></svg>Selecionar</button></div>
+          </div>
+          <div class="bulk-bar" id="bulk-bar" hidden>
+            <strong id="selected-count">0 selecionadas</strong>
+            <button type="button" id="select-all">Selecionar todas as visíveis</button>
+            <span class="bulk-spacer"></span>
+            <button type="button" data-bulk="read">Marcar lidas</button>
+            <button type="button" data-bulk="unread">Marcar não lidas</button>
+            <button type="button" data-bulk="save">Salvar</button>
+            <button type="button" data-bulk="archive" id="bulk-archive">Arquivar</button>
+            <button type="button" id="clear-selection">Limpar</button>
+          </div>
+          <div class="inbox-grid" id="inbox-grid">
+          <section class="inbox-pane" aria-label="Lista de mensagens">
+            <div class="list-controls">
+              <label class="search-wrap"><span class="sr-only">Buscar mensagens</span><svg aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Buscar mensagens" autocomplete="off"></label>
+              <div class="mobile-categories" id="mobile-categories" aria-label="Filtrar por bot"></div>
+              <div class="filter-row" aria-label="Filtros de mensagens"><button class="filter-btn active" type="button" data-filter="all">Todas</button><button class="filter-btn" type="button" data-filter="unread">Não lidas</button><button class="filter-btn" type="button" data-filter="saved">Salvas</button></div>
+            </div>
+            <div class="list-scroll" id="message-list"></div>
+          </section>
+          <section class="detail-pane" aria-label="Detalhe da mensagem" id="message-detail"></section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <nav class="bottom-nav" id="mobile-nav" aria-label="Categorias"></nav>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    const icons = { dashboard: "i-dashboard", all: "i-inbox", news: "i-news", game: "i-game", security: "i-shield", job: "i-job", saved: "i-bookmark", archived: "i-archive" };
+    const labels = { dashboard: "Painel", all: "Mensagens", news: "Jornalista", game: "Gamer", security: "Sentinela", job: "Secretário", saved: "Salvos", archived: "Arquivadas" };
+    const mobileLabels = { dashboard: "Painel", all: "Mensagens", saved: "Salvos", archived: "Arquivo" };
+    const messages = [
+      { id: "s1", bot: "security", agent: "Alfredo Sentinela", title: "Dependência vulnerável em projeto pessoal", summary: "Uma atualização de segurança merece atenção no repositório portfolio-app.", time: "09:42", day: "Hoje", priority: "Atenção alta", severity: "Alta", repository: "portfolio-app", dependency: "exemplo-de-pacote", current: "2.4.1", safe: "2.4.3", details: "A versão instalada contém uma falha conhecida. Atualize a dependência e execute os testes do projeto antes de publicar novamente.", url: "https://github.com/advisories" },
+      { id: "j1", bot: "job", agent: "Alfredo Secretário", title: "Desenvolvedor Front-end Júnior", summary: "Vaga remota com boa aderência ao seu perfil. Textos da candidatura prontos para copiar.", time: "08:43", day: "Hoje", company: "Horizonte Digital", score: "8/10", mode: "Remoto", location: "Brasil", reason: "Boa combinação de React, JavaScript e projetos práticos com o nível pedido.", url: "https://portal.gupy.io/", texts: [{ title: "Resumo profissional", value: "Desenvolvedor em início de carreira com experiência prática em interfaces web, JavaScript e React. Busco contribuir com produtos acessíveis, claros e bem construídos." }, { title: "Áreas de interesse", value: "Desenvolvimento front-end, experiência do usuário e construção de aplicações web." }, { title: "Sobre você", value: "Tenho interesse em transformar problemas reais em interfaces simples de usar. Nos meus projetos, trabalho com JavaScript e React, cuido da organização do código e procuro validar as decisões com testes e feedback. A oportunidade me interessa pela atuação em produto digital e pelo espaço para aprender com a equipe." }] },
+      { id: "n1", bot: "news", agent: "Alfredo Jornalista", title: "Node.js anuncia melhorias para aplicações", summary: "Mudanças no runtime facilitam diagnóstico e manutenção de serviços em produção.", time: "08:07", day: "Hoje", source: "Node.js Blog", category: "Linguagens", score: "9/10", why: "Vale acompanhar porque afeta a observabilidade e o custo de manutenção de projetos Node em uso diário.", url: "https://nodejs.org/en/blog", media: { url: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1200&q=80", alt: "Pessoas trabalhando com computadores", caption: "Foto ilustrativa usada somente neste protótipo" }, attachments: [{ label: "Material complementar (exemplo)", url: "https://nodejs.org/en/blog" }] },
+      { id: "g1", bot: "game", agent: "Alfredo Gamer", title: "Bread and Fred está grátis", summary: "Jogo gratuito por tempo limitado na Epic Games Store. Resgate até quinta-feira.", time: "23:01", day: "Ontem", status: "Disponível", platform: "PC · Epic Games", end: "Quinta-feira, 18h", thumbnail: "https://www.gamerpower.com/offers/1/6b0857f437cbd.jpg", url: "https://www.gamerpower.com/open/bread-and-fred-epic-games-giveaway" },
+      { id: "n2", bot: "news", agent: "Alfredo Jornalista", title: "GitHub amplia recursos de segurança para Actions", summary: "Nova opção ajuda a detectar vazamentos em logs de execução dos workflows.", time: "16:07", day: "Ontem", source: "GitHub Changelog", category: "Segurança", score: "8/10", why: "Seu projeto usa GitHub Actions; vale revisar os logs e o tratamento de secrets dos bots.", url: "https://github.blog/changelog/" },
+      { id: "s2", bot: "security", agent: "Alfredo Sentinela", title: "Auditoria diária concluída", summary: "12 repositórios analisados. Nenhum novo risco crítico encontrado.", time: "06:03", day: "Ontem", severity: "Informativo", repository: "12 repositórios", details: "A auditoria verificou dependências e versões disponíveis. Um alerta de atualização foi identificado, sem vulnerabilidade crítica nova.", url: "https://github.com/" },
+      { id: "j2", bot: "job", agent: "Alfredo Secretário", title: "Pessoa Desenvolvedora Web", summary: "Vaga híbrida avaliada com aderência 7/10.", time: "08:41", day: "Terça-feira", company: "Norte Labs", score: "7/10", mode: "Híbrido", location: "Rio de Janeiro", reason: "A stack é próxima da sua experiência; confirme os dias presenciais antes de aplicar.", url: "https://portal.gupy.io/", texts: [{ title: "Sobre você", value: "Atuo em projetos de desenvolvimento web e tenho interesse em construir experiências acessíveis e consistentes. Busco uma equipe em que eu possa colaborar e evoluir tecnicamente." }] },
+      { id: "g2", bot: "game", agent: "Alfredo Gamer", title: "Strange Antiquities", summary: "A oferta terminou; o jogo permanece no histórico para referência.", time: "23:00", day: "Terça-feira", status: "Encerrado", platform: "PC · Epic Games", end: "Oferta encerrada", thumbnail: "https://www.gamerpower.com/offers/1/6b119210cd1c2.jpg", url: "https://www.gamerpower.com/open/strange-antiquities-epic-games-giveaway" }
+    ];
+    const read = new Set(["g1", "n2", "s2", "j2", "g2"]);
+    const saved = new Set();
+    const archived = new Set();
+    const selectedIds = new Set();
+    const botRuns = [
+      { bot: "news", last: "Hoje · 08:05", status: "Concluído" },
+      { bot: "game", last: "Ontem · 23:00", status: "Concluído" },
+      { bot: "security", last: "Hoje · 09:40", status: "Concluído" },
+      { bot: "job", last: "Hoje · 08:40", status: "Concluído" }
+    ];
+    const state = { category: "dashboard", filter: "all", query: "", sort: "newest", selectMode: false, selected: null, theme: "dark" };
+    const icon = (name) => `<svg aria-hidden="true"><use href="#${icons[name] || name}"/></svg>`;
+    const isMobile = () => matchMedia("(max-width: 900px)").matches;
+    const toast = (text) => { const el = document.getElementById("toast"); el.textContent = text; el.hidden = false; clearTimeout(toast.timer); toast.timer = setTimeout(() => el.hidden = true, 2400); };
+    function visibleMessages() {
+      const q = state.query.trim().toLocaleLowerCase("pt-BR");
+      return messages.filter(m => state.category === "archived" ? archived.has(m.id) : !archived.has(m.id))
+        .filter(m => ["all", "archived"].includes(state.category) || state.category === "saved" && saved.has(m.id) || m.bot === state.category)
+        .filter(m => state.filter === "all" || state.filter === "unread" && !read.has(m.id) || state.filter === "saved" && saved.has(m.id))
+        .filter(m => !q || [m.title, m.summary, m.agent, m.source, m.company, m.repository].some(v => String(v || "").toLocaleLowerCase("pt-BR").includes(q)))
+        .sort((a, b) => state.sort === "oldest" ? messages.indexOf(b) - messages.indexOf(a) : messages.indexOf(a) - messages.indexOf(b));
+    }
+    function botArtwork(bot) { return bot === "security" ? icon("i-sentinel-art") : bot === "news" ? `<span class="paper-art"><i></i><i></i><i></i></span>` : icon(bot); }
+    function dashboardThumb(m) {
+      const url = m.bot === "job" ? "/assets/secretario.png" : m.thumbnail || m.media?.url;
+      return `<span class="stream-thumb ${m.bot}" aria-hidden="true">${url ? `<img src="${url}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : ""}<span class="thumb-art ${m.bot}" ${url ? "hidden" : ""}>${botArtwork(m.bot)}</span></span>`;
+    }
+    function renderDashboard() {
+      const active = messages.filter(m => !archived.has(m.id));
+      const game = active.find(m => m.bot === "game" && m.status === "Disponível");
+      const news = active.find(m => m.bot === "news" && m.media);
+      const security = active.find(m => m.bot === "security" && m.severity === "Alta");
+      const job = active.filter(m => m.bot === "job").sort((a, b) => parseInt(b.score) - parseInt(a.score))[0];
+      const focus = game || news || active[0];
+      const focusImage = focus?.thumbnail || focus?.media?.url;
+      const focusLabel = focus?.bot === "game" ? "Gamer · oferta em destaque" : focus?.bot === "news" ? "Jornalista · reportagem" : "Mensagem em destaque";
+      const otherGame = active.find(m => m.bot === "game" && m.id !== focus?.id);
+      const side = [news, security, job, otherGame].filter(m => m && m.id !== focus?.id);
+      const alertCount = active.filter(m => m.bot === "security" && m.severity === "Alta").length;
+      const jobCount = active.filter(m => m.bot === "job").length;
+      const gameCount = active.filter(m => m.bot === "game" && m.status === "Disponível").length;
+      const expiredCount = active.filter(m => m.bot === "game" && m.status === "Encerrado").length;
+      const newsCount = active.filter(m => m.bot === "news").length;
+      const mediaCount = active.filter(m => m.bot === "news" && (m.media || m.attachments?.length)).length;
+      const auditedRepos = parseInt(active.find(m => m.bot === "security" && m.severity !== "Alta")?.repository) || 0;
+      const highestScore = Math.max(0, ...active.filter(m => m.bot === "job").map(m => parseInt(m.score) || 0));
+      const focusCard = focus ? `<button type="button" class="feature-main" data-open="${focus.id}">
+        ${focusImage ? `<img src="${focusImage}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="feature-fallback" hidden>Imagem indisponível na fonte</span>` : `<span class="feature-fallback">${icon(focus.bot)}</span>`}
+        <span class="feature-copy"><span class="feature-kicker">${icon(focus.bot)}${focusLabel}</span><strong>${focus.title}</strong><small>${focus.summary}</small><span class="feature-cta">Abrir mensagem ${icon("i-external")}</span></span>
+      </button>` : `<div class="empty"><h3>Nenhuma mensagem no momento</h3></div>`;
+      const sideCards = side.map(m => `<button type="button" class="feature-card ${m.bot}" data-open="${m.id}">
+        ${m.bot === "job" || m.media?.url || m.thumbnail ? `<img src="${m.bot === "job" ? "/assets/secretario.png" : m.media?.url || m.thumbnail}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="feature-media-fallback ${m.bot}" hidden aria-hidden="true">${botArtwork(m.bot)}</span>` : ""}
+        ${m.bot === "security" ? `<span class="feature-sentinel" aria-hidden="true">${icon("i-sentinel-art")}</span>` : ""}
+        <span class="feature-card-copy"><span class="mini-kicker">${labels[m.bot]}${m.bot === "news" ? " · foto ilustrativa" : m.bot === "game" ? ` · ${m.status}` : m.bot === "job" ? " · oportunidade" : " · proteção"}</span><strong>${m.bot === "security" ? "Dependência vulnerável" : m.title}</strong><small>${m.bot === "news" ? m.source : m.bot === "security" ? `${m.repository} · atualização recomendada` : m.bot === "game" ? `${m.platform} · ${m.end}` : m.summary}</small></span>
+      </button>`).join("");
+      const week = [
+        ["Sentinela", alertCount, alertCount === 1 ? "alerta em aberto" : "alertas em aberto", `${auditedRepos} repositórios verificados na auditoria`],
+        ["Secretário", jobCount, jobCount === 1 ? "vaga selecionada" : "vagas selecionadas", `Melhor aderência: ${highestScore}/10`],
+        ["Gamer", gameCount, gameCount === 1 ? "jogo disponível" : "jogos disponíveis", `${expiredCount} ${expiredCount === 1 ? "oferta encerrada" : "ofertas encerradas"} no histórico`],
+        ["Jornalista", newsCount, newsCount === 1 ? "pauta relevante" : "pautas relevantes", `${mediaCount} ${mediaCount === 1 ? "com foto ou anexo" : "com fotos ou anexos"}`]
+      ];
+      document.getElementById("dashboard").innerHTML = `
+        <section class="dash-section" aria-labelledby="focus-title">
+          <div class="section-head"><h2 id="focus-title">Em foco</h2><p>O que vale abrir primeiro</p></div>
+          <div class="feature-grid">${focusCard}<div class="feature-stack">${sideCards}</div></div>
+        </section>
+        <section class="dash-section" aria-labelledby="week-title">
+          <div class="section-head"><h2 id="week-title">Nesta semana</h2><p>Um retrato dos quatro Alfredos · dados de exemplo</p></div>
+          <div class="week-rail">${week.map(([bot, number, title, note]) => `<div class="week-item"><span class="week-label">${bot}</span><strong class="week-value">${number}</strong><span class="week-title">${title}</span><span class="week-note">${note}</span><span class="week-mark"></span></div>`).join("")}</div>
+        </section>
+        <section class="dash-section dashboard-columns" aria-label="Atividade e funcionamento dos bots">
+          <div class="dash-panel"><div class="section-head"><h2>Na sua caixa</h2><button type="button" class="filter-btn" data-category="all">Ver todas</button></div>${active.slice(0, 6).map(m => `<button type="button" class="stream-row" data-open="${m.id}">${dashboardThumb(m)}<span><span class="stream-bot ${m.bot}">${icon(m.bot)}${labels[m.bot]}</span><strong>${m.title}</strong><small>${m.day.toLowerCase()} · ${m.summary}</small></span><time>${m.time}</time></button>`).join("")}</div>
+          <aside class="bot-panel"><h2>Os bots estão ativos</h2><p>Última execução registrada de cada um.</p>${botRuns.map(run => `<div class="agent-status">${dashboardThumb(active.find(m => m.bot === run.bot) || { bot: run.bot })}<span><span class="bot-name">Alfredo ${labels[run.bot]}</span><span class="bot-last">${run.last}</span></span><span class="run-state">${run.status}</span></div>`).join("")}</aside>
+        </section>`;
+    }
+    function renderNav() {
+      const unreadCount = messages.filter(m => !read.has(m.id) && !archived.has(m.id)).length;
+      document.getElementById("unread-count").textContent = `${unreadCount} não ${unreadCount === 1 ? "lida" : "lidas"}`;
+      document.getElementById("desktop-nav").innerHTML = ["dashboard", "all", "news", "game", "security", "job", "saved", "archived"].map(key => `<button type="button" class="nav-btn ${state.category === key ? "active" : ""}" data-category="${key}" aria-label="${labels[key]}" aria-current="${state.category === key ? "page" : "false"}">${icon(key)}<span>${labels[key]}</span>${key === "all" ? `<span class="count">${unreadCount}</span>` : ""}</button>`).join("");
+      document.getElementById("mobile-nav").innerHTML = ["dashboard", "all", "saved", "archived"].map(key => `<button type="button" class="${state.category === key || key === "all" && ["news", "game", "security", "job"].includes(state.category) ? "active" : ""}" data-category="${key}" aria-label="${mobileLabels[key]}" aria-current="${state.category === key ? "page" : "false"}">${icon(key)}<span>${mobileLabels[key]}</span></button>`).join("");
+      document.getElementById("mobile-categories").innerHTML = ["all", "news", "game", "security", "job"].map(key => `<button type="button" class="filter-btn ${state.category === key ? "active" : ""}" data-category="${key}">${key === "all" ? "Todos" : labels[key]}</button>`).join("");
+      document.getElementById("page-title").textContent = state.category === "dashboard" ? "Seu radar" : state.category === "all" ? "Caixa de entrada" : state.category === "saved" ? "Mensagens salvas" : state.category === "archived" ? "Arquivadas" : labels[state.category];
+      document.getElementById("page-subtitle").textContent = state.category === "dashboard" ? "O que os Alfredos encontraram para você." : state.category === "all" ? "Mensagens dos quatro Alfredos em um só lugar." : state.category === "saved" ? "O que você separou para consultar depois." : state.category === "archived" ? "Mensagens guardadas que você pode restaurar." : `Mensagens do Alfredo ${labels[state.category]}.`;
+      document.getElementById("dashboard").hidden = state.category !== "dashboard";
+      document.getElementById("inbox-shell").hidden = state.category === "dashboard";
+      document.querySelectorAll("[data-filter]").forEach(el => el.classList.toggle("active", el.dataset.filter === state.filter));
+    }
+    function renderInboxToolbar(visible) {
+      const count = visible.length;
+      const unread = visible.filter(m => !read.has(m.id)).length;
+      document.getElementById("inbox-count").textContent = state.category === "archived" ? `${count} ${count === 1 ? "mensagem arquivada" : "mensagens arquivadas"}` : `${count} ${count === 1 ? "mensagem" : "mensagens"} · ${unread} ${unread === 1 ? "nova" : "novas"}`;
+      document.getElementById("sort-order").value = state.sort;
+      const mode = document.getElementById("select-mode");
+      mode.setAttribute("aria-pressed", String(state.selectMode));
+      mode.innerHTML = `${icon("i-select")}${state.selectMode ? "Cancelar seleção" : "Selecionar"}`;
+      document.getElementById("bulk-bar").hidden = !state.selectMode;
+      document.getElementById("selected-count").textContent = `${selectedIds.size} ${selectedIds.size === 1 ? "selecionada" : "selecionadas"}`;
+      const allVisibleSelected = count > 0 && visible.every(m => selectedIds.has(m.id));
+      document.getElementById("select-all").textContent = allVisibleSelected ? "Desmarcar visíveis" : "Selecionar todas as visíveis";
+      document.getElementById("select-all").disabled = count === 0;
+      document.querySelectorAll("[data-bulk]").forEach(button => button.disabled = selectedIds.size === 0);
+      document.querySelector('[data-bulk="save"]').textContent = selectedIds.size > 0 && [...selectedIds].every(id => saved.has(id)) ? "Remover salvos" : "Salvar";
+      document.getElementById("bulk-archive").textContent = state.category === "archived" ? "Restaurar" : "Arquivar";
+    }
+    function renderList() {
+      const visible = visibleMessages();
+      if (!isMobile() && !visible.some(m => m.id === state.selected)) state.selected = visible[0]?.id || null;
+      const groups = [...new Set(visible.map(m => m.day))];
+      document.getElementById("message-list").innerHTML = groups.length ? groups.map(day => {
+        const rows = visible.filter(m => m.day === day);
+        return `<div class="list-heading"><span>${day}</span><small>${rows.length}</small></div>${rows.map(m => `<button type="button" class="message-row ${state.selected === m.id && !state.selectMode ? "active" : ""} ${state.selectMode ? "selecting" : ""} ${selectedIds.has(m.id) ? "chosen" : ""}" data-open="${m.id}" aria-label="${state.selectMode ? "Selecionar" : "Abrir"}: ${m.title}" ${state.selectMode ? `aria-pressed="${selectedIds.has(m.id)}"` : ""}>${state.selectMode ? `<span class="select-check">${icon("i-check")}</span>` : ""}${dashboardThumb(m)}<span class="row-main"><span class="row-top"><span>${m.agent.replace("Alfredo ", "")}</span>${read.has(m.id) ? "" : `<span class="unread-dot" aria-label="Não lida"></span>`}<span class="time">${m.time}</span></span><span class="row-title">${m.title}</span><span class="row-snippet">${m.summary}</span>${m.priority ? `<span class="row-badge">${m.priority}</span>` : ""}${saved.has(m.id) ? `<span class="row-saved">${icon("saved")}Salva</span>` : ""}</span></button>`).join("")}`;
+      }).join("") : `<div class="empty">${icon(state.category === "archived" ? "archived" : "i-search")}<h3>${state.category === "archived" ? "Arquivo vazio" : "Nada por aqui"}</h3><p>${state.category === "archived" ? "As mensagens arquivadas aparecem aqui." : "Tente outra busca ou filtro."}</p></div>`;
+      renderInboxToolbar(visible);
+    }
+    function section(content) { return `<section class="detail-section">${content}</section>`; }
+    function linkButton(url, text) { return `<a class="primary-btn" href="${url}" target="_blank" rel="noopener noreferrer">${text}${icon("i-external")}</a>`; }
+    function mediaFigure(url, alt, caption, expired = false) { return `<figure class="media-preview ${expired ? "expired" : ""}"><img src="${url}" alt="${alt}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="media-unavailable" hidden>Imagem indisponível na fonte</div>${expired ? `<span class="status-overlay">Oferta encerrada</span>` : ""}<figcaption>${caption}</figcaption></figure>`; }
+    function detailBody(m) {
+      if (m.bot === "news") return `${m.media ? mediaFigure(m.media.url, m.media.alt, m.media.caption) : ""}<div class="meta-row"><span class="chip">${m.source}</span><span class="chip">${m.category}</span><span class="chip">Relevância ${m.score}</span></div>${section(`<h3>Por que importa</h3><div class="quote-card"><p>${m.why}</p></div>`)}${m.attachments?.length ? section(`<h3>Anexos e materiais da fonte</h3><div class="attachment-list">${m.attachments.map(a => `<a href="${a.url}" target="_blank" rel="noopener noreferrer">${icon("i-attachment")}${a.label}</a>`).join("")}</div>`) : ""}<div class="cta-row">${linkButton(m.url, "Ler notícia original")}</div>`;
+      if (m.bot === "game") return `${m.thumbnail ? mediaFigure(m.thumbnail, `Imagem de capa de ${m.title}`, "Imagem do jogo fornecida pela GamerPower", m.status === "Encerrado") : ""}<div class="meta-row"><span class="chip ${m.status === "Disponível" ? "success" : "warn"}">${m.status}</span><span class="chip">${m.platform}</span></div><div class="info-grid"><div class="info-tile"><small>Plataforma</small><strong>${m.platform}</strong></div><div class="info-tile"><small>Prazo</small><strong>${m.end}</strong></div></div><div class="cta-row">${m.status === "Disponível" ? linkButton(m.url, "Ir para o resgate") : ""}</div>`;
+      if (m.bot === "security") return `<div class="meta-row"><span class="chip ${m.severity === "Alta" ? "danger" : "success"}">${m.severity === "Alta" ? "Prioridade alta" : "Sem risco crítico novo"}</span><span class="chip">${m.repository}</span></div>${m.dependency ? `<div class="info-grid"><div class="info-tile"><small>Dependência</small><strong>${m.dependency}</strong></div><div class="info-tile"><small>Versão atual → segura</small><strong>${m.current} → ${m.safe}</strong></div></div>` : ""}${section(`<h3>O que fazer</h3><p>${m.details}</p>`)}<div class="cta-row">${linkButton(m.url, "Abrir referência")}</div>`;
+      return `<div class="meta-row"><span class="chip">${m.company}</span><span class="chip">${m.mode}</span><span class="chip">Aderência ${m.score}</span></div><div class="info-grid"><div class="info-tile"><small>Empresa</small><strong>${m.company}</strong></div><div class="info-tile"><small>Local</small><strong>${m.location}</strong></div></div>${section(`<h3>Por que combina com você</h3><p>${m.reason}</p>`)}${section(`<h3>Textos para candidatura</h3>${m.texts.map((t,i) => `<div class="copy-block"><div class="copy-head"><strong>${t.title}</strong><button type="button" data-copy="${i}">${icon("i-copy")}Copiar</button></div><p>${t.value}</p></div>`).join("")}`)}<div class="cta-row">${linkButton(m.url, "Abrir vaga")}</div>`;
+    }
+    function renderDetail() {
+      const m = messages.find(x => x.id === state.selected);
+      const root = document.getElementById("message-detail");
+      if (!m) { root.innerHTML = `<div class="empty">${icon("i-inbox")}<h3>Escolha uma mensagem</h3><p>O conteúdo aparece aqui para você ler e organizar.</p></div>`; return; }
+      const isArchived = archived.has(m.id);
+      root.innerHTML = `<div class="detail-scroll">
+        <button class="back-btn" type="button" id="back-to-list">${icon("i-back")}Voltar às mensagens</button>
+        <div class="detail-top"><div class="detail-agent"><span class="agent-icon ${m.bot}">${icon(m.bot)}</span><span>${m.agent}<span class="detail-date">${m.day} · ${m.time}</span></span></div>${!read.has(m.id) ? `<span class="chip">Nova</span>` : ""}</div>
+        <span class="detail-kicker">${labels[m.bot]} · ${m.source || m.company || m.platform || m.repository || "Mensagem"}</span>
+        <h2 class="detail-title">${m.title}</h2><p class="detail-summary">${m.summary}</p>
+        <div class="detail-actions"><button class="toolbar-btn" type="button" id="mark-read">${icon("i-check")}${read.has(m.id) ? "Marcar não lida" : "Marcar lida"}</button><button class="toolbar-btn" type="button" id="save" aria-pressed="${saved.has(m.id)}">${icon("saved")}${saved.has(m.id) ? "Remover dos salvos" : "Salvar"}</button><button class="toolbar-btn" type="button" id="archive">${icon(isArchived ? "i-restore" : "i-archive")}${isArchived ? "Restaurar" : "Arquivar"}</button></div>
+        ${detailBody(m)}
+      </div>`;
+    }
+    function render() { renderNav(); if (state.category === "dashboard") renderDashboard(); else { renderList(); renderDetail(); } }
+    function openMessage(id, push = true) { if (state.category === "dashboard") { state.category = "all"; state.filter = "all"; } if (archived.has(id)) state.category = "archived"; state.selectMode = false; selectedIds.clear(); state.selected = id; read.add(id); if (push && isMobile()) history.pushState({ message: id }, "", `#${id}`); document.body.classList.toggle("show-detail", isMobile()); render(); if (isMobile()) scrollTo(0, 0); }
+    function backToList(push = true) { state.selected = null; document.body.classList.remove("show-detail"); if (push && location.hash) history.pushState({}, "", location.pathname + location.search); render(); scrollTo(0, 0); }
+    function setCategory(category) { state.category = category; state.filter = "all"; state.query = ""; state.selectMode = false; selectedIds.clear(); document.getElementById("search").value = ""; state.selected = null; backToList(); }
+    function applyBulk(action) {
+      if (!selectedIds.size) return;
+      const ids = [...selectedIds];
+      if (action === "read") ids.forEach(id => read.add(id));
+      if (action === "unread") ids.forEach(id => read.delete(id));
+      if (action === "save") { const remove = ids.every(id => saved.has(id)); ids.forEach(id => remove ? saved.delete(id) : saved.add(id)); }
+      if (action === "archive") { ids.forEach(id => state.category === "archived" ? archived.delete(id) : archived.add(id)); state.selected = null; }
+      selectedIds.clear();
+      render();
+      toast(action === "archive" ? state.category === "archived" ? `${ids.length} restauradas` : `${ids.length} arquivadas` : `${ids.length} mensagens atualizadas`);
+    }
+    document.addEventListener("click", async (event) => {
+      const category = event.target.closest("[data-category]");
+      if (category) { setCategory(category.dataset.category); return; }
+      const filter = event.target.closest("[data-filter]");
+      if (filter) { state.filter = filter.dataset.filter; selectedIds.clear(); state.selected = null; backToList(); return; }
+      if (event.target.closest("#select-mode")) { state.selectMode = !state.selectMode; selectedIds.clear(); document.body.classList.remove("show-detail"); render(); return; }
+      if (event.target.closest("#select-all")) { const visible = visibleMessages(); const allSelected = visible.length && visible.every(m => selectedIds.has(m.id)); visible.forEach(m => allSelected ? selectedIds.delete(m.id) : selectedIds.add(m.id)); renderList(); return; }
+      if (event.target.closest("#clear-selection")) { selectedIds.clear(); renderList(); return; }
+      const bulk = event.target.closest("[data-bulk]");
+      if (bulk) { applyBulk(bulk.dataset.bulk); return; }
+      const row = event.target.closest("[data-open]");
+      if (row) { if (state.selectMode) { selectedIds.has(row.dataset.open) ? selectedIds.delete(row.dataset.open) : selectedIds.add(row.dataset.open); renderList(); } else openMessage(row.dataset.open); return; }
+      if (event.target.closest("#back-to-list")) { backToList(); return; }
+      if (event.target.closest("#mark-read")) { const wasRead = read.has(state.selected); wasRead ? read.delete(state.selected) : read.add(state.selected); render(); toast(wasRead ? "Marcada como não lida" : "Marcada como lida"); return; }
+      if (event.target.closest("#save")) { const wasSaved = saved.has(state.selected); wasSaved ? saved.delete(state.selected) : saved.add(state.selected); if (wasSaved && state.category === "saved") backToList(); else render(); toast(wasSaved ? "Removida das salvas" : "Mensagem salva"); return; }
+      if (event.target.closest("#archive")) { const wasArchived = archived.has(state.selected); wasArchived ? archived.delete(state.selected) : archived.add(state.selected); state.selected = null; backToList(); toast(wasArchived ? "Mensagem restaurada" : "Mensagem arquivada"); return; }
+      const copy = event.target.closest("[data-copy]");
+      if (copy) { const m = messages.find(x => x.id === state.selected); const value = m?.texts?.[Number(copy.dataset.copy)]?.value; if (value) { try { await navigator.clipboard.writeText(value); toast("Texto copiado"); } catch { toast("Abra por localhost para permitir cópia"); } } return; }
+      if (event.target.closest("#theme-toggle")) { state.theme = state.theme === "light" ? "dark" : "light"; document.documentElement.dataset.theme = state.theme; document.getElementById("theme-toggle").innerHTML = icon(state.theme === "light" ? "i-moon" : "i-sun"); document.getElementById("theme-toggle").setAttribute("aria-label", state.theme === "light" ? "Ativar modo escuro" : "Ativar modo claro"); }
+    });
+    document.getElementById("search").addEventListener("input", e => { state.query = e.target.value; selectedIds.clear(); state.selected = null; renderList(); renderDetail(); });
+    document.getElementById("sort-order").addEventListener("change", e => { state.sort = e.target.value; renderList(); renderDetail(); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && state.selectMode) { state.selectMode = false; selectedIds.clear(); render(); } });
+    addEventListener("popstate", () => { const id = location.hash.slice(1); if (id && messages.some(m => m.id === id)) openMessage(id, false); else backToList(false); });
+    addEventListener("resize", () => { if (!isMobile()) document.body.classList.remove("show-detail"); render(); });
+    if (location.hash && messages.some(m => m.id === location.hash.slice(1))) openMessage(location.hash.slice(1), false); else render();
+  </script>
+</body>
+</html>
