@@ -127,7 +127,7 @@ Nas próximas execuções, itens já registrados não são reenviados. Os workfl
 - `games-messages.json`: guarda, por jogo já enviado pelo Alfredo Gamer, o índice do destinatário e o `messageId` de cada mensagem no Telegram e o `end_date` da promoção. O chat ID real é resolvido a partir dos secrets na execução. Entradas já notificadas são removidas automaticamente 60 dias depois.
 - `sentinela-history.json`: guarda somente HMAC-SHA256 dos alertas (chave: token do GitHub usado pelo Sentinela). A troca desse token reinicia a deduplicação; alguns alertas podem ser reenviados.
 
-Na migração para o formato seguro, o histórico legível do Sentinela foi zerado. A primeira execução após esta mudança pode reenviar até `SENTINELA_MAX_ALERTS` alertas já vistos. Os dados que existiam em commits anteriores continuam no histórico do Git.
+Na migração para o formato seguro, o histórico legível do Sentinela foi zerado. As próximas execuções podem reenviar até `SENTINELA_MAX_ALERTS` alertas já vistos por vez, até o histórico ser repovoado. Os dados que existiam em commits anteriores continuam no histórico do Git.
 - `secretario-vagas-history.json`: guarda um hash (HMAC-SHA256) de cada vaga já avaliada ou enviada pelo Alfredo Secretário, para que ela não seja avaliada nem enviada de novo. O id da vaga nunca é gravado em texto puro (ver [Privacidade](#privacidade)).
 
 ## Agendamentos
