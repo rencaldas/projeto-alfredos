@@ -123,8 +123,11 @@ Os bots registram automaticamente o que já foi enviado em arquivos versionados:
 
 Nas próximas execuções, itens já registrados não são reenviados. Os workflows fazem commit e push desses arquivos somente quando houver alteração.
 
-- `daily-log.json`: log leve alimentado pelo Jornalista, Gamer e Sentinela sempre que enviam algo (título, resumo, link e data/hora). Era a fonte do antigo relatório diário do Secretário e hoje não tem consumidor; foi mantido para o dashboard público planejado. Entradas com mais de 30 dias são removidas automaticamente a cada gravação.
-- `games-messages.json`: guarda, por jogo já enviado pelo Alfredo Gamer, o `chatId`/`messageId` de cada mensagem no Telegram e o `end_date` da promoção — é o que permite ao bot voltar numa mensagem antiga quando o jogo deixa de estar disponível (ver [detalhes abaixo](#alfredo-gamer--jogos-encerrados)). Entradas já notificadas são removidas automaticamente 60 dias depois.
+- `daily-log.json`: log leve alimentado pelo Jornalista e Gamer sempre que enviam algo (título, resumo, link e data/hora). Era a fonte do antigo relatório diário do Secretário e hoje não tem consumidor; foi mantido para o dashboard público planejado. Entradas com mais de 30 dias são removidas automaticamente a cada gravação. O Sentinela não escreve detalhes de repositórios nesse arquivo público.
+- `games-messages.json`: guarda, por jogo já enviado pelo Alfredo Gamer, o índice do destinatário e o `messageId` de cada mensagem no Telegram e o `end_date` da promoção. O chat ID real é resolvido a partir dos secrets na execução. Entradas já notificadas são removidas automaticamente 60 dias depois.
+- `sentinela-history.json`: guarda somente HMAC-SHA256 dos alertas (chave: token do GitHub usado pelo Sentinela). A troca desse token reinicia a deduplicação; alguns alertas podem ser reenviados.
+
+Na migração para o formato seguro, o histórico legível do Sentinela foi zerado. A primeira execução após esta mudança pode reenviar até `SENTINELA_MAX_ALERTS` alertas já vistos. Os dados que existiam em commits anteriores continuam no histórico do Git.
 - `secretario-vagas-history.json`: guarda um hash (HMAC-SHA256) de cada vaga já avaliada ou enviada pelo Alfredo Secretário, para que ela não seja avaliada nem enviada de novo. O id da vaga nunca é gravado em texto puro (ver [Privacidade](#privacidade)).
 
 ## Agendamentos
@@ -167,7 +170,7 @@ Para testar localmente sem enviar nada nem gravar histórico, use `ALFREDO_NEWS_
 
 Além de enviar jogos gratuitos inéditos, o Gamer avisa quando um jogo já enviado deixa de estar disponível, pra você não abrir uma mensagem antiga achando que ainda dá pra resgatar.
 
-1. **Registro no envio**: ao mandar um jogo, o bot guarda em `.github/state/games-messages.json` o `chatId`/`messageId` de cada mensagem enviada (um por destinatário) e o `end_date` da promoção informado pela GamerPower.
+1. **Registro no envio**: ao mandar um jogo, o bot guarda em `.github/state/games-messages.json` o índice do destinatário e o `messageId` de cada mensagem enviada e o `end_date` da promoção informado pela GamerPower. A ordem dos chat IDs configurados deve permanecer igual enquanto houver jogos pendentes.
 2. **Checagem a cada execução**: antes de buscar jogos novos, o bot varre esse registro atrás de jogos cujo `end_date` já passou e que ainda não foram notificados.
 3. **Apagar ou editar**: para cada mensagem encontrada, o bot tenta apagá-la (`deleteMessage`). Isso só funciona se a mensagem tiver menos de 48h — limite do próprio Telegram, sem exceção para mensagens do bot. Como as promoções da Epic costumam durar vários dias, na prática a mensagem quase sempre já passou desse prazo; nesse caso o bot cai no plano B e edita a legenda (`editMessageCaption`) deixando só o nome do jogo e um aviso curto de que a promoção encerrou.
 4. **Idempotência**: cada jogo só é notificado uma vez (`expiredNotifiedAt` em `games-messages.json`); entradas já notificadas somem do arquivo depois de 60 dias, pra ele não crescer indefinidamente.

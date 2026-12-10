@@ -1,16 +1,16 @@
 import { Buffer } from 'node:buffer';
 import { loadHistory, markSent, saveHistory, uniqueUnsent } from './history.mjs';
-import { loadDailyLog, recordActivity, saveDailyLog } from './daily-log.mjs';
+import { escapeHtml, hashAlertId } from './sentinela-security.mjs';
+import { parseCsprojPackages, parsePomDependencies } from './sentinela-xml.mjs';
 import { optionalEnv, requireEnv, sendTelegramMessage } from './telegram.mjs';
 
 const HISTORY_PATH = '.github/state/sentinela-history.json';
-const DAILY_LOG_PATH = '.github/state/daily-log.json';
-const AGENT_NAME = 'Alfredo Sentinela';
 const DEFAULT_MAX_REPOS = 100;
 const DEFAULT_MAX_ALERTS = 25;
 const DEFAULT_MAX_DEPENDENCIES_PER_REPO = 800;
 const DEFAULT_UPDATE_MAJOR_GAP = 1;
 const OSV_BATCH_SIZE = 1000;
+const MAX_MANIFEST_BYTES = 1024 * 1024;
 const GITHUB_API = 'https://api.github.com';
 
 const botToken = optionalEnv(
@@ -41,7 +41,13 @@ if (!githubToken) {
 }
 
 const history = await loadHistory(HISTORY_PATH);
-const dailyLog = await loadDailyLog(DAILY_LOG_PATH);
+// A chave ja existe como secret do workflow. IDs antigos em texto puro sao descartados.
+const safeHistory = history.sent.filter((id) => /^[a-f0-9]{64}$/.test(id));
+if (safeHistory.length !== history.sent.length) {
+  history.sent = safeHistory;
+  history.sentSet = new Set(safeHistory);
+  history.needsSave = true;
+}
 const targets = parseTargets(optionalEnv('SENTINELA_TARGETS', ''));
 const repositories = await discoverRepositories(targets);
 const selectedRepositories = repositories
@@ -56,7 +62,7 @@ for (const repo of selectedRepositories) {
     const audit = await auditRepository(repo);
     audits.push(audit);
     allDependencies.push(...audit.dependencies);
-    console.log(`${repo.full_name}: ${audit.dependencies.length} dependências detectadas.`);
+    console.log(`Repositório auditado: ${audit.dependencies.length} dependências detectadas.`);
   } catch (error) {
     audits.push({
       repo,
@@ -66,7 +72,7 @@ for (const repo of selectedRepositories) {
       outdated: [],
       errors: [error.message]
     });
-    console.warn(`${repo.full_name}: ${error.message}`);
+    console.warn('Falha ao auditar um repositório; detalhes enviados apenas ao Telegram.');
   }
 }
 
@@ -105,7 +111,7 @@ const alertCandidates = [...criticalAlerts, ...vulnerableAlerts, ...outdatedAler
   .filter(uniqueAlertObject)
   .sort(compareAlerts)
   .slice(0, maxAlerts);
-const unsentAlerts = uniqueUnsent(alertCandidates, history, alertHistoryId);
+const unsentAlerts = uniqueUnsent(alertCandidates, history, hashedAlertId);
 
 const summary = buildSummary({ audits, allDependencies, vulnerableAlerts, outdatedAlerts, selectedRepositories });
 const message = buildTelegramReport(summary, unsentAlerts);
@@ -113,38 +119,11 @@ const message = buildTelegramReport(summary, unsentAlerts);
 await sendTelegramMessage({ botToken, chatId, text: message });
 
 for (const alert of unsentAlerts) {
-  markSent(history, alertHistoryId(alert));
-  recordActivity(dailyLog, buildDailyLogEntry(alert));
+  markSent(history, hashedAlertId(alert));
 }
 
 await saveHistory(history);
-await saveDailyLog(dailyLog);
 console.log(`Relatório enviado. Repositórios: ${selectedRepositories.length}. Alertas novos: ${unsentAlerts.length}.`);
-
-function buildDailyLogEntry(alert) {
-  if (alert.vulnerability) {
-    const dep = alert.dependency;
-    const severity = highestSeverity(alert.vulnerability);
-    const aliases = [alert.vulnerability.id, ...(alert.vulnerability.aliases || [])].filter(Boolean).join(', ');
-
-    return {
-      agent: AGENT_NAME,
-      title: `[${severity}] Vulnerabilidade em ${dep.name} (${alert.repo.full_name})`,
-      summary: `Dependência ${dep.name}@${dep.version} (${dep.ecosystem}) no arquivo ${dep.file}. Vulnerabilidade: ${aliases || 'sem identificador'}.`,
-      link: alert.repo.html_url,
-      meta: { tipo: 'vulnerabilidade', severidade: severity, repositorio: alert.repo.full_name }
-    };
-  }
-
-  const dep = alert.dependency;
-  return {
-    agent: AGENT_NAME,
-    title: `Atualização ${alert.update.kind} disponível: ${dep.name} (${alert.repo.full_name})`,
-    summary: `Versão instalada ${dep.version} → versão mais recente ${dep.latestVersion} (${dep.ecosystem}).`,
-    link: alert.repo.html_url,
-    meta: { tipo: 'atualizacao', tipoAtualizacao: alert.update.kind, repositorio: alert.repo.full_name }
-  };
-}
 
 async function discoverRepositories(targets) {
   if (targets.length === 0) {
@@ -242,7 +221,14 @@ async function readRepositoryFile(fullName, path, ref) {
     throw new Error(`Nao foi possível ler ${path}.`);
   }
 
-  return Buffer.from(file.content, 'base64').toString('utf8');
+  if (file.size > MAX_MANIFEST_BYTES) {
+    throw new Error(`Manifesto grande demais: ${path}.`);
+  }
+  const content = Buffer.from(file.content, 'base64');
+  if (content.length > MAX_MANIFEST_BYTES) {
+    throw new Error(`Manifesto grande demais: ${path}.`);
+  }
+  return content.toString('utf8');
 }
 
 function parsePackageLock(content, path, repoName) {
@@ -352,15 +338,13 @@ function parseNugetLock(content, path, repoName) {
 }
 
 function parseCsproj(content, path, repoName) {
-  return Array.from(content.matchAll(/<PackageReference\b[^>]*Include="([^"]+)"[^>]*(?:Version="([^"]+)")?[^>]*>(?:[\s\S]*?<Version>([^<]+)<\/Version>)?/g), (match) =>
-    dependency(repoName, 'NuGet', match[1], match[2] || match[3], path)
-  ).filter((item) => item.version && !item.version.includes('$('));
+  return parseCsprojPackages(content).map(({ name, version }) =>
+    dependency(repoName, 'NuGet', name, version, path));
 }
 
 function parsePomXml(content, path, repoName) {
-  return Array.from(content.matchAll(/<dependency>[\s\S]*?<groupId>([^<]+)<\/groupId>[\s\S]*?<artifactId>([^<]+)<\/artifactId>[\s\S]*?<version>([^<]+)<\/version>[\s\S]*?<\/dependency>/g), (match) =>
-    dependency(repoName, 'Maven', `${match[1]}:${match[2]}`, match[3], path)
-  ).filter((item) => item.version && !item.version.includes('${'));
+  return parsePomDependencies(content).map(({ name, version }) =>
+    dependency(repoName, 'Maven', name, version, path));
 }
 
 function parseGradle(content, path, repoName) {
@@ -417,7 +401,7 @@ async function annotateLatestVersions(dependencies) {
       const latest = await latestVersion(item);
       if (latest) cache.set(`${item.ecosystem}:${item.name}`, latest);
     } catch (error) {
-      console.warn(`Nao foi possível consultar versão recente de ${item.ecosystem}:${item.name}: ${error.message}`);
+      console.warn('Nao foi possível consultar a versão recente de uma dependência.');
     }
   }
 
@@ -517,7 +501,7 @@ function buildTelegramReport(summary, alerts) {
   if (summary.errors.length > 0) {
     lines.push('', 'Repositórios com erro de auditoria:');
     for (const error of summary.errors.slice(0, 5)) {
-      lines.push(`- ${error}`);
+      lines.push(`- ${escapeHtml(error)}`);
     }
   }
 
@@ -532,26 +516,26 @@ function formatAlert(alert) {
     const severity = highestSeverity(vulnerability);
     const aliases = [vulnerability.id, ...(vulnerability.aliases || [])].filter(Boolean).join(', ');
     return [
-      `- [${severity}] ${alert.repo.full_name}`,
-      `  Dependência: ${dep.name} (${dep.ecosystem})`,
-      `  Versão instalada: ${dep.version}`,
-      `  Versão que corrige: ${fixed || 'verificar advisory'}`,
-      `  Vulnerabilidade: ${aliases}`,
-      `  Arquivo: ${dep.file}`,
-      `  Recomendação: atualizar ${dep.name}${fixed ? ` para ${fixed} ou superior` : ' para a versão segura indicada pelo mantenedor'}.`
+      `- [${escapeHtml(severity)}] ${escapeHtml(alert.repo.full_name)}`,
+      `  Dependência: ${escapeHtml(dep.name)} (${escapeHtml(dep.ecosystem)})`,
+      `  Versão instalada: ${escapeHtml(dep.version)}`,
+      `  Versão que corrige: ${escapeHtml(fixed || 'verificar advisory')}`,
+      `  Vulnerabilidade: ${escapeHtml(aliases)}`,
+      `  Arquivo: ${escapeHtml(dep.file)}`,
+      `  Recomendação: atualizar ${escapeHtml(dep.name)}${fixed ? ` para ${escapeHtml(fixed)} ou superior` : ' para a versão segura indicada pelo mantenedor'}.`
     ].join('\n');
   }
 
   const dep = alert.dependency;
   return [
-    `🚨 <b>[UPDATE]</b> ${alert.repo.full_name}`,
-    `🔗 <a href="${alert.repo.html_url}">Abrir repositório</a>`,
+    `🚨 <b>[UPDATE]</b> ${escapeHtml(alert.repo.full_name)}`,
+    `🔗 <a href="${escapeHtml(alert.repo.html_url)}">Abrir repositório</a>`,
     ``,
-    `📦 <b>Dependência:</b> ${dep.name} (${dep.ecosystem})`,
-    `📌 <b>Versão instalada:</b> <code>${dep.version}</code>`,
-    `🆕 <b>Última versão:</b> <code>${dep.latestVersion}</code>`,
-    `📈 <b>Tipo:</b> <b>${alert.update.kind.toUpperCase()}</b>`,
-    `📄 <b>Arquivo:</b> <code>${dep.file}</code>`,
+    `📦 <b>Dependência:</b> ${escapeHtml(dep.name)} (${escapeHtml(dep.ecosystem)})`,
+    `📌 <b>Versão instalada:</b> <code>${escapeHtml(dep.version)}</code>`,
+    `🆕 <b>Última versão:</b> <code>${escapeHtml(dep.latestVersion)}</code>`,
+    `📈 <b>Tipo:</b> <b>${escapeHtml(alert.update.kind.toUpperCase())}</b>`,
+    `📄 <b>Arquivo:</b> <code>${escapeHtml(dep.file)}</code>`,
     `💡 <b>Recomendação:</b> Planejar atualização e validar testes do projeto.`
   ].join('\n');
 }
@@ -587,6 +571,10 @@ function alertHistoryId(alert) {
     alert.dependency.version,
     alert.dependency.latestVersion
   ].join('|');
+}
+
+function hashedAlertId(alert) {
+  return hashAlertId(alertHistoryId(alert), githubToken);
 }
 
 function uniqueAlertObject(value, index, array) {
@@ -752,7 +740,7 @@ async function githubPaginated(endpoint) {
   while (next) {
     const response = await fetch(next, githubHeaders());
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(`GitHub falhou (${response.status}): ${payload.message || response.statusText}`);
+    if (!response.ok) throw new Error(`GitHub falhou (${response.status}).`);
 
     items.push(...payload);
     next = parseNextLink(response.headers.get('link'));
@@ -789,7 +777,7 @@ async function fetchJson(url, options = {}) {
   const payload = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(`${url} falhou (${response.status}): ${payload.message || response.statusText}`);
+    throw new Error(`Consulta externa falhou (${response.status}).`);
   }
 
   return payload;
