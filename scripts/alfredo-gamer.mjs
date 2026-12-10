@@ -102,7 +102,7 @@ Termina em: ${game.end_date || 'Nao informado'}`;
 
   const sentMessages = [];
 
-  for (const recipientChatId of chatIds) {
+  for (const [chatIndex, recipientChatId] of chatIds.entries()) {
     const result = await sendTelegramPhoto({
       botToken,
       chatId: recipientChatId,
@@ -112,7 +112,7 @@ Termina em: ${game.end_date || 'Nao informado'}`;
 
     const messageId = result?.result?.message_id;
     if (messageId !== undefined) {
-      sentMessages.push({ chatId: recipientChatId, messageId });
+      sentMessages.push({ chatIndex, messageId });
     }
   }
 
@@ -155,7 +155,7 @@ async function notifyExpiredGiveaways(store, token) {
     for (const message of entry.messages) {
       await notifyExpiredMessage({
         botToken: token,
-        chatId: message.chatId,
+        chatId: chatIds[message.chatIndex],
         messageId: message.messageId,
         caption
       });
@@ -167,17 +167,18 @@ async function notifyExpiredGiveaways(store, token) {
 }
 
 async function notifyExpiredMessage({ botToken: token, chatId: recipientChatId, messageId, caption }) {
+  if (!recipientChatId) return;
   try {
     await deleteTelegramMessage({ botToken: token, chatId: recipientChatId, messageId });
     return;
-  } catch (error) {
-    console.warn(`Nao foi possivel apagar a mensagem ${messageId} (chat ${recipientChatId}): ${error.message}`);
+  } catch {
+    console.warn('Nao foi possivel apagar uma mensagem antiga.');
   }
 
   try {
     await editTelegramCaption({ botToken: token, chatId: recipientChatId, messageId, caption });
-  } catch (error) {
-    console.warn(`Nao foi possivel editar a mensagem ${messageId} (chat ${recipientChatId}): ${error.message}`);
+  } catch {
+    console.warn('Nao foi possivel editar uma mensagem antiga.');
   }
 }
 
