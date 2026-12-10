@@ -21,36 +21,57 @@ export function truncateText(text, limit = TELEGRAM_CAPTION_LIMIT) {
     return text;
   }
 
-  return `${text.slice(0, limit - 1)}…`;
+  return `${splitMessage(text, limit - 1)[0]}…`;
 }
 
-function splitMessage(text, limit = TELEGRAM_MESSAGE_LIMIT) {
+export function splitMessage(text, limit = TELEGRAM_MESSAGE_LIMIT) {
+  if (text.length <= limit) return [text];
+
   const parts = [];
-  let remaining = text;
+  const openTags = [];
+  let current = '';
+  let hasText = false;
+  const closeTags = () => openTags.toReversed().map(({ name }) => `</${name}>`).join('');
+  const reopenTags = () => openTags.map(({ opening }) => opening).join('');
 
-  while (remaining.length > limit) {
-    // Tenta quebrar na última quebra de linha
-    let index = remaining.lastIndexOf('\n', limit);
+  for (const [token] of text.matchAll(/<[^>]*>|&(?:#[0-9]+|#x[0-9a-f]+|[a-z]+);|[^<&]|[<&]/giu)) {
+    const tag = token.match(/^<(\/)?([a-z][a-z0-9]*)\b[^>]*>$/i);
+    const closing = tag?.[1] && openTags.at(-1)?.name === tag[2].toLowerCase();
+    const extraClose = tag && !tag[1] && !token.endsWith('/>') ? `</${tag[2]}>` : '';
+    const reserved = closeTags().length + extraClose.length;
 
-    // Se não encontrar, tenta quebrar no último espaço
-    if (index === -1) {
-      index = remaining.lastIndexOf(' ', limit);
+    if (current.length + token.length + reserved > limit) {
+      if (!hasText || token.length + reopenTags().length + reserved > limit) {
+        return splitMessage(escapeHtml(stripHtml(text)), limit);
+      }
+      parts.push(current + closeTags());
+      current = reopenTags();
+      hasText = false;
     }
 
-    // Se ainda não encontrar, corta exatamente no limite
-    if (index === -1) {
-      index = limit;
-    }
-
-    parts.push(remaining.slice(0, index));
-    remaining = remaining.slice(index).trimStart();
+    current += token;
+    if (closing) openTags.pop();
+    else if (tag && !tag[1] && !token.endsWith('/>')) {
+      openTags.push({ name: tag[2].toLowerCase(), opening: token });
+    } else if (!tag) hasText = true;
   }
 
-  if (remaining.length > 0) {
-    parts.push(remaining);
-  }
-
+  if (current) parts.push(current);
   return parts;
+}
+
+function stripHtml(text) {
+  return text.replace(/<[^>]*>/g, '').replace(/&(?:amp|lt|gt|quot|apos);|&#(?:\d+|x[\da-f]+);/gi, (entity) => {
+    const named = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" };
+    if (named[entity.toLowerCase()]) return named[entity.toLowerCase()];
+    const hex = entity[2]?.toLowerCase() === 'x';
+    const codePoint = Number.parseInt(entity.slice(hex ? 3 : 2), hex ? 16 : 10);
+    return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : '';
+  });
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 async function telegramRequest(botToken, method, payload) {

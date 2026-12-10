@@ -5,7 +5,7 @@ const DEFAULT_RETENTION_DAYS = 60;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Guarda, por jogo ja enviado pelo Alfredo Gamer, o(s) chatId/messageId da(s)
+ * Guarda, por jogo ja enviado pelo Alfredo Gamer, o(s) indice(s) de chat/messageId da(s)
  * mensagem(ns) do Telegram e a data de termino da promocao (end_date da
  * GamerPower). O historico generico de deduplicacao (history.mjs) so guarda
  * um ID por item, o que basta para nao reenviar - mas nao da para voltar
@@ -20,7 +20,7 @@ export async function loadGameMessages(filePath) {
     const parsed = raw.trim() === '' ? {} : JSON.parse(raw);
     const games = normalizeGames(parsed);
 
-    return { filePath, games, needsSave: false };
+    return { filePath, games, needsSave: JSON.stringify(parsed.games || {}) !== JSON.stringify(games) };
   } catch (error) {
     if (error.code !== 'ENOENT') {
       console.warn(`Registro de mensagens invalido em ${filePath}; recriando arquivo.`);
@@ -40,8 +40,8 @@ export function recordGameMessages(store, gameId, { title, endDate, messages }) 
     endDate: endDate || null,
     expiredNotifiedAt: null,
     messages: messages
-      .filter((message) => message && message.chatId !== undefined && message.messageId !== undefined)
-      .map((message) => ({ chatId: String(message.chatId), messageId: message.messageId }))
+      .filter((message) => message && Number.isInteger(message.chatIndex) && message.chatIndex >= 0 && message.messageId !== undefined)
+      .map((message) => ({ chatIndex: message.chatIndex, messageId: message.messageId }))
   };
 
   store.needsSave = true;
@@ -111,8 +111,8 @@ function normalizeGames(parsed) {
       endDate: entry.endDate || null,
       expiredNotifiedAt: entry.expiredNotifiedAt || null,
       messages: entry.messages
-        .filter((message) => message && message.chatId !== undefined && message.messageId !== undefined)
-        .map((message) => ({ chatId: String(message.chatId), messageId: message.messageId }))
+        .filter((message) => message && Number.isInteger(message.chatIndex) && message.chatIndex >= 0 && message.messageId !== undefined)
+        .map((message) => ({ chatIndex: message.chatIndex, messageId: message.messageId }))
     };
   }
 

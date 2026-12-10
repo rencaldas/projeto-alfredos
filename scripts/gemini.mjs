@@ -102,10 +102,8 @@ export async function generateStructuredReport({
 
   try {
     return JSON.parse(rawText);
-  } catch (error) {
-    throw new Error(
-      `Nao foi possivel interpretar o JSON retornado pelo Gemini: ${error.message}. Resposta bruta: ${rawText.slice(0, 500)}`
-    );
+  } catch {
+    throw new Error('Nao foi possivel interpretar o JSON retornado pelo Gemini.');
   }
 }
 
