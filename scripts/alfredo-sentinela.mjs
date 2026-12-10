@@ -109,9 +109,8 @@ const outdatedAlerts = audits.flatMap((audit) =>
 
 const alertCandidates = [...criticalAlerts, ...vulnerableAlerts, ...outdatedAlerts]
   .filter(uniqueAlertObject)
-  .sort(compareAlerts)
-  .slice(0, maxAlerts);
-const unsentAlerts = uniqueUnsent(alertCandidates, history, hashedAlertId);
+  .sort(compareAlerts);
+const unsentAlerts = uniqueUnsent(alertCandidates, history, hashedAlertId).slice(0, maxAlerts);
 
 const summary = buildSummary({ audits, allDependencies, vulnerableAlerts, outdatedAlerts, selectedRepositories });
 const message = buildTelegramReport(summary, unsentAlerts);
