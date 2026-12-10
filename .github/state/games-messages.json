@@ -374,6 +374,36 @@
           "messageId": 317
         }
       ]
+    },
+    "3876": {
+      "title": "Wondering Heart (Epic Games) Giveaway",
+      "endDate": "2027-01-09 23:59:00",
+      "expiredNotifiedAt": null,
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 318
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 319
+        }
+      ]
+    },
+    "3877": {
+      "title": "PInlody Midnight Gold (Epic Games) Giveaway",
+      "endDate": "2027-01-09 23:59:00",
+      "expiredNotifiedAt": null,
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 320
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 321
+        }
+      ]
     }
   }
 }
