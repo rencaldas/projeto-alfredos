@@ -14,12 +14,15 @@ import {
   requireEnv,
   sendTelegramPhoto
 } from './telegram.mjs';
+import { createInbox } from './app-inbox.mjs';
+import { loadAppState, saveAppState, syncGamesToApp } from './gamer-inbox.mjs';
 
 const DEFAULT_GAMERPOWER_URL = 'https://www.gamerpower.com/api/giveaways?platform=epic-games-store&type=game';
 const DEFAULT_MAX_ITEMS = 10;
 const HISTORY_PATH = '.github/state/games-history.json';
 const DAILY_LOG_PATH = '.github/state/daily-log.json';
 const GAME_MESSAGES_PATH = '.github/state/games-messages.json';
+const APP_STATE_PATH = '.github/state/games-app.json';
 const AGENT_NAME = 'Alfredo Gamer';
 
 const botToken = optionalEnv(
@@ -47,49 +50,62 @@ if (!chatId) {
 
 const chatIds = [...new Set([chatId, ...extraChatIds])];
 
-const gameMessages = await loadGameMessages(GAME_MESSAGES_PATH);
+// Modo duplo: o Telegram segue como canal principal e o app recebe uma cópia.
+// Falhas do app só geram aviso (ver app-inbox.mjs).
+const inbox = createInbox('gamer');
+await inbox.startRun();
 
-// Antes de buscar jogos novos, avisa sobre promocoes ja enviadas que encerraram
-// desde a ultima execucao, para o usuario nao ver jogos que nao da mais pra resgatar.
-await notifyExpiredGiveaways(gameMessages, botToken);
-await saveGameMessages(gameMessages);
-
-const response = await fetch(gamerPowerUrl, {
-  headers: {
-    'user-agent': 'Projeto Alfredo GitHub Actions Gamer Bot'
-  },
-  signal: AbortSignal.timeout(60000)
-});
-
-if (!response.ok) {
-  throw new Error(`Falha ao buscar GamerPower (${response.status}): ${response.statusText}`);
+try {
+  const summary = await run();
+  await inbox.finishRun('success', summary);
+} catch (error) {
+  await inbox.finishRun('failure');
+  throw error;
 }
 
-const payload = await response.json();
-const history = await loadHistory(HISTORY_PATH);
-const dailyLog = await loadDailyLog(DAILY_LOG_PATH);
-const giveaways = Array.isArray(payload) ? payload : [];
-const sortedActiveGiveaways = giveaways
-  .map((game) => ({
-    ...game,
-    historyId: getGiveawayId(game),
-    publishedAt: parseGiveawayDate(game.published_date)
-  }))
-  .filter((game) => game.historyId && game.title && game.thumbnail && game.open_giveaway)
-  .filter((game) => !game.status || String(game.status).toLowerCase() === 'active')
-  .sort((a, b) => a.publishedAt - b.publishedAt);
+async function run() {
+  const gameMessages = await loadGameMessages(GAME_MESSAGES_PATH);
 
-const activeGiveaways = uniqueUnsent(sortedActiveGiveaways, history, (game) => game.historyId).slice(0, maxItems);
+  // Antes de buscar jogos novos, avisa sobre promocoes ja enviadas que encerraram
+  // desde a ultima execucao, para o usuario nao ver jogos que nao da mais pra resgatar.
+  await notifyExpiredGiveaways(gameMessages, botToken);
+  await saveGameMessages(gameMessages);
 
-if (activeGiveaways.length === 0) {
-  await saveHistory(history);
-  await saveDailyLog(dailyLog);
-  console.log('Nenhum jogo gratuito inedito encontrado na GamerPower.');
-  process.exit(0);
-}
+  const response = await fetch(gamerPowerUrl, {
+    headers: {
+      'user-agent': 'Projeto Alfredo GitHub Actions Gamer Bot'
+    },
+    signal: AbortSignal.timeout(60000)
+  });
 
-for (const game of activeGiveaways) {
-  const caption = `Resgatar jogo GRATUITO na Epic Games
+  if (!response.ok) {
+    throw new Error(`Falha ao buscar GamerPower (${response.status}): ${response.statusText}`);
+  }
+
+  const payload = await response.json();
+  const history = await loadHistory(HISTORY_PATH);
+  const dailyLog = await loadDailyLog(DAILY_LOG_PATH);
+  const giveaways = Array.isArray(payload) ? payload : [];
+  const sortedActiveGiveaways = giveaways
+    .map((game) => ({
+      ...game,
+      historyId: getGiveawayId(game),
+      publishedAt: parseGiveawayDate(game.published_date)
+    }))
+    .filter((game) => game.historyId && game.title && game.thumbnail && game.open_giveaway)
+    .filter((game) => !game.status || String(game.status).toLowerCase() === 'active')
+    .sort((a, b) => a.publishedAt - b.publishedAt);
+
+  const activeGiveaways = uniqueUnsent(sortedActiveGiveaways, history, (game) => game.historyId).slice(0, maxItems);
+
+  if (activeGiveaways.length === 0) {
+    await saveHistory(history);
+    await saveDailyLog(dailyLog);
+    console.log('Nenhum jogo gratuito inedito encontrado na GamerPower.');
+  }
+
+  for (const game of activeGiveaways) {
+    const caption = `Resgatar jogo GRATUITO na Epic Games
 ${game.title}
 
 Resgatar: ${game.open_giveaway}
@@ -100,42 +116,52 @@ Status: ${game.status || 'Nao informado'}!
 Data de envio: ${game.published_date || 'Nao informado'}
 Termina em: ${game.end_date || 'Nao informado'}`;
 
-  const sentMessages = [];
+    const sentMessages = [];
 
-  for (const [chatIndex, recipientChatId] of chatIds.entries()) {
-    const result = await sendTelegramPhoto({
-      botToken,
-      chatId: recipientChatId,
-      photoUrl: game.thumbnail,
-      caption
-    });
+    for (const [chatIndex, recipientChatId] of chatIds.entries()) {
+      const result = await sendTelegramPhoto({
+        botToken,
+        chatId: recipientChatId,
+        photoUrl: game.thumbnail,
+        caption
+      });
 
-    const messageId = result?.result?.message_id;
-    if (messageId !== undefined) {
-      sentMessages.push({ chatIndex, messageId });
+      const messageId = result?.result?.message_id;
+      if (messageId !== undefined) {
+        sentMessages.push({ chatIndex, messageId });
+      }
     }
+
+    markSent(history, game.historyId);
+    await saveHistory(history);
+
+    recordGameMessages(gameMessages, game.historyId, {
+      title: game.title,
+      endDate: game.end_date,
+      messages: sentMessages
+    });
+    await saveGameMessages(gameMessages);
+
+    recordActivity(dailyLog, {
+      agent: AGENT_NAME,
+      title: game.title,
+      summary: `Plataformas: ${game.platforms || 'Nao informado'}. Termina em: ${game.end_date || 'Nao informado'}.`,
+      link: game.open_giveaway,
+      meta: { status: game.status, thumbnail: game.thumbnail }
+    });
+    await saveDailyLog(dailyLog);
+
+    console.log(`Jogo enviado: ${game.title}`);
   }
 
-  markSent(history, game.historyId);
-  await saveHistory(history);
+  const appState = await loadAppState(APP_STATE_PATH);
+  const appSummary = await syncGamesToApp({ inbox, giveaways: sortedActiveGiveaways, state: appState });
+  await saveAppState(appState);
+  if (inbox.enabled) {
+    console.log(`[app] ${appSummary.published} nova(s), ${inbox.stats.published} sincronizada(s), ${inbox.stats.expired} encerrada(s), ${inbox.stats.errors} erro(s).`);
+  }
 
-  recordGameMessages(gameMessages, game.historyId, {
-    title: game.title,
-    endDate: game.end_date,
-    messages: sentMessages
-  });
-  await saveGameMessages(gameMessages);
-
-  recordActivity(dailyLog, {
-    agent: AGENT_NAME,
-    title: game.title,
-    summary: `Plataformas: ${game.platforms || 'Nao informado'}. Termina em: ${game.end_date || 'Nao informado'}.`,
-    link: game.open_giveaway,
-    meta: { status: game.status, thumbnail: game.thumbnail }
-  });
-  await saveDailyLog(dailyLog);
-
-  console.log(`Jogo enviado: ${game.title}`);
+  return { evaluated: appSummary.evaluated, published: appSummary.published, skipped: appSummary.skipped };
 }
 
 /**
