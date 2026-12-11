@@ -1,17 +1,9 @@
 // Serve a versão compilada (dist/) só neste computador, em http://127.0.0.1:4173.
 // Rotas do app (/caixa, /m/:id...) caem no index.html; arquivos com hash ficam em cache.
-// Com --background, reabre a si mesmo sem janela e sai (usado no atalho de logon do Windows).
-import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-if (process.argv.includes('--background')) {
-  const args = process.argv.slice(1).filter((arg) => arg !== '--background');
-  spawn(process.execPath, args, { detached: true, windowsHide: true, stdio: 'ignore' }).unref();
-  process.exit(0);
-}
 
 const ROOT = fileURLToPath(new URL('./dist/', import.meta.url));
 const HOST = '127.0.0.1';
