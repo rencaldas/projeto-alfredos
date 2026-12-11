@@ -2,7 +2,7 @@
 
 ## Objetivo e decisão de arquitetura
 
-Substituir o Telegram por uma caixa de entrada privada, agradável de usar no navegador e no Android. Os quatro bots continuam executando no GitHub Actions. O PC abre a mesma interface em `http://127.0.0.1:4173` quando o usuário entra no Windows; o celular acessa uma versão HTTPS hospedada ou, depois, um APK. As mensagens ficam em um banco na nuvem para que cheguem ao telefone mesmo quando o PC está desligado.
+Substituir o Telegram por uma caixa de entrada privada, agradável de usar no navegador e no Android. Os quatro bots continuam executando no GitHub Actions. No PC, a interface é a PWA hospedada em HTTPS (Cloudflare Pages) e instalada no Chrome/Edge; o celular acessa a mesma versão ou, depois, um APK. As mensagens ficam em um banco na nuvem para que cheguem ao telefone mesmo quando o PC está desligado.
 
 **Decisão:** manter a coleta e os agendamentos atuais; trocar apenas a entrega. Construir um único frontend responsivo em React + TypeScript, publicado como PWA e servido também localmente. Usar Supabase Auth, Postgres, Row Level Security (RLS) e Edge Function para a caixa de entrada. Hospedar os arquivos estáticos da PWA em um host HTTPS, por exemplo Cloudflare Pages. O app Android (Capacitor com código nativo próprio), as notificações e os widgets estão detalhados em [plano-app.md](plano-app.md); widgets e ações nas notificações exigem o app nativo, então ele deixa de ser opcional.
 
@@ -107,7 +107,7 @@ Criar `apps/web`, `supabase/migrations` e `supabase/functions` (com o contrato e
 
 ### 2. Interface web e local — 3 a 5 dias
 
-Implementar layout responsivo, painel semanal, login, lista paginada, filtros, detalhes com mídia, estados lida/salva/arquivada, cópia e estados vazios/erro. Publicar a PWA em HTTPS. Gerar build estático e um servidor local Node que escute **somente** em `127.0.0.1:4173`. Registrar inicialização no **Agendador de Tarefas do Windows**, no logon do usuário, com reinício em falha; verificar abertura após reiniciar o PC. A interface local consulta o mesmo banco na nuvem e exige internet para dados novos.
+Implementar layout responsivo, painel semanal, login, lista paginada, filtros, detalhes com mídia, estados lida/salva/arquivada, cópia e estados vazios/erro. Publicar a PWA em HTTPS. Gerar build estático e um servidor local Node que escute **somente** em `127.0.0.1:4173`, para testes (`npm run preview`). Não registrar inicialização automática no Windows: um atalho de logon foi acusado pelo antivírus como trojan, e a PWA instalada a partir do Cloudflare Pages cobre o uso no PC. A interface consulta o banco na nuvem e exige internet para dados novos.
 
 ### 3. Migrar bots sem perda — 2 a 4 dias
 
