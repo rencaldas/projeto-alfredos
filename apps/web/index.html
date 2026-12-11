@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b2636">
+  <meta name="referrer" content="no-referrer">
+  <title>alfredos</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+  <script>
+    // Aplica o tema salvo antes do React montar, para não piscar.
+    try { const t = localStorage.getItem('alfredos.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  </script>
+</head>
+<body>
+  <svg class="sr-only" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-inbox" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13h5l2 3h4l2-3h5"/></symbol>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-game" viewBox="0 0 24 24"><path d="M6.5 9h11a4 4 0 0 1 3.8 3l.8 3.3a2.6 2.6 0 0 1-4.2 2.6L15.5 16h-7l-2.4 1.9a2.6 2.6 0 0 1-4.2-2.6l.8-3.3a4 4 0 0 1 3.8-3Z"/><path d="M8 11v4M6 13h4M16.5 12h.01M18.5 14h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 20 5v6c0 5-3.4 8.2-8 11-4.6-2.8-8-6-8-11V5l8-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-sentinel-art" viewBox="0 0 120 120"><path d="M60 10 101 26v29c0 27-16 47-41 58C35 102 19 82 19 55V26L60 10Z"/><path d="M60 24 88 35v20c0 18-10 31-28 41-18-10-28-23-28-41V35L60 24Z"/><path d="m47 58 9 9 19-21"/></symbol>
+    <symbol id="i-job" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18M10 13v2h4v-2"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v18l-7-5-7 5V4Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8 8 0 0 1 9.8 4 8.3 8.3 0 1 0 20 14.2Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 12h4"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M12 17v-6m0 0-3 3m3-3 3 3"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></symbol>
+    <symbol id="i-attachment" viewBox="0 0 24 24"><path d="m8 12.5 6.7-6.7a3 3 0 0 1 4.2 4.2l-8.5 8.5a5 5 0 0 1-7.1-7.1l8.5-8.5"/></symbol>
+    <symbol id="b-all" viewBox="0 0 24 24"><path d="M4.8 17a7.2 7.2 0 0 1 14.4 0Z" fill="currentColor" fill-opacity=".25"/><path d="M3 17h18M5 20h14M12 9.8V8.3"/><circle cx="12" cy="7" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="b-news" viewBox="0 0 24 24"><path d="M4 4.5h12.5V18a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2Z" fill="currentColor" fill-opacity=".25"/><path d="M16.5 8.5H20V18a2 2 0 0 1-2 2"/><rect x="7" y="7.4" width="6.5" height="3.6" rx=".6" fill="currentColor" stroke="none"/><path d="M7 14.3h6.5M7 17.1h4.2"/></symbol>
+    <symbol id="b-game" viewBox="0 0 24 24"><rect x="3" y="15.5" width="18" height="5.5" rx="1.6" fill="currentColor" fill-opacity=".25"/><path d="M11 15.5 13 9.9M15.5 18.25h2.5"/><circle cx="14.2" cy="6.8" r="3.3" fill="currentColor" stroke="none"/><circle cx="7" cy="18.25" r="1.15" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="b-security" viewBox="0 0 24 24"><path d="M12 2.5 19.5 5.3v5.9c0 4.7-3.1 8-7.5 10.3-4.4-2.3-7.5-5.6-7.5-10.3V5.3L12 2.5Z"/><path d="M7.6 11.6c2.5-3.1 6.3-3.1 8.8 0-2.5 3.1-6.3 3.1-8.8 0Z" fill="currentColor" fill-opacity=".25"/><circle cx="12" cy="11.6" r="1.6" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="b-job" viewBox="0 0 24 24"><path d="M6 3h8.5L19 7.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".18"/><path d="M14 3v4.5h5M6.6 15.4c.5-1.6 1.5-2.4 2.7-2.4s2.2.8 2.7 2.4M14.2 11.5h2.3M14.2 14.5h2.3M7 18h9.5"/><circle cx="9.3" cy="10.3" r="2" fill="currentColor" stroke="none"/></symbol>
+    <defs>
+      <radialGradient id="sa-bg" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#e2364c"/><stop offset=".5" stop-color="#7d0f26"/><stop offset="1" stop-color="#240610"/></radialGradient>
+      <linearGradient id="sa-sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb3bc" stop-opacity="0"/><stop offset="1" stop-color="#ffb3bc" stop-opacity=".38"/></linearGradient>
+      <linearGradient id="sa-shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3f5"/><stop offset="1" stop-color="#ff96a3"/></linearGradient>
+      <pattern id="sa-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#ffffff" stroke-opacity=".07"/></pattern>
+      <filter id="sa-blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+    </defs>
+    <symbol id="art-sentinel" viewBox="0 0 320 200">
+      <g stroke="none">
+        <rect width="320" height="200" fill="url(#sa-bg)"/>
+        <rect width="320" height="200" fill="url(#sa-grid)"/>
+        <path d="M160 100 L160 -40 A140 140 0 0 1 281 30 Z" fill="url(#sa-sweep)"/>
+        <circle cx="160" cy="97" r="46" fill="#ff5d6e" opacity=".6" filter="url(#sa-blur)"/>
+      </g>
+      <g fill="none" stroke="#ffd5da" stroke-width="1">
+        <circle cx="160" cy="100" r="44" stroke-opacity=".32"/><circle cx="160" cy="100" r="72" stroke-opacity=".26"/><circle cx="160" cy="100" r="102" stroke-opacity=".2"/><circle cx="160" cy="100" r="134" stroke-opacity=".14"/>
+        <path d="M160 -40V240M0 100H320" stroke-opacity=".12"/>
+        <circle cx="228" cy="58" r="7" stroke-opacity=".55"/>
+      </g>
+      <g stroke="none" fill="#ffe7ea"><circle cx="228" cy="58" r="2.6"/><circle cx="96" cy="142" r="2"/><circle cx="250" cy="134" r="1.8" fill-opacity=".8"/><circle cx="108" cy="50" r="1.6" fill-opacity=".7"/></g>
+      <g transform="translate(124 61) scale(3)">
+        <path d="M12 2 20 5v6c0 5-3.4 8.2-8 11-4.6-2.8-8-6-8-11V5l8-3Z" fill="url(#sa-shield)" stroke="#ffffff" stroke-width=".5" stroke-opacity=".8"/>
+        <path d="M12 4.3 18 6.6v4.6c0 3.8-2.5 6.3-6 8.5-3.5-2.2-6-4.7-6-8.5V6.6l6-2.3Z" fill="none" stroke="#b3132a" stroke-opacity=".35" stroke-width=".5"/>
+        <path d="m9 12 2 2 4-4" fill="none" stroke="#a3102a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </symbol>
+  </svg>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

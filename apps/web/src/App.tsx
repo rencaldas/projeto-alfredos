@@ -1,0 +1,91 @@
+import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { isDemo, useBotRuns, useInbox, useSession } from './lib/data';
+import { supabase } from './lib/supabase';
+import { categoryFromSlug } from './lib/routes';
+import type { Category } from './lib/model';
+import { Shell } from './components/Shell';
+import { Dashboard, Host } from './components/Dashboard';
+import { Inbox } from './components/Inbox';
+import { Login } from './components/Login';
+import { Icon } from './components/ui';
+
+type Theme = 'dark' | 'light';
+
+function useTheme(): [Theme, () => void] {
+  const [theme, setTheme] = useState<Theme>(() => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'));
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1b2636' : '#f4f7fc');
+    try { localStorage.setItem('alfredos.theme', theme); } catch { /* modo privado */ }
+  }, [theme]);
+  return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))];
+}
+
+function Screen({ category }: { category: Category | 'message' }) {
+  const [theme, toggleTheme] = useTheme();
+  const client = useQueryClient();
+  const inbox = useInbox();
+  const runs = useBotRuns();
+  const { id } = useParams();
+  const [search] = useSearchParams();
+  const location = useLocation();
+
+  const openId = category === 'message' && id ? decodeURIComponent(id) : null;
+  const openMsg = openId ? inbox.messages.find((m) => m.id === openId) : undefined;
+  const resolved: Category = category === 'message' ? (openMsg?.archived ? 'archived' : 'all') : category;
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    client.clear();
+  };
+
+  let content;
+  if (inbox.isPending) {
+    content = <div className="empty state-box"><h3>Buscando suas mensagens…</h3></div>;
+  } else if (inbox.isError) {
+    content = (
+      <div className="empty state-box">
+        <Icon name="i-close" /><h3>Não consegui carregar as mensagens</h3>
+        <p>Confira a conexão e tente de novo.</p>
+        <button className="primary-btn" type="button" onClick={() => inbox.refetch()}>Tentar de novo</button>
+      </div>
+    );
+  } else if (resolved === 'dashboard') {
+    content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} />;
+  } else {
+    content = (
+      <Inbox key={location.pathname + location.search} category={resolved} messages={inbox.messages}
+        initialFilter={search.get('filtro') === 'nao-lidas' ? 'unread' : 'all'} initialOpen={openMsg ? openMsg.id : null} />
+    );
+  }
+
+  return (
+    <Shell category={resolved} messages={inbox.messages} theme={theme} onToggleTheme={toggleTheme}
+      onSignOut={isDemo ? undefined : signOut} host={resolved === 'dashboard' && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
+      {content}
+    </Shell>
+  );
+}
+
+function InboxRoute() {
+  const { slug } = useParams();
+  const category = categoryFromSlug(slug);
+  return category ? <Screen category={category} /> : <Navigate to="/caixa" replace />;
+}
+
+export function App() {
+  const session = useSession();
+  if (session === undefined) return null;
+  if (!session) return <Login />;
+  return (
+    <Routes>
+      <Route path="/" element={<Screen category="dashboard" />} />
+      <Route path="/caixa" element={<InboxRoute />} />
+      <Route path="/caixa/:slug" element={<InboxRoute />} />
+      <Route path="/m/:id" element={<Screen category="message" />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
