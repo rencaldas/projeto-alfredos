@@ -13,6 +13,7 @@ O mesmo código vira PWA (publicada no Cloudflare Pages e instalada no PC) e, na
 | `npm test` | Testes das regras de exibição (`src/lib/model.test.ts`). |
 | `npm run build` | Confere os tipos e gera `dist/`. |
 | `npm run preview` | Serve `dist/` só neste PC, em http://127.0.0.1:4173. |
+| `npm run deploy` | Compila e publica no Cloudflare Pages (precisa do `wrangler login`). |
 
 ## Configuração
 
@@ -28,18 +29,17 @@ Nenhum segredo entra aqui: a chave de serviço e o segredo de ingestão ficam s�
 - `src/components/`: painel, caixa de entrada, detalhe de cada tipo de mensagem e login.
 - `public/sw.js`: service worker da PWA. Guarda só a casca do app, nunca as respostas do Supabase.
 - `public/_redirects`: rotas do app no Cloudflare Pages.
-- `.node-version`: versão do Node usada no build do Cloudflare Pages.
 
 ## Publicação (Cloudflare Pages)
 
-O projeto do Pages lê este repositório e publica a cada merge na `main`:
+Endereço: https://alfredos-caixa.pages.dev (projeto Pages `alfredos-caixa`, envio direto, sem ligação com o Git).
 
-| Campo | Valor |
-|---|---|
-| Production branch | `main` |
-| Framework preset | None |
-| Root directory | `apps/web` |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
+Para publicar a versão da `main`, com o wrangler logado (`npx wrangler login`, feito pelo dono no navegador):
 
-Não há variáveis secretas: a URL e a chave publicável já estão em `src/config.ts`.
+```
+git checkout main && git pull
+npm run deploy
+```
+
+O `deploy` compila e envia `dist/` como produção. Não há variáveis secretas: a URL e a chave publicável já estão em `src/config.ts`.
+Os arquivos `public/_redirects` (rotas do app) e `public/_headers` (cabeçalhos de segurança) valem só no Pages.

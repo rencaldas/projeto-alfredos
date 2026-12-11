@@ -8,6 +8,7 @@
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "tsc --noEmit && vite build",
     "preview": "node serve.mjs",
+    "deploy": "npm run build && npx --yes wrangler@4 pages deploy dist --project-name alfredos-caixa --branch main",
     "test": "vitest run"
   },
   "engines": {
