@@ -70,6 +70,9 @@ jobs:
           SENTINELA_MAX_DEPENDENCIES_PER_REPO: ${{ vars.SENTINELA_MAX_DEPENDENCIES_PER_REPO }}
           SENTINELA_INCLUDE_ARCHIVED: ${{ vars.SENTINELA_INCLUDE_ARCHIVED }}
           SENTINELA_UPDATE_MAJOR_GAP: ${{ vars.SENTINELA_UPDATE_MAJOR_GAP }}
+          # Modo duplo: copia para o app (Supabase). Sem estes secrets o envio ao app fica desligado.
+          ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
+          ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}
 
       - name: Versionar historico
         run: |

@@ -4,6 +4,8 @@ import { optionalEnv, requireEnv, sendTelegramMessage } from './telegram.mjs';
 import { generateStructuredReport } from './gemini.mjs';
 import { collectNews, hasExcludedWord, loadNoticiasConfig } from './noticias.mjs';
 import { withRetry } from './retry.mjs';
+import { createInbox } from './app-inbox.mjs';
+import { buildNewsMessage } from './jornalista-inbox.mjs';
 
 const CONFIG_PATH = 'config/noticias.json';
 const HISTORY_PATH = '.github/state/news-history.json';
@@ -47,8 +49,17 @@ const notaMinima = config.notaMinima ?? 7;
 const history = await loadHistory(HISTORY_PATH);
 const dailyLog = await loadDailyLog(DAILY_LOG_PATH);
 
+// Modo duplo: o Telegram segue como canal principal e o app recebe uma cópia de cada
+// notícia enviada. Falhas do app só geram aviso (ver app-inbox.mjs). No modo teste o app fica de fora.
+const inbox = createInbox('jornalista', dryRun ? { env: {} } : {});
+await inbox.startRun();
+
 try {
-  await run();
+  const summary = await run();
+  await inbox.finishRun('success', summary);
+} catch (error) {
+  await inbox.finishRun('failure');
+  throw error;
 } finally {
   if (!dryRun) {
     await saveHistory(history);
@@ -72,7 +83,7 @@ async function run() {
   );
 
   if (toEvaluate.length === 0) {
-    return;
+    return { evaluated: 0, published: 0, skipped: 0 };
   }
 
   const good = geminiApiKey ? await curateWithGemini(toEvaluate) : withoutCuration(toEvaluate);
@@ -83,6 +94,7 @@ async function run() {
   for (const item of selected) {
     await sendTelegram(buildMessage(item));
     markSent(history, item.id);
+    await inbox.publish(buildNewsMessage(item));
     recordActivity(dailyLog, {
       agent: AGENT_NAME,
       title: item.titulo || item.title,
@@ -96,6 +108,12 @@ async function run() {
       await saveDailyLog(dailyLog);
     }
   }
+
+  if (inbox.enabled) {
+    console.log(`[app] ${inbox.stats.created} nova(s), ${inbox.stats.errors} erro(s).`);
+  }
+
+  return { evaluated: toEvaluate.length, published: inbox.stats.created, skipped: selected.length - inbox.stats.published };
 }
 
 /**

@@ -7,18 +7,16 @@
 // novo é inofensivo, o banco ignora repetidas), então uma falha do app numa noite é
 // corrigida sozinha na próxima.
 
-import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+import { clip, sourceKeyFor } from './app-inbox.mjs';
+
 const RETENTION_DAYS = 60;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-const SAFE_ID = /^[A-Za-z0-9._:-]{1,180}$/;
 
 export function gameSourceKey(historyId) {
-  const id = String(historyId ?? '').trim();
-  if (SAFE_ID.test(id)) return `game:${id}`;
-  return `game:h-${createHash('sha256').update(id).digest('hex').slice(0, 32)}`;
+  return sourceKeyFor('game', historyId);
 }
 
 /** "Sorry We're Closed (Epic Games) Giveaway" -> "Sorry We're Closed". */
@@ -45,13 +43,6 @@ function storeFrom(platforms) {
   if (/steam/i.test(text)) return 'Steam';
   if (/gog/i.test(text)) return 'GOG';
   return undefined;
-}
-
-function clip(value, max) {
-  if (typeof value !== 'string') return undefined;
-  const text = value.trim();
-  if (!text) return undefined;
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
 /** Oferta da GamerPower (já filtrada pelo bot, com historyId) -> mensagem do contrato. */
