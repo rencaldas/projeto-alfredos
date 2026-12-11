@@ -333,7 +333,7 @@
     "3869": {
       "title": "Strange Antiquities (Epic Games) Giveaway",
       "endDate": "2026-12-10 23:59:00",
-      "expiredNotifiedAt": null,
+      "expiredNotifiedAt": "2026-12-11T17:14:43.646Z",
       "messages": [
         {
           "chatIndex": 0,
@@ -402,6 +402,21 @@
         {
           "chatIndex": 1,
           "messageId": 321
+        }
+      ]
+    },
+    "3879": {
+      "title": "Skull and Bones Deluxe Edition (Epic Games) Giveaway",
+      "endDate": "2026-12-17 23:59:00",
+      "expiredNotifiedAt": null,
+      "messages": [
+        {
+          "chatIndex": 0,
+          "messageId": 322
+        },
+        {
+          "chatIndex": 1,
+          "messageId": 323
         }
       ]
     }
