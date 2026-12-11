@@ -34,7 +34,7 @@ export function Host({ messages }: { messages: Msg[] }) {
         <h2 id="host-title">{greeting()} Eu sou o Alfredo.</h2>
         <p className="host-bubble">
           {unread.length ? (
-            <>Separei <strong>{plural(unread.length, 'novidade', 'novidades')}</strong> para você: {joinPt(unread.slice(0, 3).map(phrase))}{unread.length > 3 ? ', entre outras' : ''}.</>
+            <>Separei <strong>{plural(unread.length, 'novidade', 'novidades')}</strong> para você: {joinPt([...new Set(unread.map(phrase))].slice(0, 3))}{new Set(unread.map(phrase)).size > 3 ? ', entre outras' : ''}.</>
           ) : 'Está tudo em dia. Assim que os bots encontrarem algo novo, eu aviso por aqui.'}
         </p>
         <div className="host-actions">
