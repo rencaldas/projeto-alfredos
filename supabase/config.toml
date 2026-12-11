@@ -1,0 +1,7 @@
+# Configuração mínima para a CLI do Supabase. O projeto remoto é `alfredos` (ref no painel do Supabase).
+project_id = "alfredos"
+
+# Os bots chamam o ingest a partir do GitHub Actions, sem sessão do Supabase.
+# A autenticação é a assinatura HMAC conferida dentro da função.
+[functions.ingest]
+verify_jwt = false
