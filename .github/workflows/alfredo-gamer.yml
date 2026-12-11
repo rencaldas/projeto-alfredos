@@ -59,6 +59,9 @@ jobs:
           TELEGRAM_GAMER_CHAT_ID: ${{ secrets.TELEGRAM_GAMER_CHAT_ID }}
           GAMERPOWER_URL: ${{ vars.GAMERPOWER_URL }}
           GAMES_MAX_ITEMS: ${{ vars.GAMES_MAX_ITEMS }}
+          # Modo duplo: copia para o app (Supabase). Sem estes secrets o envio ao app fica desligado.
+          ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
+          ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}
 
       - name: Versionar historico
         run: |
@@ -67,6 +70,9 @@ jobs:
           git add .github/state/games-history.json .github/state/daily-log.json
           if [ -f .github/state/games-messages.json ]; then
             git add .github/state/games-messages.json
+          fi
+          if [ -f .github/state/games-app.json ]; then
+            git add .github/state/games-app.json
           fi
 
           if git diff --cached --quiet; then
