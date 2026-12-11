@@ -2,91 +2,6 @@
   "entries": [
     {
       "agent": "Alfredo Jornalista",
-      "title": "Galaxy Tab S10 FE Plus 5G para trabalho cai 52% no esquenta Black na Amazon",
-      "summary": "Galaxy Tab S10 FE Plus 5G entrega conexão rápida e desempenho equilibrado; tablet da Samsung sai por menos da metade do preço em oferta imbatível Galaxy Tab S10 FE Plus 5G para trabalho cai 52% no esquenta Black na Amazon",
-      "link": "https://tecnoblog.net/achados/galaxy-tab-s10-fe-plus-5g-para-trabalho-cai-53-no-esquenta-black-na-amazon/",
-      "meta": {
-        "categorias": [
-          "Tablets",
-          "Amazon",
-          "Black November 2026",
-          "Galaxy Tab S10 FE Plus 5G",
-          "Pix",
-          "Samsung"
-        ]
-      },
-      "timestamp": "2026-11-11T17:26:43.948Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Melhores Smart TVs com Google TV: 6 modelos para comprar em 2026",
-      "summary": "Selecionamos as principais TVs com o sistema do Google e chromecast embutido; veja modelos TCL, Toshiba, Hisense, Semp e Philips compatíveis Melhores Smart TVs com Google TV: 6 modelos para comprar em 2026",
-      "link": "https://tecnoblog.net/guias/melhor-tv-com-google-android/",
-      "meta": {
-        "categorias": [
-          "TVs",
-          "Google",
-          "Google TV",
-          "Smart TV"
-        ]
-      },
-      "timestamp": "2026-11-11T17:26:44.185Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Black November: Smart TV TCL MiniLED 65″ cai 34% em até 12x sem juros",
-      "summary": "TCL C6K tem um dos melhores custo-benefício atuais e conta com iluminação por Mini LED, áudio Dolby Atmos e taxa de atualização de 144 Hz para jogos Black November: Smart TV TCL MiniLED 65″ cai 34% em até 12x sem juros",
-      "link": "https://tecnoblog.net/achados/black-november-smart-tv-tcl-miniled-65-cai-32-em-ate-12x-sem-juros/",
-      "meta": {
-        "categorias": [
-          "TVs",
-          "AliExpress",
-          "Black November 2026",
-          "Magazine Luiza",
-          "Smart TV TCL C6K",
-          "TCL"
-        ]
-      },
-      "timestamp": "2026-11-11T17:26:44.423Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Google libera Gemini 4 Carbon ao público com recurso para equipes de agentes de IA",
-      "summary": "Modelo chega a assinantes do Google AI Ultra e desenvolvedores, com foco em tarefas complexas de programação. Google libera Gemini 4 Carbon ao público com recurso para equipes de agentes de IA",
-      "link": "https://tecnoblog.net/noticias/google-libera-gemini-4-carbon-ao-publico-com-recurso-para-equipes-de-agentes-de-ia/",
-      "meta": {
-        "categorias": [
-          "Inteligência Artificial",
-          "Gemini",
-          "Google",
-          "Google AI Studio",
-          "Inteligência Artificial (IA)"
-        ]
-      },
-      "timestamp": "2026-11-11T17:26:44.671Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
-      "title": "Disney e Adobe anunciam parceria para desenvolvimento de IA",
-      "summary": "Modelos proprietários serão voltados para produções audiovisuais e até parques temáticos da gigante do entretenimento. Disney e Adobe anunciam parceria para desenvolvimento de IA",
-      "link": "https://tecnoblog.net/noticias/disney-e-adobe-anunciam-parceria-para-desenvolvimento-de-ia/",
-      "meta": {
-        "categorias": [
-          "Inteligência Artificial",
-          "Adobe",
-          "Adobe Firefly Foundry",
-          "Disney",
-          "ESPN",
-          "Inteligência Artificial (IA)",
-          "OpenAI",
-          "Sora",
-          "The Walt Disney Company"
-        ]
-      },
-      "timestamp": "2026-11-11T17:26:44.909Z"
-    },
-    {
-      "agent": "Alfredo Jornalista",
       "title": "Dois terços das empresas investem em IA sem calcular o retorno financeiro",
       "summary": "Ainda assim, perspectiva é positiva para 67% das companhias do Brasil. Dois terços das empresas investem em IA sem calcular o retorno financeiro",
       "link": "https://tecnoblog.net/noticias/dois-tercos-das-empresas-investem-em-ia-sem-calcular-o-retorno-financeiro/",
@@ -5282,6 +5197,66 @@
         "thumbnail": "https://www.gamerpower.com/offers/1/6b1acda17369a.jpg"
       },
       "timestamp": "2026-12-11T17:14:44.636Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "OpenAI lança GPT-6.3 Astra capaz de programar continuamente",
+      "summary": "A OpenAI lançou o GPT-6.3 Astra, a versão mais recente de sua série de modelos Astra. Segundo a empresa, o novo modelo é capaz de programar de forma contínua por um dia inteiro.",
+      "link": "https://thenewstack.io/openai-gpt-6-3-astra/",
+      "meta": {
+        "fonte": "The New Stack",
+        "categoria": "IA",
+        "nota": 9
+      },
+      "timestamp": "2026-12-11T21:19:45.032Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Quarkus 4.0 é lançado com Java 21, Vert.x 5 e Hibernate ORM 8",
+      "summary": "A equipe do Quarkus anunciou o Quarkus 4.0, primeira versão principal do framework desde 2023. A versão eleva o requisito mínimo para Java 21, integra Vert.x 5 e Hibernate ORM 8, e traz novidades como Quarkus Data e suporte experimental a HTTP/3.",
+      "link": "https://www.infoq.com/news/2026/12/quarkus-4-0/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "Linguagens e frameworks",
+        "nota": 9
+      },
+      "timestamp": "2026-12-11T21:19:46.205Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Canva adota backpressure adaptativo para conter sobrecarga em workers",
+      "summary": "O Canva adicionou o recurso Worker Backpressure à sua biblioteca de filas para ajustar a concorrência de workers com base em falhas. O sistema lidou com 63,3 milhões de mensagens durante um pico de sobrecarga, enviando apenas 22 tentativas para a Dead Letter Queue.",
+      "link": "https://www.infoq.com/news/2026/12/canva-worker-backpressure/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "Cloud e DevOps",
+        "nota": 8
+      },
+      "timestamp": "2026-12-11T21:19:47.175Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Mozilla descobre 146 falhas no Firefox utilizando o GPT-6 Cyber",
+      "summary": "A Mozilla encontrou 146 bugs no Firefox ao utilizar a ferramenta GPT-6 Cyber durante três semanas de testes. Engenheiros revisam os achados e correções antes da disponibilização aos usuários.",
+      "link": "https://openai.com/business/customer-stories/mozilla-firefox-security",
+      "meta": {
+        "fonte": "OpenAI",
+        "categoria": "Segurança",
+        "nota": 8
+      },
+      "timestamp": "2026-12-11T21:19:48.211Z"
+    },
+    {
+      "agent": "Alfredo Jornalista",
+      "title": "Polars aplica async/await em Rust para escalonamento computacional",
+      "summary": "Orson Peters apresentou como o Polars utiliza async/await para cargas de trabalho de processamento intensivo de CPU. O modelo separa CPU e I/O em executores distintos e emprega paralelismo de morsels com filas LIFO para otimizar o uso do cache.",
+      "link": "https://www.infoq.com/presentations/async-rust-polars/",
+      "meta": {
+        "fonte": "InfoQ",
+        "categoria": "Linguagens e frameworks",
+        "nota": 7
+      },
+      "timestamp": "2026-12-11T21:19:49.180Z"
     }
   ]
 }
