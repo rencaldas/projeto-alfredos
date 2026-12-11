@@ -2759,6 +2759,26 @@
     "blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson",
     "blog.dera.page/posts/gitlab-pushes-a-prompt-injection-to-every-instance",
     "blog.github.com/changelog/2026-12-10-programmatic-tool-calling-in-github-copilot",
-    "infoq.com/news/2026/12/anthropic-agent-harnesses"
+    "infoq.com/news/2026/12/anthropic-agent-harnesses",
+    "thenewstack.io/curated-hardened-container-images",
+    "impidev.substack.com/p/anthropic-ceo-dario-amodei-wants",
+    "matduggan.com/whoops-we-all-relied-on-microsoft-and-got-burned-again",
+    "stackoverflow.blog/2026/12/11/turning-watts-into-tokens-without-melting-the-rack",
+    "eaton-works.com/2026/12/10/god-mode-at-the-border",
+    "mopan.ai/blog/how-to-make-real-pixel-art-games-with-ai",
+    "trustmebrocertificateauthority.com/doc/cs/security/2026-12-10-treginaldgibbons-isyoursonanopensourceaihacker.html",
+    "twitter.com/franzbruckhoff/status/2130839147124519241",
+    "twitter.com/echinaceous/status/2130878499208724658",
+    "alignment.anthropic.com/2026/pretraining-misalignment",
+    "binary.ninja/2026/12/10/breaking-hdcp-2x-keys-in-the-firmware.html",
+    "jetgirl.art/bring-back-netbooks-please",
+    "robimoller.com/blog/article/2026/12/visualizing-code-helps-a-lot",
+    "openai.com/index/reconstructing-molecular-structures-with-ai",
+    "blog.github.com/changelog/2026-12-09-create-and-edit-word-excel-and-powerpoint-files-in-the-github-copilot-app",
+    "blog.github.com/changelog/2026-12-10-github-desktop-4-0-account-aware-authorship-and-copilot-assisted-commits-ga-ga",
+    "laravel-news.com/packagist-github-security-advisories",
+    "infoq.com/news/2026/12/gitlab-19-6-ai-governance",
+    "blog.github.com/changelog/2026-12-10-issue-artifacts-ga",
+    "laravel-news.com/laravel-dimensions-rule-svg"
   ]
 }
