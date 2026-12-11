@@ -1,7 +1,8 @@
 // Acesso a dados: caixa de entrada, execuções dos bots e ações (lida, salva, arquivada).
-// Atualiza sozinho a cada minuto e ao voltar para a aba; as ações aparecem na hora (otimistas).
+// Atualiza na hora pelo Realtime do Supabase; sem ele, a cada minuto e ao voltar para a aba.
+// As ações aparecem na hora (otimistas).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -31,13 +32,16 @@ async function fetchRuns(): Promise<BotRun[]> {
 }
 
 export function useInbox() {
-  const query = useQuery({ queryKey: ['inbox'], queryFn: fetchInbox, refetchInterval: 60_000, refetchOnWindowFocus: true, staleTime: 15_000 });
+  const live = useLive();
+  // Com o tempo real ligado, a consulta periódica vira só reserva.
+  const query = useQuery({ queryKey: ['inbox'], queryFn: fetchInbox, refetchInterval: live ? 300_000 : 60_000, refetchOnWindowFocus: true, staleTime: 15_000 });
   const messages = useMemo(() => (query.data ?? []).map((row) => toMsg(row)), [query.data]);
   return { ...query, messages };
 }
 
 export function useBotRuns() {
-  return useQuery({ queryKey: ['bot_runs'], queryFn: fetchRuns, refetchInterval: 120_000, staleTime: 30_000 });
+  const live = useLive();
+  return useQuery({ queryKey: ['bot_runs'], queryFn: fetchRuns, refetchInterval: live ? 600_000 : 120_000, staleTime: 30_000 });
 }
 
 interface StateChange { ids: string[]; field: StateField; value: boolean }
@@ -69,6 +73,68 @@ export function useSetState() {
       if (!isDemo) client.invalidateQueries({ queryKey: ['inbox'] });
     }
   });
+}
+
+// ---------- Tempo real ----------
+
+let live = false;
+const liveListeners = new Set<() => void>();
+function setLive(value: boolean) {
+  if (live === value) return;
+  live = value;
+  liveListeners.forEach((listener) => listener());
+}
+
+/** true enquanto o canal do Realtime está conectado. */
+export function useLive(): boolean {
+  return useSyncExternalStore((listener) => {
+    liveListeners.add(listener);
+    return () => { liveListeners.delete(listener); };
+  }, () => live);
+}
+
+/**
+ * Escuta mudanças nas tabelas do dono (o RLS filtra no servidor) e usa cada evento só como
+ * sinal para buscar de novo. Rajadas viram uma busca só; ao reconectar, busca o que perdeu.
+ */
+export function useRealtime(enabled: boolean) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!enabled) return;
+    const pending = new Set<'inbox' | 'bot_runs'>();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let dropped = false;
+    const refresh = (...keys: Array<'inbox' | 'bot_runs'>) => {
+      keys.forEach((key) => pending.add(key));
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        pending.forEach((key) => client.invalidateQueries({ queryKey: [key] }));
+        pending.clear();
+      }, 400);
+    };
+
+    const channel = supabase
+      .channel('alfredos-inbox')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => refresh('inbox'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_state' }, () => refresh('inbox'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bot_runs' }, () => refresh('bot_runs'))
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          if (dropped) refresh('inbox', 'bot_runs');
+          dropped = false;
+          setLive(true);
+        } else {
+          dropped = true;
+          setLive(false);
+        }
+      });
+
+    return () => {
+      clearTimeout(timer);
+      setLive(false);
+      supabase.removeChannel(channel);
+    };
+  }, [client, enabled]);
 }
 
 /** undefined enquanto carrega; null quando não há sessão. */

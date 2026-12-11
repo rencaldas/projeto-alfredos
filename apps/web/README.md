@@ -24,7 +24,7 @@ Nenhum segredo entra aqui: a chave de serviço e o segredo de ingestão ficam s�
 ## Estrutura
 
 - `src/lib/model.ts`: converte as linhas da view `inbox` e concentra as regras (prateleiras, encerradas, rótulos, painel).
-- `src/lib/data.ts`: consultas com React Query e a RPC `set_message_state`, com atualização otimista.
+- `src/lib/data.ts`: consultas com React Query, a RPC `set_message_state` (com atualização otimista) e o tempo real: cada evento do Realtime só dispara uma nova busca. Sem conexão, volta a buscar a cada minuto.
 - `src/components/`: painel, caixa de entrada, detalhe de cada tipo de mensagem e login.
 - `public/sw.js`: service worker da PWA. Guarda só a casca do app, nunca as respostas do Supabase.
 - `public/_redirects`: rotas do app no Cloudflare Pages.
