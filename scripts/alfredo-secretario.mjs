@@ -4,6 +4,8 @@ import { generateStructuredReport } from './gemini.mjs';
 import { searchGupyJobs } from './gupy.mjs';
 import { filterJobs, hashJobId, loadVagasConfig, trimAtSentence, workplaceLabel } from './vagas.mjs';
 import { sleep, withRetry } from './retry.mjs';
+import { createInbox } from './app-inbox.mjs';
+import { buildJobMessage } from './secretario-inbox.mjs';
 
 const CONFIG_PATH = 'config/vagas.json';
 const HISTORY_PATH = '.github/state/secretario-vagas-history.json';
@@ -34,8 +36,17 @@ const config = await loadVagasConfig(CONFIG_PATH);
 const history = await loadHistory(HISTORY_PATH);
 const historyKey = (job) => hashJobId(job.id, botToken);
 
+// Modo duplo: o Telegram segue como canal principal e o app recebe uma cópia de cada vaga
+// enviada. Falhas do app só geram aviso anônimo (ver app-inbox.mjs). No modo teste o app fica de fora.
+const inbox = createInbox('secretario', dryRun ? { env: {} } : {});
+await inbox.startRun();
+
 try {
-  await run();
+  const summary = await run();
+  await inbox.finishRun('success', summary);
+} catch (error) {
+  await inbox.finishRun('failure');
+  throw error;
 } finally {
   if (!dryRun) {
     await saveHistory(history);
@@ -55,7 +66,7 @@ async function run() {
 
   if (toEvaluate.length === 0) {
     await sendTelegram(buildIntroMessage({ evaluated: 0, good: [], detailed: [] }));
-    return;
+    return { evaluated: 0, published: 0, skipped: 0 };
   }
 
   const scores = await scoreJobs(toEvaluate);
@@ -84,16 +95,22 @@ async function run() {
     const texts = await generateTextsSafely(item.job);
     await sendJobMessages(buildJobSections({ ...item, texts }));
     markSent(history, historyKey(item.job));
+    await inbox.publish(buildJobMessage({ ...item, texts }, historyKey(item.job)));
   }
 
   if (extras.length > 0) {
     await sendTelegram(buildExtrasMessage(extras));
     for (const item of extras) {
       markSent(history, historyKey(item.job));
+      await inbox.publish(buildJobMessage(item, historyKey(item.job)));
     }
   }
 
   console.log('[Alfredo Secretário] Execução concluída.');
+  if (inbox.enabled) {
+    console.log(`[app] ${inbox.stats.created} nova(s), ${inbox.stats.errors} erro(s).`);
+  }
+  return { evaluated: toEvaluate.length, published: inbox.stats.created, skipped: good.length - inbox.stats.published };
 }
 
 // A busca sem filtro devolve no máximo 100 vagas do Brasil inteiro, e as do Rio se perdem
