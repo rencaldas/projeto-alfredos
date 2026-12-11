@@ -3,6 +3,8 @@ import { loadHistory, markSent, saveHistory, uniqueUnsent } from './history.mjs'
 import { escapeHtml, hashAlertId } from './sentinela-security.mjs';
 import { parseCsprojPackages, parsePomDependencies } from './sentinela-xml.mjs';
 import { optionalEnv, requireEnv, sendTelegramMessage } from './telegram.mjs';
+import { createInbox } from './app-inbox.mjs';
+import { buildAlertMessage, buildReportMessage } from './sentinela-inbox.mjs';
 
 const HISTORY_PATH = '.github/state/sentinela-history.json';
 const DEFAULT_MAX_REPOS = 100;
@@ -39,6 +41,12 @@ if (!chatId) {
 if (!githubToken) {
   requireEnv('ALFREDO_SENTINELA_GITHUB_TOKEN');
 }
+
+// Modo duplo: o Telegram segue como canal principal e o app recebe o relatório e os alertas.
+// Falhas do app só geram aviso anônimo (ver app-inbox.mjs). Se o bot quebrar no meio, a execução
+// fica como "running" no app e o Actions mostra a falha.
+const inbox = createInbox('sentinela');
+await inbox.startRun();
 
 const history = await loadHistory(HISTORY_PATH);
 // A chave ja existe como secret do workflow. IDs antigos em texto puro sao descartados.
@@ -123,6 +131,46 @@ for (const alert of unsentAlerts) {
 
 await saveHistory(history);
 console.log(`Relatório enviado. Repositórios: ${selectedRepositories.length}. Alertas novos: ${unsentAlerts.length}.`);
+
+const runKey = `${process.env.GITHUB_RUN_ID || Date.now()}-${process.env.GITHUB_RUN_ATTEMPT || 1}`;
+await inbox.publish(buildReportMessage({ ...summary, newAlerts: unsentAlerts.length }, { runKey }));
+for (const alert of unsentAlerts) {
+  await inbox.publish(buildAlertMessage(toAppAlert(alert)));
+}
+if (inbox.enabled) {
+  console.log(`[app] ${inbox.stats.created} nova(s), ${inbox.stats.errors} erro(s).`);
+}
+await inbox.finishRun('success', {
+  evaluated: alertCandidates.length,
+  published: inbox.stats.created,
+  skipped: unsentAlerts.length + 1 - inbox.stats.published
+});
+
+function toAppAlert(alert) {
+  const dep = alert.dependency;
+  const base = {
+    key: hashedAlertId(alert),
+    repository: alert.repo.full_name,
+    repositoryUrl: alert.repo.html_url,
+    dependency: dep.name,
+    ecosystem: dep.ecosystem,
+    installed: dep.version,
+    file: dep.file
+  };
+
+  if (alert.vulnerability) {
+    return {
+      ...base,
+      type: 'vulnerability',
+      critical: isCriticalVulnerability(alert.vulnerability),
+      severity: highestSeverity(alert.vulnerability),
+      fixed: fixedVersions(alert.vulnerability, dep),
+      advisoryIds: [alert.vulnerability.id, ...(alert.vulnerability.aliases || [])].filter(Boolean)
+    };
+  }
+
+  return { ...base, type: 'update', latest: dep.latestVersion, updateKind: alert.update.kind };
+}
 
 async function discoverRepositories(targets) {
   if (targets.length === 0) {
