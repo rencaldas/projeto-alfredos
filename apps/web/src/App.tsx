@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { isDemo, useBotRuns, useInbox, useSession } from './lib/data';
+import { isDemo, useBotRuns, useInbox, useRealtime, useSession } from './lib/data';
 import { supabase } from './lib/supabase';
 import { categoryFromSlug } from './lib/routes';
 import type { Category } from './lib/model';
@@ -77,6 +77,7 @@ function InboxRoute() {
 
 export function App() {
   const session = useSession();
+  useRealtime(Boolean(session) && !isDemo);
   if (session === undefined) return null;
   if (!session) return <Login />;
   return (
