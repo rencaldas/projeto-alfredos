@@ -14,6 +14,16 @@ O mesmo código vira PWA, roda em localhost no PC e, na etapa 4, vira o app Andr
 | `npm run build` | Confere os tipos e gera `dist/`. |
 | `npm run preview` | Serve `dist/` só neste PC, em http://127.0.0.1:4173. |
 
+## Abrir com o Windows
+
+Um atalho na pasta Inicializar do usuário (`shell:startup`) deixa o app em http://127.0.0.1:4173 desde o logon:
+
+- Destino: `"C:\Program Files\nodejs\node.exe" "<repo>\apps\web\serve.mjs" --background`
+- Iniciar em: `<repo>\apps\web`
+- Executar: minimizado
+
+Com `--background`, o servidor reabre a si mesmo sem janela e o atalho termina na hora. Ele serve o que estiver em `dist/`: depois de atualizar o código, rode `npm run build`. Para desligar, apague o atalho.
+
 ## Configuração
 
 A URL do projeto e a chave publicável ficam em `src/config.ts`. A chave publicável pode ir para o navegador, porque o acesso aos dados depende do login e das regras RLS.
