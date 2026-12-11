@@ -60,6 +60,9 @@ jobs:
           ALFREDO_SECRETARIO_GEMINI_API_KEY: ${{ secrets.ALFREDO_SECRETARIO_GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           NEWS_MAX_ITEMS: ${{ vars.NEWS_MAX_ITEMS }}
+          # Modo duplo: copia para o app (Supabase). Sem estes secrets o envio ao app fica desligado.
+          ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
+          ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}
 
       - name: Versionar historico
         run: |
