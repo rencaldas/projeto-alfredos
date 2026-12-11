@@ -4,19 +4,26 @@ import { fileURLToPath } from 'node:url';
 
 const host = '127.0.0.1';
 const port = 4173;
-const indexPath = fileURLToPath(new URL('./index.html', import.meta.url));
-const secretaryImagePath = fileURLToPath(new URL('./assets/secretario.png', import.meta.url));
+const file = (path) => fileURLToPath(new URL(path, import.meta.url));
+
+// Lista fechada de rotas: o servidor nunca lê um caminho vindo da URL.
+const routes = {
+  '/': { path: file('./index.html'), type: 'text/html; charset=utf-8' },
+  '/index.html': { path: file('./index.html'), type: 'text/html; charset=utf-8' },
+  '/assets/secretario.png': { path: file('./assets/secretario.png'), type: 'image/png' },
+  '/assets/alfredo.webp': { path: file('./assets/alfredo.webp'), type: 'image/webp' }
+};
 
 createServer(async (request, response) => {
-  if (request.method !== 'GET' || !['/', '/index.html', '/assets/secretario.png'].includes(request.url)) {
+  const route = request.method === 'GET' && Object.hasOwn(routes, request.url) ? routes[request.url] : undefined;
+  if (!route) {
     response.writeHead(404).end();
     return;
   }
 
   try {
-    const isImage = request.url === '/assets/secretario.png';
-    const body = await readFile(isImage ? secretaryImagePath : indexPath);
-    response.writeHead(200, { 'content-type': isImage ? 'image/png' : 'text/html; charset=utf-8' });
+    const body = await readFile(route.path);
+    response.writeHead(200, { 'content-type': route.type });
     response.end(body);
   } catch {
     response.writeHead(500).end('Não foi possível abrir o protótipo.');
