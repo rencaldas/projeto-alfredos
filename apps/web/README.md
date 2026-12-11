@@ -1,7 +1,7 @@
 # App web dos Alfredos
 
 Caixa de entrada privada dos bots. Lê do Supabase (`inbox`, `bot_runs`) com login de e-mail e senha.
-O mesmo código vira PWA, roda em localhost no PC e, na etapa 4, vira o app Android.
+O mesmo código vira PWA (publicada no Cloudflare Pages e instalada no PC) e, na etapa 4, o app Android.
 
 ## Comandos
 
@@ -28,3 +28,18 @@ Nenhum segredo entra aqui: a chave de serviço e o segredo de ingestão ficam s�
 - `src/components/`: painel, caixa de entrada, detalhe de cada tipo de mensagem e login.
 - `public/sw.js`: service worker da PWA. Guarda só a casca do app, nunca as respostas do Supabase.
 - `public/_redirects`: rotas do app no Cloudflare Pages.
+- `.node-version`: versão do Node usada no build do Cloudflare Pages.
+
+## Publicação (Cloudflare Pages)
+
+O projeto do Pages lê este repositório e publica a cada merge na `main`:
+
+| Campo | Valor |
+|---|---|
+| Production branch | `main` |
+| Framework preset | None |
+| Root directory | `apps/web` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+
+Não há variáveis secretas: a URL e a chave publicável já estão em `src/config.ts`.

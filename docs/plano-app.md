@@ -8,7 +8,7 @@ Um único código de interface (React + TypeScript, nascido do protótipo) apare
 
 | Onde | Como | Para quê |
 | --- | --- | --- |
-| PC | PWA instalável no Chrome/Edge e servidor em `127.0.0.1:4173` no logon do Windows | Ler e organizar com tela grande. |
+| PC | PWA instalada no Chrome/Edge a partir do Cloudflare Pages; abre como programa, sem servidor local | Ler e organizar com tela grande. |
 | Navegador em qualquer lugar | PWA em HTTPS no Cloudflare Pages | Acesso quando o app não estiver à mão. |
 | Celular Android | App com Capacitor (a mesma interface dentro de um app nativo) | Notificações ricas, widgets, atalhos, biometria. |
 
@@ -101,7 +101,7 @@ Regras dos widgets:
 ## Web no PC
 
 - A mesma interface do protótipo, com login. Pode ser instalada como app de desktop pelo Chrome ou Edge.
-- O servidor local em `127.0.0.1:4173` sobe no logon do Windows, como já previsto no plano principal.
+- Não há servidor local no logon do Windows. Um atalho na pasta Inicializar foi acusado pelo antivírus como trojan (heurística de .lnk), e a PWA instalada cobre o uso no PC. Para testar uma versão local, `npm run preview` serve `dist/` em `127.0.0.1:4173`.
 - **Avisos no PC (etapa extra):** push web na PWA instalada, com as mesmas preferências por bot. Fica para depois porque o celular é o canal principal de aviso.
 
 ## Arquitetura
@@ -116,7 +116,7 @@ flowchart LR
   F --> S[Serviço nativo no Android]
   S -->|busca autenticada| D
   S --> T[Notificação local + widgets]
-  D -->|Auth + RLS + Realtime| W[Web / PWA / localhost]
+  D -->|Auth + RLS + Realtime| W[Web / PWA]
   D -->|Auth + RLS + Realtime| A[Interface do app]
 ```
 
@@ -171,7 +171,7 @@ flowchart LR
 ### Estrutura do repositório
 
 ```text
-apps/web/              interface (web, PWA, localhost) + android/ (Capacitor e Kotlin)
+apps/web/              interface (web, PWA) + android/ (Capacitor e Kotlin)
 supabase/migrations/   tabelas, RLS, RPCs, gatilhos
 supabase/functions/    ingest, notify; _shared/ tem o contrato usado também pelos bots
 scripts/               bots atuais + publisher.mjs
@@ -185,7 +185,7 @@ O Telegram só sai quando o push do app estiver confiável. Antes disso, ele é 
 | --- | --- | --- |
 | 0. Contas | Projetos Supabase (Free), Firebase (Spark, app Android registrado) e Cloudflare Pages. **Cada criação é confirmada antes.** | Algumas horas, com sua confirmação |
 | 1. Banco e ingestão | Contrato, tabelas, RLS, RPCs e função `ingest`, com testes de acesso anônimo e de segunda conta | 1–2 dias |
-| 2. App web | Protótipo vira app com login, dados reais, tempo real e rotas; PWA publicada; localhost no logon | 3–5 dias |
+| 2. App web | Protótipo vira app com login, dados reais, tempo real e rotas; PWA publicada no Cloudflare Pages | 3–5 dias |
 | 3. Bots publicam no banco | Os quatro bots publicam no banco **e** no Telegram (modo duplo) | 2–4 dias |
 | 4. App Android | Capacitor, navegação de celular, gestos, sessão nativa, biometria, links diretos | 3–4 dias |
 | 5. Notificações | Aparelhos, preferências, fila de envio, função `notify`, canais, ações, horário silencioso | 3–4 dias |
