@@ -1,2 +1,2 @@
-apps/web/public/_headers text eol=lf
-apps/web/public/_redirects text eol=lf
+public/_headers text eol=lf
+public/_redirects text eol=lf
