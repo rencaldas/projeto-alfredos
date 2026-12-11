@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { parseFeed, summarizeHtml } from './feeds.mjs';
+import { parseFeed, safeImageUrl, summarizeHtml } from './feeds.mjs';
 
 const USER_AGENT = 'Projeto Alfredo GitHub Actions News Bot';
 const FETCH_TIMEOUT_MS = 20000;
@@ -101,6 +101,51 @@ async function fetchText(url) {
       throw new Error(`HTTP ${response.status} ${response.statusText}`);
     }
     return await response.text();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+const ARTICLE_TIMEOUT_MS = 8000;
+const ARTICLE_MAX_BYTES = 600_000;
+
+/**
+ * Imagem de destaque declarada pela própria página (og:image ou twitter:image).
+ * Lê só o começo do HTML, onde ficam as metatags. Devolve undefined se não achar.
+ */
+export function extractMetaImage(html, baseUrl) {
+  const metas = Array.from(String(html).matchAll(/<meta\b[^>]*>/gi), (match) => match[0]);
+  const read = (tag, name) => tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 'i'))?.[1];
+  for (const wanted of ['og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image', 'twitter:image:src']) {
+    const tag = metas.find((meta) => (read(meta, 'property') || read(meta, 'name') || '').toLowerCase() === wanted);
+    const url = tag && safeImageUrl(read(tag, 'content'), baseUrl);
+    if (url) return url;
+  }
+  return undefined;
+}
+
+/** Busca a página da matéria e devolve a imagem de destaque, sem nunca lançar erro. */
+export async function findArticleImage(url, { fetchImpl = fetch, timeoutMs = ARTICLE_TIMEOUT_MS } = {}) {
+  if (!safeImageUrl(url)) return undefined;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchImpl(url, { headers: { 'user-agent': USER_AGENT, accept: 'text/html' }, signal: controller.signal, redirect: 'follow' });
+    if (!response.ok || !/html/i.test(response.headers.get('content-type') || '')) return undefined;
+    const reader = response.body?.getReader?.();
+    if (!reader) return extractMetaImage((await response.text()).slice(0, ARTICLE_MAX_BYTES), response.url || url);
+    const decoder = new TextDecoder();
+    let html = '';
+    while (html.length < ARTICLE_MAX_BYTES) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      html += decoder.decode(value, { stream: true });
+      if (/<\/head>/i.test(html)) break;
+    }
+    reader.cancel().catch(() => {});
+    return extractMetaImage(html, response.url || url);
+  } catch {
+    return undefined;
   } finally {
     clearTimeout(timeout);
   }
