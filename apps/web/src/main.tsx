@@ -4,10 +4,14 @@ import { BrowserRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';
 import { ToastProvider } from './components/ui';
+import { isNative } from './lib/native';
 import './styles.css';
 
+if (isNative) document.documentElement.classList.add('native');
+
 // Service worker só na versão compilada: no modo dev ele atrapalharia o recarregamento.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// No app Android os arquivos já estão no aparelho: não precisa de service worker.
+if (import.meta.env.PROD && !isNative && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
 }
 

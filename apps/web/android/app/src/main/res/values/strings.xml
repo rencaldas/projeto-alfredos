@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Alfredos</string>
+    <string name="title_activity_main">Alfredos</string>
+    <string name="package_name">dev.rencaldas.alfredos</string>
+    <string name="custom_url_scheme">dev.rencaldas.alfredos</string>
+</resources>

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { isDemo, useBotRuns, useInbox, useRealtime, useSession } from './lib/data';
 import { supabase } from './lib/supabase';
+import { hideSplash, isNative, listenNative, syncStatusBar } from './lib/native';
 import { categoryFromSlug } from './lib/routes';
 import type { Category } from './lib/model';
 import { Shell } from './components/Shell';
@@ -19,6 +20,7 @@ function useTheme(): [Theme, () => void] {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1b2636' : '#f4f7fc');
     try { localStorage.setItem('alfredos.theme', theme); } catch { /* modo privado */ }
+    syncStatusBar(theme);
   }, [theme]);
   return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))];
 }
@@ -63,7 +65,7 @@ function Screen({ category }: { category: Category | 'message' }) {
 
   return (
     <Shell category={resolved} messages={inbox.messages} theme={theme} onToggleTheme={toggleTheme}
-      onSignOut={isDemo ? undefined : signOut} host={resolved === 'dashboard' && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
+      onSignOut={isDemo ? undefined : signOut} host={resolved === 'dashboard' && !isNative && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
       {content}
     </Shell>
   );
@@ -75,9 +77,36 @@ function InboxRoute() {
   return category ? <Screen category={category} /> : <Navigate to="/caixa" replace />;
 }
 
+/** Botão voltar e links alfredos:// no app Android. */
+function useNativeBridge() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  // Refs: os ouvintes nativos são registrados uma vez e leem sempre a rota atual.
+  const nav = useRef(navigate);
+  const path = useRef(location.pathname);
+  nav.current = navigate;
+  path.current = location.pathname;
+  useEffect(() => listenNative({
+    navigate: (to) => nav.current(to),
+    back: () => {
+      // Primeiro fecha o cartão aberto, como o Esc no PC.
+      if (document.querySelector('.showcase.open')) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        return true;
+      }
+      if (path.current === '/') return false;
+      if ((window.history.state?.idx ?? 0) > 0) nav.current(-1);
+      else nav.current('/', { replace: true });
+      return true;
+    }
+  }), []);
+}
+
 export function App() {
   const session = useSession();
   useRealtime(Boolean(session) && !isDemo);
+  useNativeBridge();
+  useEffect(() => { if (session !== undefined) hideSplash(); }, [session]);
   if (session === undefined) return null;
   if (!session) return <Login />;
   return (

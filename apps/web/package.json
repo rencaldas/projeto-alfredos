@@ -9,12 +9,19 @@
     "build": "tsc --noEmit && vite build",
     "preview": "node serve.mjs",
     "deploy": "npm run build && npx --yes wrangler@4 pages deploy dist --project-name alfredos-caixa --branch main",
-    "test": "vitest run"
+    "test": "vitest run",
+    "android:sync": "npm run build && cap sync android"
   },
   "engines": {
     "node": ">=24"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.7",
     "react": "^19.3.1",
@@ -22,6 +29,7 @@
     "react-router": "^8.5.4"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

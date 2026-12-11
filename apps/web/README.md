@@ -15,6 +15,17 @@ O mesmo código vira PWA (publicada no Cloudflare Pages e instalada no PC) e, na
 | `npm run preview` | Serve `dist/` só neste PC, em http://127.0.0.1:4173. |
 | `npm run deploy` | Compila e publica no Cloudflare Pages (precisa do `wrangler login`). |
 
+## App Android (Capacitor)
+
+A pasta `android/` é o projeto Android que empacota esta interface (ID `dev.rencaldas.alfredos`). Precisa do JDK 21 e do Android SDK; o Android Studio é opcional.
+
+1. `npm run android:sync`: compila a interface e copia para o projeto Android.
+2. `cd android` e `gradlew.bat assembleDebug` (Windows) ou `./gradlew assembleDebug`.
+3. O APK de teste sai em `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Crie `android/local.properties` com `sdk.dir=` apontando para o SDK (o arquivo não vai para o Git).
+No app, os links `alfredos://m/{id}` abrem a mensagem, o botão voltar fecha o cartão aberto e depois volta de tela, e o backup do Android fica desligado para a sessão não sair do aparelho.
+
 ## Configuração
 
 A URL do projeto e a chave publicável ficam em `src/config.ts`. A chave publicável pode ir para o navegador, porque o acesso aos dados depende do login e das regras RLS.
