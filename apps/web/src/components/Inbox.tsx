@@ -1,0 +1,233 @@
+// Caixa de entrada em vitrine: prateleiras Novas / Já lidas / Ofertas encerradas,
+// cartões que abrem no lugar, seleção em lote e enquadramento do cartão aberto.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  LABELS, cardKicker, dayLabel, plural, shelves, sourceOf, timeLabel, visibleMessages,
+  type Category, type Msg, type StateField, type ViewFilter
+} from '../lib/model';
+import { useSetState } from '../lib/data';
+import { Badge, CardMedia, DealTag, Icon, useToast } from './ui';
+import { Detail } from './Detail';
+
+interface InboxProps {
+  category: Category;
+  messages: Msg[];
+  initialFilter?: ViewFilter['filter'];
+  initialOpen?: string | null;
+}
+
+// Posição real na página (offsetTop ignora as animações de entrada dos cartões).
+const pageTop = (el: HTMLElement | null) => { let y = 0; for (let node = el; node; node = node.offsetParent as HTMLElement | null) y += node.offsetTop; return y; };
+
+export function Inbox({ category, messages, initialFilter = 'all', initialOpen = null }: InboxProps) {
+  const toast = useToast();
+  const setState = useSetState();
+  const [filter, setFilter] = useState<ViewFilter['filter']>(initialFilter);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<ViewFilter['sort']>('newest');
+  const [selectMode, setSelectMode] = useState(false);
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<string | null>(initialOpen);
+  const [snapId, setSnapId] = useState<string | null>(null);
+  const [opened, setOpened] = useState<Set<string>>(new Set(initialOpen ? [initialOpen] : []));
+  // Mensagens lidas nesta visita ficam em "Novas" até trocar de tela, para o cartão não pular de lugar.
+  const [pinned, setPinned] = useState<Set<string>>(new Set(initialOpen ? [initialOpen] : []));
+  const [animate, setAnimate] = useState(true);
+  const spacer = useRef<HTMLDivElement>(null);
+
+  const visible = useMemo(() => visibleMessages(messages, { category, filter, query, sort, pinned }), [messages, category, filter, query, sort, pinned]);
+  const { fresh, seen, ended } = shelves(visible, pinned);
+  const byId = (id: string) => messages.find((m) => m.id === id);
+
+  useEffect(() => { const t = window.setTimeout(() => setAnimate(false), 900); return () => window.clearTimeout(t); }, []);
+
+  const resetSpacer = () => { if (spacer.current) spacer.current.style.height = '0px'; };
+
+  // Enquadra o cartão aberto logo abaixo da barra superior; um espaço no fim deixa até o último cartão subir.
+  const fitCard = useCallback((id: string, behavior: ScrollBehavior = 'smooth') => {
+    const go = (how: ScrollBehavior, exact: boolean) => {
+      const card = document.querySelector<HTMLElement>(`[data-card="${CSS.escape(id)}"]`);
+      const pad = spacer.current;
+      if (!card || !pad) return;
+      const topbar = document.getElementById('topbar')?.offsetHeight ?? 0;
+      const top = Math.max(0, pageTop(card) - topbar - 14);
+      const pageWithoutSpacer = document.documentElement.scrollHeight - pad.offsetHeight;
+      pad.style.height = `${exact ? Math.max(0, top + window.innerHeight - pageWithoutSpacer) : window.innerHeight}px`;
+      if (Math.abs(window.scrollY - top) > 3) window.scrollTo({ top, behavior: how });
+    };
+    requestAnimationFrame(() => go(behavior, false));
+    window.setTimeout(() => go('smooth', true), 560);
+  }, []);
+
+  // Mensagem aberta por link (/m/:id): marca como lida e enquadra.
+  useEffect(() => {
+    if (!initialOpen) return;
+    const m = byId(initialOpen);
+    if (m && !m.read) setState.mutate({ ids: [m.id], field: 'read', value: true });
+    fitCard(initialOpen, 'instant');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialOpen]);
+
+  useEffect(() => {
+    if (!snapId) return;
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => setSnapId(null)));
+    return () => cancelAnimationFrame(frame);
+  }, [snapId]);
+
+  const toggleCard = (id: string) => {
+    if (selectMode) {
+      setChosen((prev) => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });
+      return;
+    }
+    if (open === id) { setOpen(null); resetSpacer(); return; }
+    // Ao trocar de cartão, o anterior fecha sem animação para o layout não "andar".
+    if (open) setSnapId(open);
+    setOpen(id);
+    setOpened((prev) => new Set(prev).add(id));
+    const m = byId(id);
+    if (m && !m.read) {
+      setPinned((prev) => new Set(prev).add(id));
+      setState.mutate({ ids: [id], field: 'read', value: true });
+    }
+    fitCard(id);
+  };
+
+  const cardAction = (m: Msg, field: StateField, value: boolean) => {
+    setState.mutate({ ids: [m.id], field, value });
+    if (field === 'read' && !value) setPinned((prev) => { const next = new Set(prev); next.delete(m.id); return next; });
+    if (field === 'archived' || (field === 'saved' && !value && category === 'saved')) { setOpen(null); resetSpacer(); }
+    toast({
+      read: value ? 'Marcada como lida' : 'Marcada como não lida',
+      saved: value ? 'Mensagem salva' : 'Removida dos salvos',
+      archived: value ? 'Mensagem arquivada' : 'Mensagem restaurada'
+    }[field]);
+  };
+
+  const applyBulk = (action: 'read' | 'unread' | 'save' | 'archive') => {
+    const ids = [...chosen];
+    if (!ids.length) return;
+    if (action === 'read' || action === 'unread') setState.mutate({ ids, field: 'read', value: action === 'read' });
+    if (action === 'unread') setPinned((prev) => { const next = new Set(prev); ids.forEach((id) => next.delete(id)); return next; });
+    if (action === 'save') setState.mutate({ ids, field: 'saved', value: !ids.every((id) => byId(id)?.saved) });
+    if (action === 'archive') { setState.mutate({ ids, field: 'archived', value: category !== 'archived' }); setOpen(null); }
+    setChosen(new Set());
+    toast(action === 'archive' ? `${ids.length} ${category === 'archived' ? 'restauradas' : 'arquivadas'}` : `${ids.length} mensagens atualizadas`);
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (selectMode) { setSelectMode(false); setChosen(new Set()); }
+      else if (open) { setOpen(null); resetSpacer(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selectMode, open]);
+
+  const resetView = () => { setChosen(new Set()); setOpen(null); resetSpacer(); };
+  const unread = visible.filter((m) => !m.read).length;
+  const title = category === 'all' ? 'Caixa de entrada' : category === 'saved' ? 'Mensagens salvas' : category === 'archived' ? 'Arquivadas' : `Alfredo ${LABELS[category]}`;
+  const allVisibleChosen = visible.length > 0 && visible.every((m) => chosen.has(m.id));
+  let index = 0;
+
+  const card = (m: Msg) => {
+    const isOpen = open === m.id && !selectMode;
+    const isNew = !m.read;
+    const i = index++;
+    return (
+      <article key={m.id} data-card={m.id}
+        className={['showcase', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', isOpen && 'open', chosen.has(m.id) && 'chosen', m.expired && 'expired', !animate && 'still', snapId === m.id && 'snap'].filter(Boolean).join(' ')}
+        style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
+        <button type="button" className="showcase-head" onClick={() => toggleCard(m.id)} aria-expanded={isOpen}
+          aria-pressed={selectMode ? chosen.has(m.id) : undefined} aria-label={`${selectMode ? 'Selecionar' : isOpen ? 'Fechar' : 'Abrir'}: ${m.title}`}>
+          <CardMedia m={m} />
+          <DealTag m={m} />
+          {selectMode && <span className="select-check"><Icon name="i-check" /></span>}
+          <Badge bot={m.bot} />
+          <span className="showcase-copy">
+            <span className="showcase-kicker">{isNew && <span className="new-tag">Nova</span>}{cardKicker(m)}</span>
+            <span className="showcase-title">{m.title}</span>
+            <span className="showcase-summary">{m.summary}</span>
+            <span className="showcase-meta">
+              <span>{dayLabel(m.at)} · {timeLabel(m.at)}</span><span>{sourceOf(m)}</span>
+              {m.saved && <span className="saved-flag"><Icon name="saved" />Salva</span>}
+            </span>
+          </span>
+          {!selectMode && <span className="showcase-chevron" aria-hidden="true"><Icon name="i-chevron" /></span>}
+        </button>
+        <div className="showcase-body">
+          <div className="showcase-inner">{opened.has(m.id) && <Detail m={m} onAction={(field, value) => cardAction(m, field, value)} />}</div>
+        </div>
+      </article>
+    );
+  };
+
+  const shelf = (label: string, list: Msg[], readShelf: boolean, extra = '') => list.length > 0 && (
+    <section className={`shelf ${readShelf ? 'read-shelf' : ''} ${extra}`}>
+      <div className="shelf-head">{!readShelf && <span className="pulse" aria-hidden="true" />}<h2>{label}</h2><span className="shelf-count">{list.length}</span></div>
+      <div className="shelf-grid">{list.map(card)}</div>
+    </section>
+  );
+
+  return (
+    <section className="inbox">
+      <div className="inbox-head">
+        <h1>{title}</h1>
+        <span className="inbox-count">
+          {category === 'archived' ? plural(visible.length, 'mensagem arquivada', 'mensagens arquivadas') : `${plural(visible.length, 'mensagem', 'mensagens')} · ${plural(unread, 'nova', 'novas')}`}
+        </span>
+      </div>
+      <div className="inbox-tools">
+        <div className="inbox-command-actions">
+          <label className="sort-control">Ordenar
+            <select value={sort} onChange={(e) => setSort(e.target.value as ViewFilter['sort'])} aria-label="Ordenar mensagens">
+              <option value="newest">Mais recentes</option><option value="oldest">Mais antigas</option>
+            </select>
+          </label>
+          <button className="toolbar-btn" type="button" aria-pressed={selectMode} onClick={() => { setSelectMode(!selectMode); resetView(); }}>
+            <Icon name="i-select" />{selectMode ? 'Cancelar seleção' : 'Selecionar'}
+          </button>
+        </div>
+        <div className="filter-row" aria-label="Filtros de mensagens">
+          {([['all', 'Todas'], ['unread', 'Não lidas'], ['saved', 'Salvas']] as const).map(([key, label]) => (
+            <button key={key} className={`filter-btn${filter === key ? ' active' : ''}`} type="button" onClick={() => { setFilter(key); resetView(); }}>{label}</button>
+          ))}
+        </div>
+        <label className="search-wrap">
+          <span className="sr-only">Buscar mensagens</span><Icon name="i-search" />
+          <input type="search" placeholder="Buscar mensagens" autoComplete="off" value={query} onChange={(e) => { setQuery(e.target.value); resetView(); }} />
+        </label>
+      </div>
+      {selectMode && (
+        <div className="bulk-bar">
+          <strong>{plural(chosen.size, 'selecionada', 'selecionadas')}</strong>
+          <button type="button" disabled={!visible.length} onClick={() => setChosen(allVisibleChosen ? new Set() : new Set(visible.map((m) => m.id)))}>
+            {allVisibleChosen ? 'Desmarcar visíveis' : 'Selecionar todas as visíveis'}
+          </button>
+          <span className="bulk-spacer" />
+          <button type="button" disabled={!chosen.size} onClick={() => applyBulk('read')}>Marcar lidas</button>
+          <button type="button" disabled={!chosen.size} onClick={() => applyBulk('unread')}>Marcar não lidas</button>
+          <button type="button" disabled={!chosen.size} onClick={() => applyBulk('save')}>{chosen.size > 0 && [...chosen].every((id) => byId(id)?.saved) ? 'Remover salvos' : 'Salvar'}</button>
+          <button type="button" disabled={!chosen.size} onClick={() => applyBulk('archive')}>{category === 'archived' ? 'Restaurar' : 'Arquivar'}</button>
+          <button type="button" onClick={() => setChosen(new Set())}>Limpar</button>
+        </div>
+      )}
+      <div>
+        {visible.length > 0 ? (
+          <>
+            {shelf('Novas', fresh, false)}
+            {shelf('Já lidas', seen, true)}
+            {shelf('Ofertas encerradas', ended, true, 'ended-shelf')}
+          </>
+        ) : (
+          <div className="empty">
+            <Icon name={category === 'archived' ? 'i-archive' : category === 'saved' ? 'i-bookmark' : 'i-search'} />
+            <h3>{category === 'archived' ? 'Arquivo vazio' : category === 'saved' && !query.trim() ? 'Nada salvo ainda' : 'Nada por aqui'}</h3>
+            <p>{category === 'archived' ? 'As mensagens arquivadas aparecem aqui.' : category === 'saved' && !query.trim() ? 'Use Salvar em uma mensagem para guardá-la aqui.' : 'Tente outra busca ou filtro.'}</p>
+          </div>
+        )}
+      </div>
+      <div ref={spacer} aria-hidden="true" />
+    </section>
+  );
+}

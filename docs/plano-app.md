@@ -156,7 +156,7 @@ flowchart LR
   - Status Bar;
   - Splash Screen;
   - Preferences (somente ajustes não sensíveis).
-- **Cache offline:** guarda as últimas mensagens no aparelho, para abrir sem rede. A decisão está na seção de pendências.
+- **Cache offline:** guarda as últimas 100 mensagens no aparelho, para abrir sem rede, e apaga tudo ao sair (ver "Decisões tomadas").
 - **Distribuição:** APK pessoal, instalado manualmente. Atualizações exigem instalar o APK novo. A interface pode avisar quando houver versão nova.
 
 ### Web
@@ -216,14 +216,16 @@ Ao fim da etapa 2 já dá para ler tudo no PC e no navegador do celular. A etapa
 - **APK fora da loja:** as atualizações são manuais e a instalação exige permitir "fontes desconhecidas" para o arquivo.
 - **Widgets:** o Android limita a frequência de atualização. O push e a sincronização do app cobrem o dia a dia, e a verificação horária é só reserva.
 
-## Decisões pendentes (com recomendação)
+## Decisões tomadas
 
-1. **Somente Android?** Recomendo que sim, pelo custo do iPhone.
-2. **Tela bloqueada:** esconder o conteúdo de vagas e alertas e mostrar jogos e notícias completos. Recomendo assim.
-3. **Notícias:** uma notificação silenciosa por execução, com as manchetes agrupadas, ou só um resumo diário? Recomendo a notificação por execução.
-4. **Login:** e-mail e senha, com biometria nas aberturas seguintes, ou link mágico por e-mail? Recomendo e-mail e senha, porque o link mágico obriga a abrir o e-mail no celular.
-5. **Cache offline no celular:** guardar as últimas 100 mensagens, apagadas ao sair. Recomendo assim.
-6. **Horário silencioso padrão:** 23h–7h, com o alerta alto do Sentinela furando o silêncio. Recomendo assim.
+As seis decisões que estavam pendentes seguiram a recomendação, sem objeção do dono (11/12/2026).
+
+1. **Plataforma:** somente Android, pelo custo do iPhone.
+2. **Tela bloqueada:** esconde o conteúdo de vagas e alertas; jogos e notícias aparecem completos.
+3. **Notícias:** uma notificação silenciosa por execução, com as manchetes agrupadas.
+4. **Login:** e-mail e senha, com biometria nas aberturas seguintes no celular. O link mágico obrigaria a abrir o e-mail no celular.
+5. **Cache offline no celular:** guarda as últimas 100 mensagens e apaga tudo ao sair.
+6. **Horário silencioso padrão:** 23h–7h; o alerta alto do Sentinela fura o silêncio.
 
 ## Referências
 
