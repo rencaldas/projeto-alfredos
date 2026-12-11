@@ -1,0 +1,24 @@
+{
+  "games": {
+    "game:3873": {
+      "endsAt": "2026-12-14T23:59:00.000Z",
+      "expiredAt": null
+    },
+    "game:3874": {
+      "endsAt": "2026-12-14T23:59:00.000Z",
+      "expiredAt": null
+    },
+    "game:3876": {
+      "endsAt": "2027-01-09T23:59:00.000Z",
+      "expiredAt": null
+    },
+    "game:3877": {
+      "endsAt": "2027-01-09T23:59:00.000Z",
+      "expiredAt": null
+    },
+    "game:3879": {
+      "endsAt": "2026-12-17T23:59:00.000Z",
+      "expiredAt": null
+    }
+  }
+}
