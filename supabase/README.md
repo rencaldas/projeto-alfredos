@@ -4,7 +4,7 @@ Backend da caixa de entrada: banco com RLS e a função `ingest`, que recebe as 
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `migrations/` | Tabelas `messages`, `message_state` e `bot_runs`; RLS; visão `inbox`; funções `set_message_state` (app) e `ingest_message`, `expire_message`, `record_bot_run` (só `service_role`). |
+| `migrations/` | Tabelas `messages`, `message_state` e `bot_runs`; RLS; visão `inbox`; funções `set_message_state` (app) e `ingest_message`, `expire_message`, `record_bot_run` (só `service_role`); as três tabelas na publicação `supabase_realtime`, para o app atualizar na hora. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC e núcleo da ingestão. Não dependem de Deno e são testados no Node. |
 | `functions/ingest/` | Adaptador Deno da função: lê o corpo, chama o núcleo e grava pelo `supabase-js`. |
 

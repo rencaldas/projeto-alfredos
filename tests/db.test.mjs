@@ -23,6 +23,7 @@ const SUPABASE_STUB = `
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  create publication supabase_realtime;
   insert into auth.users (id, email) values ('${USER_A}', 'a@example.test'), ('${USER_B}', 'b@example.test');
 `;
 
@@ -179,4 +180,14 @@ test('restrições do banco barram payload que não é objeto e títulos vazios'
   const db = await freshDatabase();
   await assert.rejects(as(db, 'service_role', null, () => ingest(db, USER_A, 'game:x', { payload: [1, 2] })), /check/);
   await assert.rejects(as(db, 'service_role', null, () => ingest(db, USER_A, 'game:y', { title: '' })), /check/);
+});
+
+test('tempo real publica as três tabelas do app e a migração pode rodar de novo', async () => {
+  const db = await freshDatabase();
+  const realtime = new URL('../supabase/migrations/20261211221721_inbox_realtime.sql', import.meta.url);
+  await db.exec(await readFile(realtime, 'utf8'));
+  const { rows } = await db.query(
+    "select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by tablename"
+  );
+  assert.deepEqual(rows.map((r) => r.tablename), ['bot_runs', 'message_state', 'messages']);
 });
