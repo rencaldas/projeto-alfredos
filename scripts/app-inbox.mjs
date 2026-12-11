@@ -6,9 +6,27 @@
 // - Nenhum método lança erro: falha no app vira aviso no log do Actions e nunca derruba o envio ao Telegram.
 // - Depois de 2 falhas seguidas o app é desligado até o fim da execução, para não estourar o tempo do job.
 
+import { createHash } from 'node:crypto';
+
 import { createPublisher, PublishError } from './publisher.mjs';
 
 const MAX_CONSECUTIVE_FAILURES = 2;
+const SAFE_ID = /^[A-Za-z0-9._:-]{1,180}$/;
+
+/** Chave estável e aceita pelo contrato: "<prefixo>:<id>" ou, se o id tiver outros caracteres (ex.: URL), um hash dele. */
+export function sourceKeyFor(prefix, id) {
+  const value = String(id ?? '').trim();
+  if (SAFE_ID.test(value)) return `${prefix}:${value}`;
+  return `${prefix}:h-${createHash('sha256').update(value).digest('hex').slice(0, 32)}`;
+}
+
+/** Corta texto no limite do contrato, com reticências. Texto vazio vira undefined. */
+export function clip(value, max) {
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim();
+  if (!text) return undefined;
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
 
 export function createInbox(bot, { env = process.env, fetchImpl = fetch, retries = 2, timeoutMs = 15000, log = console } = {}) {
   const url = env.ALFREDOS_INGEST_URL?.trim();
