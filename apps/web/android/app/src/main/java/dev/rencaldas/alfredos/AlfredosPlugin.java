@@ -114,7 +114,9 @@ public class AlfredosPlugin extends Plugin {
     @PluginMethod
     public void batteryRequest(PluginCall call) {
         Context context = getContext();
-        Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.getPackageName()));
+        // Abre a tela do app nas Configurações (lá fica "Bateria"). O pedido direto exigiria uma permissão
+        // que o Play Protect bloqueia em APK instalado fora da loja.
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.getPackageName()));
         try {
             getActivity().startActivity(intent);
         } catch (Exception error) {
