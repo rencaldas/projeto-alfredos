@@ -68,7 +68,8 @@ Comportamento comum a todos os bots:
 - **Agrupamento:** as notificações de um mesmo bot ficam agrupadas.
 - **Horário silencioso:** o padrão sugerido é 23h–7h. Nesse período nada toca, e o que chegar vira uma notificação silenciosa. O alerta alto do Sentinela pode furar o silêncio, configurável.
 - **Ações sem abrir o app:** "Lida", "Salvar" e "Resgatar" funcionam direto da notificação.
-- **Sincronização entre aparelhos (etapa extra):** ler uma mensagem no PC remove a notificação correspondente do celular.
+- **Sincronização entre aparelhos:** ler ou arquivar uma mensagem no PC (ou no próprio app) remove a notificação dela do celular. O app chama a função `dismiss`, que confere a sessão e manda ao celular só os ids das mensagens publicadas nos últimos 3 dias.
+- **Limpeza automática:** ao fim de cada execução bem-sucedida de um bot, a `ingest` chama `cleanup_messages`. A função arquiva e marca como lidas as notícias com mais de 30 dias, os jogos encerrados há mais de 1 dia e os relatórios do Sentinela com mais de 14 dias. Nada é apagado, e mensagens salvas ficam sempre.
 
 ### Privacidade do push
 
