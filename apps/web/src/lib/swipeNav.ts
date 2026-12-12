@@ -43,6 +43,8 @@ function blocked(target: EventTarget | null, root: HTMLElement): boolean {
 // Direção da última troca, para a seção nova entrar pelo lado certo.
 let pendingEnter: 'from-right' | 'from-left' | null = null;
 export const takeEnter = () => { const value = pendingEnter; pendingEnter = null; return value; };
+/** A seção que está montando agora veio de um arraste (lido antes da entrada ser consumida). */
+export const swipeEntering = () => pendingEnter !== null;
 
 /** Seção nova montada: tira o estado de saída e anima a entrada pelo lado certo. */
 export function enterPage(el: HTMLElement) {

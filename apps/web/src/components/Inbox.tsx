@@ -8,6 +8,7 @@ import {
 import { useSetState } from '../lib/data';
 import { Badge, CardMedia, DealTag, Icon, useToast } from './ui';
 import { Detail } from './Detail';
+import { swipeEntering } from '../lib/swipeNav';
 
 interface InboxProps {
   category: Category;
@@ -40,7 +41,8 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const [opened, setOpened] = useState<Set<string>>(new Set(initialOpen ? [initialOpen] : []));
   // Mensagens lidas nesta visita ficam em "Novas" até trocar de tela, para o cartão não pular de lugar.
   const [pinned, setPinned] = useState<Set<string>>(new Set(initialOpen ? [initialOpen] : []));
-  const [animate, setAnimate] = useState(true);
+  // Entrando pelo arraste de seção, a tela inteira já anima: os cartões não fazem a cascata por cima.
+  const [animate, setAnimate] = useState(() => !swipeEntering());
   const spacer = useRef<HTMLDivElement>(null);
   // Onde estava o cartão tocado, para ele não sair de baixo do dedo quando o anterior fecha.
   const anchor = useRef<{ id: string; top: number } | null>(null);
@@ -199,7 +201,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   );
 
   return (
-    <section className="inbox">
+    <section className={`inbox${selectMode ? ' selecting' : ''}`}>
       <div className="inbox-head">
         <h1>{title}</h1>
         <span className="inbox-count">

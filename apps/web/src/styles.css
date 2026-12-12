@@ -329,7 +329,10 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .showcase-chevron { position: absolute; right: 18px; bottom: 18px; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #ffffff40; border-radius: 50%; background: #041024d9; color: #fff; transition: transform .45s cubic-bezier(.22,1,.36,1), background .2s; }
 .showcase-head:hover .showcase-chevron { background: var(--bot); }
 .showcase.open .showcase-chevron { transform: rotate(180deg); background: var(--bot); }
-.select-check { position: absolute; top: 14px; left: 14px; z-index: 2; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 7px; background: var(--surface); }
+/* Modo seleção: o quadradinho fica no meio da borda esquerda e o conteúdo do cartão abre espaço para ele. */
+.showcase-head { transition: padding-left .2s cubic-bezier(.22,1,.36,1); }
+.inbox.selecting .showcase-head { padding-left: 58px; }
+.select-check { position: absolute; top: 50%; left: 16px; z-index: 2; transform: translateY(-50%); display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 7px; background: var(--surface); }
 .select-check svg { display: none; width: 15px; height: 15px; }
 .showcase.chosen .select-check { border-color: var(--blue); background: var(--blue); color: var(--button-text); }
 .showcase.chosen .select-check svg { display: block; }
@@ -402,6 +405,8 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
   .host h2, .host .eyebrow { display: block; padding-right: 118px; }
   .host-figure { top: -66px; right: 4px; bottom: auto; height: 172px; }
   .showcase-head { min-height: 170px; gap: 13px; padding: 18px 54px 18px 18px; }
+  .inbox.selecting .showcase-head { padding-left: 52px; }
+  .select-check { left: 14px; }
   .showcase-head .bot-badge { width: 40px; height: 40px; border-radius: 12px; }
   .showcase-head .bot-badge svg { width: 21px; height: 21px; }
   .showcase-head .card-media, .showcase.open .showcase-head .card-media { width: 52%; }
@@ -453,7 +458,8 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .deal-tag.ended span { color: #9aa7b5; font-weight: 700; }
 /* Logo da loja no canto da capa: fundo na cor da marca, desenho branco. */
 .store-badge { position: absolute; z-index: 2; top: 14px; right: 14px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: #121212; box-shadow: 0 6px 16px -8px #000c, inset 0 0 0 1px #ffffff1f; }
-.store-badge svg { width: 28px; height: 28px; fill: #fff; }
+/* Sem o contorno global dos ícones: ele pintaria por cima das letras vazadas do logo. */
+.store-badge svg { width: 28px; height: 28px; fill: #fff; stroke: none; }
 .store-badge.store-steam { background: #171d25; }
 .store-badge.store-gog { background: #86328a; }
 .store-badge.store-itch { background: #fa5c5c; }
@@ -605,8 +611,6 @@ html.native .content { touch-action: pan-y pinch-zoom; }
 @media (pointer: coarse) { .content { touch-action: pan-y pinch-zoom; } html, body { overflow-x: clip; } }
 .content.enter-from-right { animation: page-from-right .26s cubic-bezier(.2,.8,.2,1) both; }
 .content.enter-from-left { animation: page-from-left .26s cubic-bezier(.2,.8,.2,1) both; }
-/* Na troca por arraste, os cartões não fazem a entrada em cascata: só a tela inteira se move. */
-.content:is(.enter-from-right, .enter-from-left) :is(.showcase, .feature-card, .feature-main, .bot-tile) { animation: none; }
 @keyframes page-from-right { from { transform: translate3d(18vw, 0, 0); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes page-from-left { from { transform: translate3d(-18vw, 0, 0); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .content.enter-from-right, .content.enter-from-left { animation: none; } }
