@@ -6,6 +6,7 @@ import { supabase } from './lib/supabase';
 import { hideSplash, isNative, listenNative, syncStatusBar } from './lib/native';
 import { botFromSlug, categoryFromSlug } from './lib/routes';
 import { clearWidgets, pushWidgets, syncGithubOnce, useWidgetSync } from './lib/widgetSync';
+import { startPush, unregisterPush } from './lib/push';
 import type { Category } from './lib/model';
 import { Shell } from './components/Shell';
 import { Dashboard, Host } from './components/Dashboard';
@@ -45,6 +46,8 @@ function Screen({ category }: { category: Category | 'message' | 'settings' }) {
 
   const signOut = async () => {
     clearWidgets();
+    // Antes de sair, enquanto ainda há sessão: este celular para de receber avisos da conta.
+    await unregisterPush();
     await supabase.auth.signOut();
     client.clear();
   };
@@ -121,6 +124,9 @@ export function App() {
   useNativeBridge();
   useEffect(() => { if (session !== undefined) hideSplash(); }, [session]);
   useEffect(() => { syncGithubOnce(); }, []);
+  // Com login no app: registra o aparelho para o push (na primeira vez, pede a permissão).
+  const userId = session?.user.id;
+  useEffect(() => { if (userId && !isDemo) startPush(); }, [userId]);
   if (session === undefined) return null;
   // A sessão fica salva: o login só aparece quando ela cai, e aí a digital entra no lugar da senha.
   if (!session) return <Login />;

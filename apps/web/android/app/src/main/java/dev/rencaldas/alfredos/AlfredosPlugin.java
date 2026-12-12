@@ -4,6 +4,8 @@ import android.Manifest;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.provider.Settings;
 import android.os.Build;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import androidx.biometric.BiometricManager;
@@ -19,6 +21,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.messaging.FirebaseMessaging;
 import javax.crypto.Cipher;
 
 /** Ponte nativa do app: biometria, cofre da sessão, widgets e permissão de avisos. */
@@ -36,6 +40,43 @@ public class AlfredosPlugin extends Plugin {
         vault = new SecureVault(getContext());
         // Rearma a atualização do GitHub (alarmes somem quando o aparelho reinicia).
         GitHubRefresh.schedule(getContext());
+        // Os canais de cada Alfredo já aparecem nos ajustes do Android antes do primeiro aviso.
+        PushService.ensureChannels(getContext());
+    }
+
+    // ---- Push ----
+
+    /** Token deste aparelho no Firebase, para o app registrar no Supabase. */
+    @PluginMethod
+    public void pushToken(PluginCall call) {
+        Context context = getContext();
+        if (FirebaseApp.getApps(context).isEmpty()) {
+            call.reject("Firebase não configurado neste build", "unavailable");
+            return;
+        }
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+            String token = task.isSuccessful() ? task.getResult() : null;
+            if (token == null || token.isEmpty()) {
+                call.reject("Sem token do Firebase", "unavailable");
+                return;
+            }
+            WidgetStore.prefs(context).edit().putBoolean("push_token_changed", false).apply();
+            JSObject out = new JSObject();
+            out.put("token", token);
+            call.resolve(out);
+        });
+    }
+
+    /** Abre os ajustes de notificação do app, onde cada Alfredo tem o seu canal. */
+    @PluginMethod
+    public void notificationSettings(PluginCall call) {
+        Context context = getContext();
+        PushService.ensureChannels(context);
+        Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.getPackageName())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        context.startActivity(intent);
+        call.resolve();
     }
 
     // ---- Widgets ----

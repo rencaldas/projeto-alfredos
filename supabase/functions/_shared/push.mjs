@@ -1,0 +1,62 @@
+// O que vai no push de cada mensagem nova. O aviso passa pelos servidores do Google (FCM),
+// então só leva texto que já é público: manchete do Jornalista e jogo do Gamer. Vagas e alertas
+// de segurança viram um texto genérico; o detalhe só aparece dentro do app, com login.
+// Independente do Deno para poder ser testado no Node.
+
+const MAX_TITLE = 120;
+const MAX_BODY = 240;
+const MAX_URL = 1000;
+
+const clip = (value, max) => {
+  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+};
+const httpsUrl = (value) => (typeof value === 'string' && value.startsWith('https://') && value.length <= MAX_URL ? value : '');
+
+/** Datas como "termina amanhã" ficam para o app; aqui só o dia, em português. */
+function endsText(iso) {
+  if (!iso) return 'Grátis por tempo limitado';
+  const date = new Date(iso);
+  if (Number.isNaN(date.valueOf())) return 'Grátis por tempo limitado';
+  const day = date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+  return `Grátis até ${day}`;
+}
+
+/**
+ * Dados do push (todos texto, como o FCM exige) ou null quando a mensagem não avisa.
+ * O relatório diário do Sentinela não avisa: os alertas dele avisam um a um.
+ * @param {{ bot: string, kind: string, title: string, summary?: string, priority?: string, payload?: Record<string, any> }} message
+ * @param {string} id
+ */
+export function pushData(message, id) {
+  const base = { message_id: String(id), bot: message.bot, kind: message.kind, priority: message.priority ?? 'normal' };
+  const payload = message.payload ?? {};
+
+  switch (message.kind) {
+    case 'news': {
+      const image = Array.isArray(payload.media) ? payload.media.find((item) => item?.type !== 'video') : null;
+      return { ...base, title: clip(message.title, MAX_TITLE), body: clip(message.summary, MAX_BODY), image: httpsUrl(image?.url) };
+    }
+    case 'game':
+      return {
+        ...base,
+        title: clip(message.title, MAX_TITLE),
+        body: clip(`${endsText(payload.ends_at)}${payload.store ? ` na ${payload.store}` : ''}`, MAX_BODY),
+        image: httpsUrl(payload.thumbnail)
+      };
+    case 'job':
+      return { ...base, title: 'Nova vaga do Secretário', body: 'Toque para ver a vaga e os textos prontos.', image: '' };
+    case 'security_alert':
+      return {
+        ...base,
+        title: message.priority === 'high' ? 'Alerta de segurança importante' : 'Novo alerta do Sentinela',
+        body: 'Toque para ver o alerta no app.',
+        image: ''
+      };
+    default:
+      return null;
+  }
+}
+
+/** Alertas importantes e vagas chegam na hora; notícias podem esperar o celular acordar. */
+export const urgentPush = (data) => data.priority === 'high' || data.kind !== 'news';

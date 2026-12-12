@@ -21,6 +21,8 @@ export interface AlfredosPlugin {
   githubConfig(options: { username: string; lockScreen: boolean }): Promise<void>;
   notificationsStatus(): Promise<NotificationsStatus>;
   notificationsRequest(): Promise<NotificationsStatus>;
+  pushToken(): Promise<{ token: string }>;
+  notificationSettings(): Promise<void>;
 }
 export type WidgetKind = 'summary' | 'game' | 'inbox' | 'github';
 export interface WidgetsStatus { pinSupported: boolean; placed: Record<WidgetKind, number> }

@@ -6,6 +6,7 @@ import {
   githubLockScreen, githubUser, isGithubUser, normalizeGithubUser, setGithubLockScreen, setGithubUser, setWidgetDetails, widgetDetails
 } from '../lib/prefs';
 import { supabase } from '../lib/supabase';
+import { enablePush, openNotificationSettings, registerPush } from '../lib/push';
 import { Alfredos, biometricLoginEnabled, type WidgetKind, type WidgetsStatus } from '../lib/vault';
 import { Icon, useConfirm, useToast } from './ui';
 
@@ -50,10 +51,14 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
   const [user, setUser] = useState(githubUser);
   const [savedUser, setSavedUser] = useState(githubUser);
   const [lock, setLock] = useState(githubLockScreen);
+  const [push, setPush] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!isNative) return;
-    const refresh = () => { Alfredos.widgetsStatus().then(setStatus).catch(() => setStatus(null)); };
+    const refresh = () => {
+      Alfredos.widgetsStatus().then(setStatus).catch(() => setStatus(null));
+      Alfredos.notificationsStatus().then((s) => setPush(s.granted)).catch(() => setPush(false));
+    };
     biometricAvailable().then(setBioAvailable);
     refresh();
     // O Android confirma o widget numa janela própria; ao voltar, atualiza o "Na tela".
@@ -150,6 +155,32 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
   return (
     <div className="settings">
       <div className="inbox-head"><h1>Ajustes</h1></div>
+
+      {isNative && push !== null && (
+        <section className="settings-card" aria-labelledby="ajustes-avisos">
+          <h2 id="ajustes-avisos">Notificações</h2>
+          <p className="settings-hint">
+            {push
+              ? 'Ligadas neste celular. Cada Alfredo tem o seu canal: dá para silenciar as notícias e deixar os alertas tocando, por exemplo.'
+              : 'Desligadas. Ligue para saber na hora quando chegar vaga, alerta de segurança ou jogo grátis.'}
+          </p>
+          <div className="settings-actions">
+            {!push && (
+              <button className="primary-btn" type="button" onClick={async () => {
+                const result = await enablePush();
+                setPush(result === 'ok');
+                toast(result === 'ok' ? 'Notificações ligadas' : result === 'denied' ? 'Permita as notificações do Alfredos nos ajustes do Android' : 'Não foi possível ligar agora');
+              }}>Ligar notificações</button>
+            )}
+            {push && (
+              <button className="settings-btn" type="button" onClick={async () => {
+                toast((await registerPush(true)) === 'ok' ? 'Celular registrado para avisos' : 'Não foi possível registrar agora');
+              }}>Registrar de novo</button>
+            )}
+            <button className="settings-btn" type="button" onClick={openNotificationSettings}>Escolher o que avisa</button>
+          </div>
+        </section>
+      )}
 
       {isNative && (
         <section className="settings-card" aria-labelledby="ajustes-widgets">
