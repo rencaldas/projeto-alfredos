@@ -1,7 +1,7 @@
 // Resumo que o app entrega aos widgets do Android (e, depois, às notificações).
 // Os widgets ficam visíveis para quem pegar o celular desbloqueado: por padrão, vagas e
 // alertas aparecem sem detalhes (ver "Widgets" em docs/plano-app.md).
-import { BOT_KEYS, LABELS, unreadCount, type BotKey, type Msg } from './model';
+import { BOT_KEYS, LABELS, alertCount, isAlertGroup, unreadCount, type BotKey, type Msg } from './model';
 import { messagePath, pathFor } from './routes';
 
 /** `link` é a rota do app sem a barra inicial (vira alfredos://{link}). */
@@ -24,7 +24,10 @@ const PRIVATE_GROUP: Partial<Record<BotKey, (n: number) => string>> = {
 const MAX_ITEMS = 12;
 
 export function widgetTitle(m: Msg, details: boolean): string {
-  return details ? m.title : PRIVATE_TITLE[m.bot] ?? m.title;
+  if (details) return m.title;
+  // Uma mensagem do Sentinela pode juntar vários alertas do mesmo repositório.
+  if (isAlertGroup(m)) return PRIVATE_GROUP.security!(alertCount(m));
+  return PRIVATE_TITLE[m.bot] ?? m.title;
 }
 
 function aLine(total: number, counts: Record<BotKey, number>): string {
@@ -47,7 +50,9 @@ export function buildWidgetSnapshot(messages: Msg[], details: boolean): WidgetSn
     if (group && counts[m.bot] > 1) {
       if (grouped.has(m.bot)) continue;
       grouped.add(m.bot);
-      items.push({ id: m.id, bot: m.bot, title: group(counts[m.bot]), at: m.at.toISOString(), link: pathFor(m.bot, 'unread').slice(1) });
+      // Conta alertas, não mensagens: um grupo de 3 alertas soma 3.
+      const size = unread.filter((u) => u.bot === m.bot).reduce((sum, u) => sum + alertCount(u), 0);
+      items.push({ id: m.id, bot: m.bot, title: group(size), at: m.at.toISOString(), link: pathFor(m.bot, 'unread').slice(1) });
     } else {
       items.push({ id: m.id, bot: m.bot, title: widgetTitle(m, details), at: m.at.toISOString(), link: messagePath(m.id).slice(1) });
     }
