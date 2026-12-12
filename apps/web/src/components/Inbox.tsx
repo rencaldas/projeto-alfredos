@@ -1,6 +1,6 @@
 // Caixa de entrada em vitrine: prateleiras Novas / Já lidas / Ofertas encerradas,
 // cartões que abrem no lugar, seleção em lote e enquadramento do cartão aberto.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   LABELS, cardKicker, dayLabel, plural, shelves, sourceOf, timeLabel, visibleMessages,
   type BotKey, type Category, type Msg, type StateField, type ViewFilter
@@ -18,15 +18,11 @@ interface InboxProps {
   initialOpen?: string | null;
 }
 
-// Distância (px) que um cartão precisa deslizar para a ação valer.
-const SWIPE_AT = 96;
 const TOAST_TEXT: Record<StateField, [string, string]> = {
   read: ['Marcada como lida', 'Marcada como não lida'],
   saved: ['Mensagem salva', 'Removida dos salvos'],
   archived: ['Mensagem arquivada', 'Mensagem restaurada']
 };
-
-interface Swipe { id: string; x: number; y: number; dx: number; active: boolean; head: HTMLElement; card: HTMLElement }
 
 // Posição real na página (offsetTop ignora as animações de entrada dos cartões).
 const pageTop = (el: HTMLElement | null) => { let y = 0; for (let node = el; node; node = node.offsetParent as HTMLElement | null) y += node.offsetTop; return y; };
@@ -46,8 +42,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const [pinned, setPinned] = useState<Set<string>>(new Set(initialOpen ? [initialOpen] : []));
   const [animate, setAnimate] = useState(true);
   const spacer = useRef<HTMLDivElement>(null);
-  const swipe = useRef<Swipe | null>(null);
-  const swallowClick = useRef(false);
   // Onde estava o cartão tocado, para ele não sair de baixo do dedo quando o anterior fecha.
   const anchor = useRef<{ id: string; top: number } | null>(null);
 
@@ -147,65 +141,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     setChosen(new Set());
   };
 
-  // ---------- Deslizar o cartão (só toque): direita = lida/não lida, esquerda = arquivar/restaurar ----------
-  const endSwipe = (s: Swipe, animate: boolean) => {
-    s.head.style.transition = animate ? 'transform .2s ease' : '';
-    s.head.style.transform = '';
-    window.setTimeout(() => {
-      s.head.style.transition = '';
-      s.card.classList.remove('swiping', 'swipe-armed');
-      delete s.card.dataset.swipe;
-    }, animate ? 220 : 0);
-  };
-
-  const onSwipeStart = (m: Msg) => (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (event.pointerType !== 'touch' || selectMode || open === m.id) return;
-    const head = event.currentTarget;
-    const card = head.closest<HTMLElement>('.showcase');
-    if (card) swipe.current = { id: m.id, x: event.clientX, y: event.clientY, dx: 0, active: false, head, card };
-  };
-
-  const onSwipeMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const s = swipe.current;
-    if (!s) return;
-    const dx = event.clientX - s.x;
-    const dy = event.clientY - s.y;
-    if (!s.active) {
-      // Rolagem vertical tem prioridade; só vira gesto quando o movimento é claramente horizontal.
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { swipe.current = null; return; }
-      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
-      s.active = true;
-      try { s.head.setPointerCapture(event.pointerId); } catch { /* ponteiro já liberado: segue sem captura */ }
-      s.card.classList.add('swiping');
-    }
-    s.dx = dx;
-    s.card.dataset.swipe = dx > 0 ? 'right' : 'left';
-    s.card.classList.toggle('swipe-armed', Math.abs(dx) >= SWIPE_AT);
-    s.head.style.transform = `translateX(${dx}px)`;
-  };
-
-  const onSwipeEnd = (m: Msg) => (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const s = swipe.current;
-    swipe.current = null;
-    if (!s?.active) return;
-    // O toque que terminou um gesto não deve abrir o cartão.
-    swallowClick.current = true;
-    window.setTimeout(() => { swallowClick.current = false; }, 120);
-    if (event.type !== 'pointerup' || Math.abs(s.dx) < SWIPE_AT) { endSwipe(s, true); return; }
-    if (s.dx > 0) {
-      endSwipe(s, true);
-      if (m.read) setPinned((prev) => { const next = new Set(prev); next.delete(m.id); return next; });
-      undoable([m.id], 'read', !m.read, TOAST_TEXT.read[m.read ? 1 : 0]);
-      return;
-    }
-    const archive = category !== 'archived';
-    s.head.style.transition = 'transform .18s ease-in';
-    s.head.style.transform = 'translateX(-110%)';
-    window.setTimeout(() => undoable([m.id], 'archived', archive, TOAST_TEXT.archived[archive ? 0 : 1]), 160);
-    // Se o cartão continuar na tela (erro ao salvar), volta ao lugar.
-    window.setTimeout(() => { if (s.card.isConnected) endSwipe(s, false); }, 900);
-  };
-
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -231,12 +166,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
       <article key={m.id} data-card={m.id}
         className={['showcase', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', isOpen && 'open', chosen.has(m.id) && 'chosen', m.expired && 'expired', !animate && 'still', snapId === m.id && 'snap'].filter(Boolean).join(' ')}
         style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
-        <span className="swipe-hint" aria-hidden="true">
-          <span className="swipe-read"><Icon name="i-check" />{m.read ? 'Não lida' : 'Lida'}</span>
-          <span className="swipe-archive">{category === 'archived' ? 'Restaurar' : 'Arquivar'}<Icon name={category === 'archived' ? 'i-restore' : 'i-archive'} /></span>
-        </span>
-        <button type="button" className="showcase-head" onClick={() => { if (!swallowClick.current) toggleCard(m.id); }} aria-expanded={isOpen}
-          onPointerDown={onSwipeStart(m)} onPointerMove={onSwipeMove} onPointerUp={onSwipeEnd(m)} onPointerCancel={onSwipeEnd(m)}
+        <button type="button" className="showcase-head" onClick={() => toggleCard(m.id)} aria-expanded={isOpen}
           aria-pressed={selectMode ? chosen.has(m.id) : undefined} aria-label={`${selectMode ? 'Selecionar' : isOpen ? 'Fechar' : 'Abrir'}: ${m.title}`}>
           <CardMedia m={m} />
           <DealTag m={m} />

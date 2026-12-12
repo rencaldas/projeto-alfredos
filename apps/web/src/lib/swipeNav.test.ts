@@ -1,28 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { SWIPE_NAV_AT, swipeTarget } from './swipeNav';
+import { PAGE_SWIPE_AT, pageSwipeTarget } from './swipeNav';
 import { botFromSlug, listPath } from './routes';
 
-describe('arrastar na barra de botões', () => {
-  const far = SWIPE_NAV_AT + 10;
+describe('arrastar a tela para trocar de seção', () => {
+  const far = PAGE_SWIPE_AT + 10;
 
-  it('segue o dedo: direita vai para o próximo, esquerda para o anterior', () => {
-    expect(swipeTarget(1, 4, far, 0)).toBe(2);
-    expect(swipeTarget(1, 4, -far, 0)).toBe(0);
+  it('como páginas lado a lado: dedo para a esquerda traz a próxima, para a direita a anterior', () => {
+    expect(pageSwipeTarget(1, 4, -far, 0)).toBe(2);
+    expect(pageSwipeTarget(1, 4, far, 0)).toBe(0);
   });
 
   it('para nas pontas, sem dar a volta', () => {
-    expect(swipeTarget(3, 4, far, 0)).toBeNull();
-    expect(swipeTarget(0, 4, -far, 0)).toBeNull();
+    expect(pageSwipeTarget(3, 4, -far, 0)).toBeNull();
+    expect(pageSwipeTarget(0, 4, far, 0)).toBeNull();
   });
 
-  it('ignora arraste curto ou mais vertical que horizontal', () => {
-    expect(swipeTarget(1, 4, SWIPE_NAV_AT - 1, 0)).toBeNull();
-    expect(swipeTarget(1, 4, far, far)).toBeNull();
+  it('ignora arraste curto e lento ou mais vertical que horizontal', () => {
+    expect(pageSwipeTarget(1, 4, -(PAGE_SWIPE_AT - 1), 0, 1000)).toBeNull();
+    expect(pageSwipeTarget(1, 4, -far, far)).toBeNull();
   });
 
-  it('sem botão ativo, começa pela ponta do lado de onde o dedo veio', () => {
-    expect(swipeTarget(-1, 4, far, 0)).toBe(0);
-    expect(swipeTarget(-1, 4, -far, 0)).toBe(3);
+  it('arraste curto mas rápido vale', () => {
+    expect(pageSwipeTarget(0, 4, -40, 0, 60)).toBe(1);
+    expect(pageSwipeTarget(0, 4, -20, 0, 10)).toBeNull();
+  });
+
+  it('fora das seções (Ajustes) não troca', () => {
+    expect(pageSwipeTarget(-1, 4, -far, 0)).toBeNull();
   });
 });
 

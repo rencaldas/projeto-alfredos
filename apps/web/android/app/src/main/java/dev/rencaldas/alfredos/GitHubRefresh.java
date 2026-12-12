@@ -38,6 +38,7 @@ public class GitHubRefresh extends BroadcastReceiver {
         }
         GitHubWidget.refresh(context);
         LockScreenCard.update(context);
+        LockWallpaper.update(context, false);
     }
 
     private static PendingIntent alarmIntent(Context context) {
@@ -49,7 +50,7 @@ public class GitHubRefresh extends BroadcastReceiver {
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
         if (alarms == null) return;
         boolean needed = !WidgetStore.githubUser(context).isEmpty()
-            && (WidgetStore.githubLockScreen(context) || Widgets.ids(context, GitHubWidget.class).length > 0);
+            && (WidgetStore.githubLockScreen(context) || LockWallpaper.enabled(context) || Widgets.ids(context, GitHubWidget.class).length > 0);
         PendingIntent intent = alarmIntent(context);
         if (needed) {
             alarms.setInexactRepeating(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + INTERVAL, INTERVAL, intent);

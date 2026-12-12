@@ -23,9 +23,8 @@ Um único código de interface (React + TypeScript, nascido do protótipo) apare
 - **Barra inferior com quatro abas:** Início, Mensagens, Salvos e Ajustes. Arquivadas fica como filtro dentro de Mensagens.
 - **Início:** a mesma ordem do protótipo (saudação do Alfredo, bots, destaque, semana), em uma coluna. Os bots viram uma faixa horizontal rolável.
 - **Detalhe:** no celular, abre em tela cheia (em vez de expandir no lugar), com o mesmo layout de matéria do protótipo. O gesto de voltar do Android retorna à lista na mesma posição.
-- **Gestos na lista:**
-  - Deslizar para a direita marca como lida ou não lida.
-  - Deslizar para a esquerda arquiva.
+- **Gestos:**
+  - Arrastar a tela para o lado troca de seção, na ordem da barra de baixo (Painel, Mensagens, Salvos, Arquivo). Dedo para a esquerda traz a próxima.
   - Toda ação mostra "Desfazer" por alguns segundos.
   - Puxar para baixo atualiza.
 - **Vibração leve** ao concluir ações (lida, salva, arquivada).
