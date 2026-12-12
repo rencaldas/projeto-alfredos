@@ -1,6 +1,6 @@
 // Caixa de entrada em vitrine: prateleiras Novas / Já lidas / Ofertas encerradas,
 // cartões que abrem no lugar, seleção em lote e enquadramento do cartão aberto.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   LABELS, cardKicker, dayLabel, plural, shelves, sourceOf, timeLabel, visibleMessages,
   type Category, type Msg, type StateField, type ViewFilter
@@ -15,6 +15,16 @@ interface InboxProps {
   initialFilter?: ViewFilter['filter'];
   initialOpen?: string | null;
 }
+
+// Distância (px) que um cartão precisa deslizar para a ação valer.
+const SWIPE_AT = 96;
+const TOAST_TEXT: Record<StateField, [string, string]> = {
+  read: ['Marcada como lida', 'Marcada como não lida'],
+  saved: ['Mensagem salva', 'Removida dos salvos'],
+  archived: ['Mensagem arquivada', 'Mensagem restaurada']
+};
+
+interface Swipe { id: string; x: number; y: number; dx: number; active: boolean; head: HTMLElement; card: HTMLElement }
 
 // Posição real na página (offsetTop ignora as animações de entrada dos cartões).
 const pageTop = (el: HTMLElement | null) => { let y = 0; for (let node = el; node; node = node.offsetParent as HTMLElement | null) y += node.offsetTop; return y; };
@@ -34,6 +44,8 @@ export function Inbox({ category, messages, initialFilter = 'all', initialOpen =
   const [pinned, setPinned] = useState<Set<string>>(new Set(initialOpen ? [initialOpen] : []));
   const [animate, setAnimate] = useState(true);
   const spacer = useRef<HTMLDivElement>(null);
+  const swipe = useRef<Swipe | null>(null);
+  const swallowClick = useRef(false);
 
   const visible = useMemo(() => visibleMessages(messages, { category, filter, query, sort, pinned }), [messages, category, filter, query, sort, pinned]);
   const { fresh, seen, ended } = shelves(visible, pinned);
@@ -92,26 +104,88 @@ export function Inbox({ category, messages, initialFilter = 'all', initialOpen =
     fitCard(id);
   };
 
+  /** Aplica a mudança e oferece "Desfazer", que volta só as mensagens que de fato mudaram. */
+  const undoable = (ids: string[], field: StateField, value: boolean, text: string) => {
+    const changed = ids.filter((id) => byId(id)?.[field] !== value);
+    setState.mutate({ ids, field, value });
+    if (!changed.length) { toast(text); return; }
+    toast(text, { label: 'Desfazer', run: () => setState.mutate({ ids: changed, field, value: !value }) });
+  };
+
   const cardAction = (m: Msg, field: StateField, value: boolean) => {
-    setState.mutate({ ids: [m.id], field, value });
     if (field === 'read' && !value) setPinned((prev) => { const next = new Set(prev); next.delete(m.id); return next; });
     if (field === 'archived' || (field === 'saved' && !value && category === 'saved')) { setOpen(null); resetSpacer(); }
-    toast({
-      read: value ? 'Marcada como lida' : 'Marcada como não lida',
-      saved: value ? 'Mensagem salva' : 'Removida dos salvos',
-      archived: value ? 'Mensagem arquivada' : 'Mensagem restaurada'
-    }[field]);
+    undoable([m.id], field, value, TOAST_TEXT[field][value ? 0 : 1]);
   };
 
   const applyBulk = (action: 'read' | 'unread' | 'save' | 'archive') => {
     const ids = [...chosen];
     if (!ids.length) return;
-    if (action === 'read' || action === 'unread') setState.mutate({ ids, field: 'read', value: action === 'read' });
+    const text = action === 'archive' ? `${ids.length} ${category === 'archived' ? 'restauradas' : 'arquivadas'}` : `${ids.length} mensagens atualizadas`;
+    if (action === 'read' || action === 'unread') undoable(ids, 'read', action === 'read', text);
     if (action === 'unread') setPinned((prev) => { const next = new Set(prev); ids.forEach((id) => next.delete(id)); return next; });
-    if (action === 'save') setState.mutate({ ids, field: 'saved', value: !ids.every((id) => byId(id)?.saved) });
-    if (action === 'archive') { setState.mutate({ ids, field: 'archived', value: category !== 'archived' }); setOpen(null); }
+    if (action === 'save') undoable(ids, 'saved', !ids.every((id) => byId(id)?.saved), text);
+    if (action === 'archive') { undoable(ids, 'archived', category !== 'archived', text); setOpen(null); }
     setChosen(new Set());
-    toast(action === 'archive' ? `${ids.length} ${category === 'archived' ? 'restauradas' : 'arquivadas'}` : `${ids.length} mensagens atualizadas`);
+  };
+
+  // ---------- Deslizar o cartão (só toque): direita = lida/não lida, esquerda = arquivar/restaurar ----------
+  const endSwipe = (s: Swipe, animate: boolean) => {
+    s.head.style.transition = animate ? 'transform .2s ease' : '';
+    s.head.style.transform = '';
+    window.setTimeout(() => {
+      s.head.style.transition = '';
+      s.card.classList.remove('swiping', 'swipe-armed');
+      delete s.card.dataset.swipe;
+    }, animate ? 220 : 0);
+  };
+
+  const onSwipeStart = (m: Msg) => (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType !== 'touch' || selectMode || open === m.id) return;
+    const head = event.currentTarget;
+    const card = head.closest<HTMLElement>('.showcase');
+    if (card) swipe.current = { id: m.id, x: event.clientX, y: event.clientY, dx: 0, active: false, head, card };
+  };
+
+  const onSwipeMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const s = swipe.current;
+    if (!s) return;
+    const dx = event.clientX - s.x;
+    const dy = event.clientY - s.y;
+    if (!s.active) {
+      // Rolagem vertical tem prioridade; só vira gesto quando o movimento é claramente horizontal.
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { swipe.current = null; return; }
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      s.active = true;
+      try { s.head.setPointerCapture(event.pointerId); } catch { /* ponteiro já liberado: segue sem captura */ }
+      s.card.classList.add('swiping');
+    }
+    s.dx = dx;
+    s.card.dataset.swipe = dx > 0 ? 'right' : 'left';
+    s.card.classList.toggle('swipe-armed', Math.abs(dx) >= SWIPE_AT);
+    s.head.style.transform = `translateX(${dx}px)`;
+  };
+
+  const onSwipeEnd = (m: Msg) => (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s?.active) return;
+    // O toque que terminou um gesto não deve abrir o cartão.
+    swallowClick.current = true;
+    window.setTimeout(() => { swallowClick.current = false; }, 120);
+    if (event.type !== 'pointerup' || Math.abs(s.dx) < SWIPE_AT) { endSwipe(s, true); return; }
+    if (s.dx > 0) {
+      endSwipe(s, true);
+      if (m.read) setPinned((prev) => { const next = new Set(prev); next.delete(m.id); return next; });
+      undoable([m.id], 'read', !m.read, TOAST_TEXT.read[m.read ? 1 : 0]);
+      return;
+    }
+    const archive = category !== 'archived';
+    s.head.style.transition = 'transform .18s ease-in';
+    s.head.style.transform = 'translateX(-110%)';
+    window.setTimeout(() => undoable([m.id], 'archived', archive, TOAST_TEXT.archived[archive ? 0 : 1]), 160);
+    // Se o cartão continuar na tela (erro ao salvar), volta ao lugar.
+    window.setTimeout(() => { if (s.card.isConnected) endSwipe(s, false); }, 900);
   };
 
   useEffect(() => {
@@ -138,7 +212,12 @@ export function Inbox({ category, messages, initialFilter = 'all', initialOpen =
       <article key={m.id} data-card={m.id}
         className={['showcase', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', isOpen && 'open', chosen.has(m.id) && 'chosen', m.expired && 'expired', !animate && 'still', snapId === m.id && 'snap'].filter(Boolean).join(' ')}
         style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
-        <button type="button" className="showcase-head" onClick={() => toggleCard(m.id)} aria-expanded={isOpen}
+        <span className="swipe-hint" aria-hidden="true">
+          <span className="swipe-read"><Icon name="i-check" />{m.read ? 'Não lida' : 'Lida'}</span>
+          <span className="swipe-archive">{category === 'archived' ? 'Restaurar' : 'Arquivar'}<Icon name={category === 'archived' ? 'i-restore' : 'i-archive'} /></span>
+        </span>
+        <button type="button" className="showcase-head" onClick={() => { if (!swallowClick.current) toggleCard(m.id); }} aria-expanded={isOpen}
+          onPointerDown={onSwipeStart(m)} onPointerMove={onSwipeMove} onPointerUp={onSwipeEnd(m)} onPointerCancel={onSwipeEnd(m)}
           aria-pressed={selectMode ? chosen.has(m.id) : undefined} aria-label={`${selectMode ? 'Selecionar' : isOpen ? 'Fechar' : 'Abrir'}: ${m.title}`}>
           <CardMedia m={m} />
           <DealTag m={m} />

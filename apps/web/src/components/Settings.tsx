@@ -1,0 +1,194 @@
+// Ajustes do aparelho: widgets, GitHub na tela de bloqueio, digital, tema e conta.
+import { useEffect, useState, type FormEvent } from 'react';
+import { biometricAvailable, disableBiometric, enableBiometric } from '../lib/biometric';
+import { isNative, onAppResume } from '../lib/native';
+import {
+  githubLockScreen, githubUser, isGithubUser, normalizeGithubUser, setGithubLockScreen, setGithubUser, setWidgetDetails, widgetDetails
+} from '../lib/prefs';
+import { Alfredos, biometricEnabled, type WidgetKind, type WidgetsStatus } from '../lib/vault';
+import { Icon, useConfirm, useToast } from './ui';
+
+const WIDGETS: { kind: WidgetKind; name: string; text: string }[] = [
+  { kind: 'summary', name: 'Resumo dos Alfredos', text: 'Quantas novidades cada Alfredo tem. Esticado, mostra a frase do dia.' },
+  { kind: 'inbox', name: 'Caixa de entrada', text: 'As últimas mensagens não lidas; um toque abre a mensagem.' },
+  { kind: 'game', name: 'Jogo grátis', text: 'A capa do jogo grátis da vez, com o prazo e o botão de resgatar.' },
+  { kind: 'github', name: 'Contribuições no GitHub', text: 'O seu gráfico de commits, atualizado a cada 3 horas.' }
+];
+
+const PIN_BY_HAND = 'Segure um espaço vazio da tela inicial e escolha Widgets › Alfredos.';
+
+function Switch({ label, hint, on, onToggle }: { label: string; hint?: string; on: boolean; onToggle: () => void }) {
+  return (
+    <div className="setting-switch">
+      <span className="setting-copy"><strong>{label}</strong>{hint && <span>{hint}</span>}</span>
+      <button className="switch" type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle}><span /></button>
+    </div>
+  );
+}
+
+interface SettingsProps {
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
+  onSignOut?: () => void;
+  /** Reenvia o resumo aos widgets (depois de mudar o que eles mostram). */
+  onWidgetsChanged: () => void;
+}
+
+export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: SettingsProps) {
+  const toast = useToast();
+  const confirm = useConfirm();
+
+  const [bio, setBio] = useState(biometricEnabled);
+  const [bioAvailable, setBioAvailable] = useState(false);
+  const [status, setStatus] = useState<WidgetsStatus | null>(null);
+  const [details, setDetails] = useState(widgetDetails);
+  const [user, setUser] = useState(githubUser);
+  const [savedUser, setSavedUser] = useState(githubUser);
+  const [lock, setLock] = useState(githubLockScreen);
+
+  useEffect(() => {
+    if (!isNative) return;
+    const refresh = () => { Alfredos.widgetsStatus().then(setStatus).catch(() => setStatus(null)); };
+    biometricAvailable().then(setBioAvailable);
+    refresh();
+    // O Android confirma o widget numa janela própria; ao voltar, atualiza o "Na tela".
+    return onAppResume(refresh);
+  }, []);
+
+  const pin = async (kind: WidgetKind) => {
+    const { requested } = await Alfredos.widgetsPin({ kind }).catch(() => ({ requested: false }));
+    if (!requested) { toast(PIN_BY_HAND); return; }
+    // A confirmação é do launcher e não avisa o app: confere por alguns segundos se o widget entrou.
+    const before = status?.placed[kind] ?? 0;
+    for (let i = 0; i < 10; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const next = await Alfredos.widgetsStatus().catch(() => null);
+      if (next) setStatus(next);
+      if (next && next.placed[kind] > before) { toast('Widget na tela inicial'); return; }
+    }
+  };
+
+  const toggleDetails = () => {
+    const next = !details;
+    setWidgetDetails(next);
+    setDetails(next);
+    onWidgetsChanged();
+    toast(next ? 'Widgets mostram vagas e alertas' : 'Widgets escondem vagas e alertas');
+  };
+
+  const applyGithub = async (username: string, lockScreen: boolean) => {
+    try {
+      await Alfredos.githubConfig({ username, lockScreen });
+    } catch {
+      toast('Não foi possível salvar');
+      return false;
+    }
+    setGithubUser(username);
+    setGithubLockScreen(lockScreen);
+    setSavedUser(username);
+    setLock(lockScreen);
+    return true;
+  };
+
+  const typed = normalizeGithubUser(user);
+  const saveUser = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!isGithubUser(typed)) { toast('Usuário do GitHub inválido'); return; }
+    if (await applyGithub(typed, typed ? lock : false)) {
+      setUser(typed);
+      toast(typed ? `Mostrando @${typed}` : 'Widget do GitHub sem usuário');
+    }
+  };
+
+  const toggleLock = async () => {
+    if (lock) {
+      if (await applyGithub(savedUser, false)) toast('Gráfico fora da tela de bloqueio');
+      return;
+    }
+    if (!savedUser) { toast('Salve o usuário do GitHub primeiro'); return; }
+    const { granted } = await Alfredos.notificationsRequest().catch(() => ({ granted: false }));
+    if (!granted) { toast('Permita os avisos do Alfredos nas configurações do Android'); return; }
+    if (await applyGithub(savedUser, true)) toast('Gráfico na tela de bloqueio');
+  };
+
+  const toggleBio = async () => {
+    if (bio) { await disableBiometric(); setBio(false); toast('Digital desligada'); return; }
+    const ok = await enableBiometric();
+    setBio(ok);
+    toast(ok ? 'Digital ativada' : 'Não foi possível ativar a digital');
+  };
+
+  const askSignOut = async () => {
+    if (onSignOut && await confirm({ title: 'Sair da conta?', message: 'Você vai precisar entrar de novo com e-mail e senha.', confirmLabel: 'Sair' })) onSignOut();
+  };
+
+  return (
+    <div className="settings">
+      <div className="inbox-head"><h1>Ajustes</h1></div>
+
+      {isNative && (
+        <section className="settings-card" aria-labelledby="ajustes-widgets">
+          <h2 id="ajustes-widgets">Widgets</h2>
+          <p className="settings-hint">Os Alfredos na tela inicial do celular.</p>
+          <ul className="widget-list">
+            {WIDGETS.map((widget) => {
+              const placed = status?.placed[widget.kind] ?? 0;
+              return (
+                <li key={widget.kind}>
+                  <span className="widget-copy"><strong>{widget.name}</strong><span>{widget.text}</span></span>
+                  {placed > 0 && <span className="widget-on">Na tela</span>}
+                  <button className="settings-btn" type="button" onClick={() => pin(widget.kind)}>{placed > 0 ? 'Mais um' : 'Adicionar'}</button>
+                </li>
+              );
+            })}
+          </ul>
+          {status && !status.pinSupported && <p className="settings-hint">O seu launcher não aceita adicionar por aqui. {PIN_BY_HAND}</p>}
+          <Switch label="Mostrar detalhes de vagas e alertas" on={details} onToggle={toggleDetails}
+            hint="Desligado, os widgets mostram só “Nova vaga do Secretário” e “Alerta do Sentinela”, para quem pegar o celular não ver os detalhes." />
+        </section>
+      )}
+
+      {isNative && (
+        <section className="settings-card" aria-labelledby="ajustes-github">
+          <h2 id="ajustes-github">GitHub</h2>
+          <form className="settings-form" onSubmit={saveUser}>
+            <label>Usuário
+              <input value={user} onChange={(event) => setUser(event.target.value)} placeholder="seu-usuario"
+                autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" maxLength={40} />
+            </label>
+            <button className="primary-btn" type="submit" disabled={typed === savedUser}>Salvar</button>
+          </form>
+          <Switch label="Mostrar na tela de bloqueio" on={lock} onToggle={toggleLock}
+            hint="Um cartão fixo e silencioso com o gráfico, visível com o celular bloqueado. Widgets na própria tela de bloqueio só existem em alguns aparelhos." />
+        </section>
+      )}
+
+      {isNative && bioAvailable && onSignOut && (
+        <section className="settings-card" aria-labelledby="ajustes-seguranca">
+          <h2 id="ajustes-seguranca">Segurança</h2>
+          <Switch label="Entrar com a digital" on={bio} onToggle={toggleBio}
+            hint="O app abre com a sua digital e pede de novo depois de 5 minutos fora." />
+        </section>
+      )}
+
+      {!isNative && (
+        <section className="settings-card" aria-labelledby="ajustes-app">
+          <h2 id="ajustes-app">No celular</h2>
+          <p className="settings-hint settings-hint-flat">Widgets, entrada com a digital e o gráfico do GitHub na tela de bloqueio são recursos do Android: os ajustes deles aparecem aqui quando você abre o app Alfredos no celular.</p>
+        </section>
+      )}
+
+      <section className="settings-card" aria-labelledby="ajustes-aparencia">
+        <h2 id="ajustes-aparencia">Aparência</h2>
+        <Switch label="Modo escuro" on={theme === 'dark'} onToggle={onToggleTheme} />
+      </section>
+
+      {onSignOut && (
+        <section className="settings-card" aria-labelledby="ajustes-conta">
+          <h2 id="ajustes-conta">Conta</h2>
+          <button className="primary-btn danger" type="button" onClick={askSignOut}><Icon name="i-logout" />Sair da conta</button>
+        </section>
+      )}
+    </div>
+  );
+}

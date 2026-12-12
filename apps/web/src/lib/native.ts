@@ -7,7 +7,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 
 export const isNative = Capacitor.isNativePlatform();
 
-/** Converte alfredos://m/{id} (ou alfredos://caixa/gamer) numa rota do app; null se não for nossa. */
+/** Converte alfredos://m/{id} (ou alfredos://caixa/gamer, alfredos://ajustes) numa rota do app; null se não for nossa. */
 export function routeFromDeepLink(url: string): string | null {
   let parsed: URL;
   try {
@@ -17,10 +17,22 @@ export function routeFromDeepLink(url: string): string | null {
   }
   if (parsed.protocol !== 'alfredos:') return null;
   const path = `/${parsed.hostname}${parsed.pathname}`.replace(/\/+$/, '') || '/';
-  if (path === '/' || path === '/caixa' || /^\/caixa\/[a-z-]+$/.test(path) || /^\/m\/[\w-]+$/.test(path)) {
+  if (path === '/' || path === '/caixa' || path === '/ajustes' || /^\/caixa\/[a-z-]+$/.test(path) || /^\/m\/[\w-]+$/.test(path)) {
     return path + parsed.search;
   }
   return null;
+}
+
+/** Avisa quando o app volta do segundo plano, com quanto tempo ficou fora (ms). */
+export function onAppResume(callback: (awayMs: number) => void): () => void {
+  if (!isNative) return () => {};
+  let leftAt = 0;
+  const handle = NativeApp.addListener('appStateChange', ({ isActive }) => {
+    if (!isActive) { leftAt = Date.now(); return; }
+    if (leftAt) callback(Date.now() - leftAt);
+    leftAt = 0;
+  });
+  return () => { handle.then((h) => h.remove()).catch(() => {}); };
 }
 
 /** Vibração curta ao concluir uma ação (lida, salva, arquivada). */
