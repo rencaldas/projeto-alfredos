@@ -9,3 +9,7 @@ verify_jwt = false
 # O app Android chama direto da notificação, sem sessão: autentica com token + chave do aparelho.
 [functions.device]
 verify_jwt = false
+
+# O app chama depois de marcar mensagens como lidas: a sessão é conferida dentro da função (auth.getUser).
+[functions.dismiss]
+verify_jwt = false

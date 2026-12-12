@@ -6,6 +6,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.service.notification.StatusBarNotification;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -14,8 +15,10 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.json.JSONObject;
 
@@ -53,6 +56,10 @@ public class PushService extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(@NonNull RemoteMessage remote) {
         Map<String, String> data = remote.getData();
+        if ("dismiss".equals(data.get("kind"))) {
+            dismiss(this, data);
+            return;
+        }
         String bot = data.get("bot");
         boolean failure = "bot_failure".equals(data.get("kind"));
         String channel = failure ? "push_saude" : channelFor(bot);
@@ -162,6 +169,38 @@ public class PushService extends FirebaseMessagingService {
     }
 
     /** Ao abrir o app: o resumo do Jornalista recomeça a contar. */
+    /**
+     * Mensagens lidas ou arquivadas em outro lugar (PC ou o próprio app): apaga as notificações delas.
+     * O aviso traz só os ids ("ids", separados por vírgula) ou "all" = "1" para limpar todas.
+     */
+    static void dismiss(Context context, Map<String, String> data) {
+        NotificationManagerCompat manager = NotificationManagerCompat.from(context);
+        NotificationManager system = context.getSystemService(NotificationManager.class);
+        StatusBarNotification[] active = system != null ? system.getActiveNotifications() : new StatusBarNotification[0];
+        Set<String> gone = new HashSet<>();
+
+        if ("1".equals(data.get("all"))) {
+            for (StatusBarNotification item : active) {
+                String tag = item.getTag();
+                if (tag != null && tag.startsWith("m/")) gone.add(tag);
+            }
+        } else {
+            for (String id : orDefault(data.get("ids"), "").split(",")) {
+                if (MESSAGE_ID.matcher(id).matches()) gone.add("m/" + id);
+            }
+        }
+        for (String tag : gone) manager.cancel(tag, 0);
+
+        // O resumo do Jornalista some junto quando não sobra nenhuma notícia aberta.
+        boolean newsLeft = false;
+        for (StatusBarNotification item : active) {
+            String tag = item.getTag();
+            if (tag == null || gone.contains(tag) || NEWS_SUMMARY_TAG.equals(tag)) continue;
+            if ("alfredos_jornalista".equals(item.getNotification().getGroup())) newsLeft = true;
+        }
+        if (!newsLeft) clearNewsSummary(context);
+    }
+
     static void clearNewsSummary(Context context) {
         PushPrefs.clearNews(context);
         NotificationManagerCompat.from(context).cancel(NEWS_SUMMARY_TAG, 0);

@@ -47,6 +47,11 @@ export function useBotRuns() {
 
 interface StateChange { ids: string[]; field: StateField; value: boolean }
 
+/** Lida ou arquivada aqui: o celular apaga a notificação dela. Falhar não atrapalha nada. */
+function dismissNotifications(ids: string[]) {
+  supabase.functions.invoke('dismiss', { body: { ids: ids.slice(0, 500) } }).then(() => {}, () => {});
+}
+
 export function useSetState() {
   const client = useQueryClient();
   return useMutation({
@@ -56,6 +61,7 @@ export function useSetState() {
         const { error } = await supabase.rpc('set_message_state', { p_message_ids: ids.slice(start, start + 500), p_field: field, p_value: value });
         if (error) throw error;
       }
+      if (value && (field === 'read' || field === 'archived')) dismissNotifications(ids);
     },
     onMutate: async ({ ids, field, value }) => {
       await client.cancelQueries({ queryKey: ['inbox'] });

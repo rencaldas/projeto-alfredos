@@ -46,6 +46,17 @@ async function sendToDevices(owner: string, data: Record<string, string> | null)
   }
 }
 
+/** Arquiva o que perdeu a utilidade (regra em cleanup_messages). Nunca lança erro. */
+async function cleanup(owner: string) {
+  try {
+    const { data, error } = await supabase.rpc('cleanup_messages', { p_owner: owner });
+    if (error) throw error;
+    if (data) console.log(JSON.stringify({ event: 'cleanup', archived: data }));
+  } catch (error) {
+    console.error(JSON.stringify({ event: 'cleanup_error', name: (error as Error)?.name ?? 'Error' }));
+  }
+}
+
 /** Mantém a função viva até o push terminar, depois de já ter respondido ao bot. */
 function inBackground(task: Promise<unknown>) {
   const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
@@ -95,6 +106,8 @@ const db = {
     if (error) throw error;
     // Canal "Saúde dos bots": uma execução que falhou avisa o celular, sem detalhe do erro.
     if (run.status === 'failure') inBackground(sendToDevices(owner, failureData(run.bot as string)));
+    // Limpeza automática da caixa (notícias antigas, jogos encerrados, relatórios velhos).
+    if (run.status === 'success') inBackground(cleanup(owner));
     return { id: data as string };
   }
 };
