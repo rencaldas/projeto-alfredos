@@ -2,7 +2,6 @@ name: Alfredo Sentinela
 
 on:
   schedule:
-    # 09:00 UTC equivale a 06:00 em America/Sao_Paulo.
     - cron: '0 9 * * *'
   workflow_dispatch: {}
 

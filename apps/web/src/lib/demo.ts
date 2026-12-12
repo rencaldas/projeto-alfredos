@@ -1,4 +1,3 @@
-// Dados de exemplo para o modo demonstração (?demo, só em desenvolvimento). Seguem o contrato real.
 import type { BotRun, InboxRow } from './model';
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();

@@ -1,39 +1,23 @@
-// Núcleo da função `dismiss`: ler ou arquivar uma mensagem no PC (ou no próprio app) apaga a
-// notificação dela no celular. O aviso pelo FCM leva só os ids das mensagens, nada de conteúdo.
-// Independente do Deno para poder ser testado no Node.
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MAX_DISMISS_BODY = 32 * 1024;
 export const MAX_DISMISS_IDS = 500;
-/** Ids por aviso: o FCM aceita até 4 KB de dados. Acima disso, o celular limpa tudo de uma vez. */
 export const DISMISS_BATCH = 80;
-/** Só mensagens recentes ainda podem ter notificação aberta no celular. */
 export const DISMISS_WINDOW_MS = 3 * 24 * 60 * 60_000;
 
 const ALLOWED_ORIGINS = new Set(['https://alfredos-caixa.pages.dev', 'https://localhost', 'http://localhost:5173', 'http://127.0.0.1:5173']);
 
-/** Origens do app: o site, as prévias do Cloudflare Pages, o app Android e o Vite local. */
 export function allowedOrigin(origin) {
   if (typeof origin !== 'string') return '';
   if (ALLOWED_ORIGINS.has(origin)) return origin;
   return /^https:\/\/[0-9a-f]{8}\.alfredos-caixa\.pages\.dev$/.test(origin) ? origin : '';
 }
 
-/** Dados do aviso de "apagar notificação" (todos texto, como o FCM exige). */
 export function dismissData(ids) {
   return ids.length > DISMISS_BATCH ? { kind: 'dismiss', all: '1' } : { kind: 'dismiss', ids: ids.join(',') };
 }
 
 const json = (status, body) => ({ status, body });
 
-/**
- * @param {{ method: string, bodyText: string, userId: string | null }} request
- * @param {{
- *   recentOwned(userId: string, ids: string[]): Promise<string[]>,
- *   send(userId: string, data: Record<string, string>): Promise<{ devices: number, sent: number }>,
- *   log?: (event: object) => void
- * }} deps
- */
 export async function handleDismiss(request, deps) {
   const log = deps.log ?? (() => {});
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' });

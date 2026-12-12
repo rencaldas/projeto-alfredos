@@ -1,5 +1,3 @@
-// Leitura das variáveis de ambiente dos bots (secrets e variáveis do GitHub Actions).
-
 export function requireEnv(name) {
   const value = process.env[name];
   if (!value || value.trim() === '') {
@@ -8,7 +6,6 @@ export function requireEnv(name) {
   return value.trim();
 }
 
-/** Valor da variável ou `fallback` quando ela não existe ou está vazia (variável do GitHub não criada). */
 export function optionalEnv(name, fallback) {
   const value = process.env[name];
   return value && value.trim() !== '' ? value.trim() : fallback;

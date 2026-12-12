@@ -1,7 +1,3 @@
-// Edge Function `dismiss`: o app (web ou Android) chama depois de marcar mensagens como lidas ou
-// arquivadas, e o celular apaga as notificações delas. Regra em ../_shared/dismiss-core.mjs.
-// verify_jwt = false em config.toml: a sessão do usuário é conferida aqui, com auth.getUser.
-
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { allowedOrigin, DISMISS_WINDOW_MS, handleDismiss, MAX_DISMISS_BODY } from '../_shared/dismiss-core.mjs';
 import { createFcmClient, parseServiceAccount } from '../_shared/fcm.mjs';

@@ -15,13 +15,11 @@ export function pathFor(category: Category, filter: 'all' | 'unread' = 'all'): s
 
 export const messagePath = (id: string) => `/m/${encodeURIComponent(id)}`;
 
-/** Alfredo do filtro de Salvos e Arquivo (?alfredo=gamer). Qualquer outro valor vira null. */
 export function botFromSlug(slug: string | null): BotKey | null {
   const category = slug ? SLUG_TO_CATEGORY[slug] : undefined;
   return category && (BOT_KEYS as Category[]).includes(category) ? (category as BotKey) : null;
 }
 
-/** Salvos ou Arquivo, com ou sem o filtro de um Alfredo. */
 export function listPath(category: 'saved' | 'archived', bot: BotKey | null): string {
   return bot ? `${pathFor(category)}?alfredo=${CATEGORY_TO_SLUG[bot]}` : pathFor(category);
 }

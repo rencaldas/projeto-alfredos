@@ -1,13 +1,5 @@
--- Ações direto da notificação ("Lida", "Salvar") e texto completo de vagas e alertas no celular
--- desbloqueado, sem abrir o app e sem o conteúdo passar pelo Google.
---
--- Cada aparelho ganha uma chave própria ao se registrar. O app guarda a chave; o servidor guarda só
--- o hash. Com token + chave, a função `device` (service_role) muda o estado de uma mensagem do dono
--- daquele aparelho ou devolve o texto dela. A chave não serve para mais nada.
-
 alter table public.devices add column action_key_hash text check (action_key_hash ~ '^[0-9a-f]{64}$');
 
--- Agora devolve a chave nova (gerada a cada registro; a anterior deixa de valer).
 drop function public.register_device(text, text);
 
 create function public.register_device(p_token text, p_app_version text default null)
@@ -26,13 +18,11 @@ begin
   if p_token is null or char_length(p_token) not between 20 and 4096 then
     raise exception 'token inválido' using errcode = '22023';
   end if;
-  -- Limite por conta, para um token vazado não encher a tabela.
   if (select count(*) from public.devices d where d.user_id = v_user and d.token <> p_token) >= 10 then
     delete from public.devices d
     where d.token = (select token from public.devices where user_id = v_user order by last_seen_at asc limit 1);
   end if;
 
-  -- 64 caracteres hexadecimais (dois UUID v4 aleatórios, ~244 bits).
   v_key := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
 
   insert into public.devices (token, user_id, app_version, action_key_hash)
@@ -51,7 +41,6 @@ $$;
 revoke execute on function public.register_device(text, text) from public, anon;
 grant execute on function public.register_device(text, text) to authenticated;
 
--- Mesma regra de set_message_state, para um usuário informado. Só a função `device` (service_role) chama.
 create function public.set_message_state_for(p_user uuid, p_message_ids uuid[], p_field text, p_value boolean)
 returns integer
 language plpgsql

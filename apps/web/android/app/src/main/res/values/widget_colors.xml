@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widgets sempre no tema escuro do app (mesmas cores do modo escuro em src/styles.css). -->
 <resources>
     <color name="widget_bg">#1B2636</color>
     <color name="widget_surface">#243449</color>

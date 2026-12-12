@@ -10,7 +10,6 @@ import { useSetState } from '../lib/data';
 import { isNative } from '../lib/native';
 import { BotArtwork, Badge, CardMedia, DealTag, Icon, SentinelArt, Thumb } from './ui';
 
-/** Jogo disponível abre a loja (e conta como lido); o resto abre o detalhe no app. */
 function DashLink({ m, className, children }: { m: Msg; className: string; children: ReactNode }) {
   const navigate = useNavigate();
   const setState = useSetState();
@@ -103,7 +102,6 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
 
   return (
     <div className="dashboard">
-      {/* Na web, o retrato dos quatro Alfredos vem logo abaixo do "Eu sou o Alfredo". */}
       {!isNative && week}
       <section className="dash-section" aria-labelledby="focus-title">
         <div className="section-head"><h2 id="focus-title">Em foco</h2><p>O que vale abrir primeiro</p></div>

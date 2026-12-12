@@ -1,11 +1,3 @@
-// Alfredo Gamer -> app: converte ofertas da GamerPower para o contrato de mensagens
-// e mantém o app em dia (publica as ativas, encerra as que acabaram).
-//
-// O estado fica em .github/state/games-app.json e guarda só o que o app já recebeu:
-// { games: { "<source_key>": { endsAt, expiredAt } } }. O app recebe todas as ofertas ativas a
-// cada execução (publicar de novo é inofensivo, o banco ignora repetidas), então uma falha do
-// app numa noite é corrigida sozinha na próxima.
-
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
@@ -18,7 +10,6 @@ export function gameSourceKey(historyId) {
   return sourceKeyFor('game', historyId);
 }
 
-/** "Sorry We're Closed (Epic Games) Giveaway" -> "Sorry We're Closed". */
 export function cleanGameTitle(title) {
   const original = String(title ?? '').trim();
   const cleaned = original
@@ -28,7 +19,6 @@ export function cleanGameTitle(title) {
   return cleaned || original;
 }
 
-/** A GamerPower manda "2026-11-05 23:59:00" (UTC) ou "N/A". Devolve ISO ou null. */
 export function parseGamerPowerDate(value) {
   if (typeof value !== 'string' || !value.trim() || /^n\/?a$/i.test(value.trim())) return null;
   const match = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)$/.exec(value.trim());
@@ -44,7 +34,6 @@ export function storeFrom(platforms) {
   return undefined;
 }
 
-/** Oferta da GamerPower (já filtrada pelo bot, com historyId) -> mensagem do contrato. */
 export function buildGameMessage(game) {
   return {
     schema_version: 1,
@@ -83,10 +72,6 @@ export async function saveAppState(state) {
   state.needsSave = false;
 }
 
-/**
- * Publica no app todas as ofertas ativas e encerra as que o app tem e acabaram
- * (passaram de ends_at ou sumiram de uma lista não vazia da GamerPower).
- */
 export async function syncGamesToApp({ inbox, giveaways, state, now = new Date() }) {
   const summary = { evaluated: giveaways.length, published: 0, skipped: 0 };
   if (!inbox.enabled) return summary;

@@ -1,4 +1,3 @@
-// Detalhe aberto em formato de matéria: linha fina, ficha, seções curtas e ações no rodapé.
 import type { ReactNode } from 'react';
 import { alertCount, endsLabel, gameCta, isAlertGroup, isHistoricalLow, isSale, jobSource, severityLabel, type Msg, type StateField } from '../lib/model';
 import { Icon, useToast } from './ui';

@@ -52,8 +52,6 @@ body { background: var(--canvas); color: var(--text); font-size: 16px; line-heig
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-/* Toque: sem o quadrado azul do Android ao tocar e sem selecionar texto ao segurar um botão.
-   O texto das mensagens abertas e os campos continuam selecionáveis, para copiar. */
 html { -webkit-tap-highlight-color: transparent; }
 @media (hover: none) and (pointer: coarse) {
   body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -68,7 +66,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .skip:focus { top: 12px; }
 [hidden] { display: none !important; }
 
-/* Cores por bot */
 .bot-all { --bot: #3f8dec; --bot-deep: #0b3d87; --bot-ink: #0753b4; }
 .bot-news { --bot: #2f8bff; --bot-deep: #0a4bb8; --bot-ink: #0a56c4; }
 .bot-game { --bot: #ff4fa8; --bot-deep: #a3105f; --bot-ink: #b8106a; }
@@ -85,7 +82,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .bot-badge.sm svg { width: 14px; height: 14px; stroke-width: 2.1; margin-top: -1px; }
 .art-svg { display: block; width: 100%; height: 100%; stroke: none; }
 
-/* Barra superior */
 .topbar { position: sticky; top: 0; z-index: 40; padding-top: env(safe-area-inset-top, 0px); background: var(--canvas); border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
 .topbar-inner { width: min(100%, 1440px); margin: 0 auto; padding: 12px 30px; display: flex; align-items: center; gap: 22px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--text); font: 700 20px "Space Grotesk", sans-serif; letter-spacing: -.06em; }
@@ -127,7 +123,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .content { width: min(100%, 1440px); margin: 0 auto; padding: 24px 30px 48px; }
 .eyebrow { color: var(--blue-text); font: 700 11px "Space Grotesk", sans-serif; letter-spacing: .15em; text-transform: uppercase; }
 
-/* Botões dos bots */
 .bot-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .bot-tile { --card-bg: color-mix(in srgb, var(--bot) 8%, var(--card-base)); position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 14px; min-height: 108px; padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--bot) 38%, transparent); border-radius: 18px; background: var(--card-bg); color: var(--text); text-align: left; transition: transform .2s, border-color .2s; }
 :root[data-theme="dark"] .bot-tile { --card-bg: color-mix(in srgb, var(--bot) 13%, var(--card-base)); }
@@ -152,7 +147,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .bot-tile-copy small { display: inline-block; margin-top: 8px; padding: 1px 7px; border-radius: 6px; background: color-mix(in srgb, var(--bot) 18%, transparent); color: var(--bot-ink); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .bot-tile-count { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: var(--bot); color: #fff; font-size: 12px; font-weight: 800; }
 
-/* Painel */
 .dashboard { padding-bottom: 8px; }
 .dash-section + .dash-section { margin-top: 38px; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
@@ -252,7 +246,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .run-state { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-size: 11px; font-weight: 700; }
 .run-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
 
-/* Mensagens em vitrine */
 .inbox { margin-top: 28px; }
 .inbox-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 16px; }
 .inbox-head h1 { margin: 0; font: 700 clamp(26px, 2.6vw, 34px)/1.1 "Space Grotesk", sans-serif; letter-spacing: -.05em; }
@@ -305,7 +298,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .showcase.is-read .card-media { filter: saturate(.45) brightness(.8); }
 .showcase.is-read:hover, .showcase.open { opacity: 1; }
 .showcase.is-read:hover .card-media, .showcase.open .card-media { filter: none; }
-/* Oferta encerrada: o cartão perde a cor do bot e escurece, mesmo aberto ou com o mouse em cima. */
 :root .showcase.expired, :root .feature-card.expired { --bot: #6b7383; --bot-deep: #4b5260; --bot-ink: var(--muted); --card-bg: color-mix(in srgb, #000 9%, var(--card-base)); }
 :root[data-theme="dark"] .showcase.expired, :root[data-theme="dark"] .feature-card.expired { --bot: #4a5160; --bot-deep: #363c48; --card-bg: color-mix(in srgb, #000 48%, var(--card-base)); }
 .showcase.expired .card-media, .showcase.expired:hover .card-media, .showcase.expired.open .card-media, .feature-card.expired .card-media { filter: grayscale(1) brightness(.42); }
@@ -333,7 +325,6 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .showcase-chevron { position: absolute; right: 18px; bottom: 18px; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #ffffff40; border-radius: 50%; background: #041024d9; color: #fff; transition: transform .45s cubic-bezier(.22,1,.36,1), background .2s; }
 .showcase-head:hover .showcase-chevron { background: var(--bot); }
 .showcase.open .showcase-chevron { transform: rotate(180deg); background: var(--bot); }
-/* Modo seleção: o quadradinho fica no meio da borda esquerda e o conteúdo do cartão abre espaço para ele. */
 .showcase-head { transition: padding-left .2s cubic-bezier(.22,1,.36,1); }
 .inbox.selecting .showcase-head { padding-left: 58px; }
 .select-check { position: absolute; top: 50%; left: 16px; z-index: 2; transform: translateY(-50%); display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 7px; background: var(--surface); }
@@ -431,7 +422,6 @@ a.showcase-head { color: var(--text); text-decoration: none; }
   .showcase-copy { max-width: 80%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
-/* Clima de loja de jogos: azul-ardósia, cantos retos, botões em degradê e selo de oferta. */
 :root[data-theme="dark"] body { background: linear-gradient(180deg, #22364f 0, var(--canvas) 520px) no-repeat, var(--canvas); }
 :root[data-theme="dark"] .topbar { background: linear-gradient(180deg, #141d2a, #182333); border-bottom-color: #0e151f; box-shadow: 0 6px 18px -6px #070b12aa; }
 :root[data-theme="dark"] .top-tabs { background: #101824; border-color: #2a3d52; }
@@ -458,15 +448,12 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .deal-tag span { padding: 0 11px; background: #0f1721eb; color: #eef6e2; }
 .deal-tag.ended span { color: #9aa7b5; font-weight: 700; }
 .deal-tag.sale b { background: #1f4f7a; color: #8fd0ff; }
-/* Logo da loja no canto da capa: fundo na cor da marca, desenho branco. */
 .store-badge { position: absolute; z-index: 2; top: 14px; right: 14px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: #121212; box-shadow: 0 6px 16px -8px #000c, inset 0 0 0 1px #ffffff1f; }
-/* Sem o contorno global dos ícones: ele pintaria por cima das letras vazadas do logo. */
 .store-badge svg { width: 28px; height: 28px; fill: #fff; stroke: none; }
 .store-badge.store-steam { background: #171d25; }
 .store-badge.store-gog { background: #86328a; }
 .store-badge.store-itch { background: #fa5c5c; }
 .store-badge.store-ubisoft { background: #0a5ad6; }
-/* Nos cartões menores do painel o selo da loja fica no canto de cima, menor, longe do preço. */
 .feature-card .store-badge { top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 9px; }
 .feature-card .store-badge svg { width: 22px; height: 22px; }
 .feature-main .store-badge { top: auto; bottom: 20px; right: 20px; width: 48px; height: 48px; }
@@ -480,7 +467,6 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .feature-main .deal-tag { top: 20px; right: 20px; bottom: auto; height: 36px; font-size: 16px; line-height: 36px; }
 .feature-main .deal-tag b { padding: 0 10px; }
 @media (max-width: 620px) { .deal-tag { right: 52px; bottom: 13px; height: 26px; font-size: 12px; line-height: 26px; } }
-/* Cartões do painel: rótulo no topo, título grande, descrição menor e o Alfredo no rodapé. */
 .feature-main > .feature-kicker { position: absolute; top: 20px; left: 22px; z-index: 1; }
 .feature-card { align-items: stretch; min-height: 150px; padding: 18px 20px; }
 .feature-card .feature-card-copy { display: flex; flex-direction: column; max-width: 64%; }
@@ -489,7 +475,6 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .feature-card small { margin-top: 7px; font-size: 13.5px; line-height: 1.42; }
 .card-bot { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; color: var(--text); font-size: 12.5px; font-weight: 700; }
 .card-bot .bot-badge.sm { width: 24px; height: 24px; }
-/* Bots na barra superior com nome. */
 .nav-bot { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 3px 10px 3px 3px; border-radius: 6px; color: var(--muted); font-size: 13px; font-weight: 700; transition: background .2s, color .2s; }
 .nav-bot .bot-badge { width: 30px; height: 30px; }
 .nav-bot .bot-badge svg { width: 17px; height: 17px; }
@@ -498,14 +483,12 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .nav-bot.active .bot-badge { outline: 0; }
 .nav-bot-count { position: static; min-width: 18px; height: 18px; box-shadow: none; background: var(--bot); color: #fff; }
 @media (max-width: 1240px) {
-  /* Sem espaço numa linha só: os Alfredos descem para uma segunda linha e mantêm o nome. */
   .topbar-inner { flex-wrap: wrap; row-gap: 10px; }
   .topbar.show-bots .nav-bots { order: 10; flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-left: 0; border-left: 0; }
   .nav-bot { min-width: 0; }
   .nav-bot-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 620px) {
-  /* Celular: ícone em cima e nome embaixo, para os quatro caberem lado a lado. */
   .topbar.show-bots .nav-bots { gap: 6px; }
   .nav-bot { flex-direction: column; justify-content: center; gap: 4px; min-height: 58px; padding: 6px 2px; font-size: 11px; }
   .nav-bot-name { max-width: 100%; }
@@ -518,11 +501,9 @@ a.showcase-head { color: var(--text); text-decoration: none; }
   .feature-main .deal-tag b { padding: 0 7px; }
   .feature-main .deal-tag span { padding: 0 8px; }
 }
-/* Tela estreita: a etiqueta do preço desce para baixo do selo, em vez de encostar nele. */
 @media (max-width: 400px) {
   .feature-main .deal-tag { top: 54px; right: auto; left: 14px; }
 }
-/* Detalhe aberto: texto alinhado ao título do cartão, leitura confortável e ações no rodapé. */
 :root { --paper: #ffffff; --paper-ink: #26313f; }
 :root[data-theme="dark"] { --paper: #141d2a; --paper-ink: #d5dee8; }
 .showcase-head { overflow: hidden; }
@@ -533,7 +514,6 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .article { padding: 26px 32px 28px 90px; }
 .article > * { max-width: 720px; }
 .article > .article-foot { max-width: none; }
-/* Detalhe com uma família só (DM Sans), sem itálico nem serifa: tamanhos e pesos fazem a hierarquia. */
 .article, .showcase.open .showcase-title { font-family: "DM Sans", system-ui, sans-serif; }
 .showcase.open .showcase-title { font-weight: 700; letter-spacing: -.015em; }
 .article-lede { margin: 0; color: var(--text); font: 500 18px/1.6 "DM Sans", system-ui, sans-serif; }
@@ -568,12 +548,9 @@ a.showcase-head { color: var(--text); text-decoration: none; }
   .article-section p, .pull-quote { font-size: 16px; }
 }
 @media (max-width: 420px) { .article { padding-left: 18px; } .article-tool span { display: none; } }
-/* Saudação acima dos botões dos Alfredos. */
 .host { margin-bottom: 22px; }
 .dashboard { margin-top: 34px; }
-/* Abas sem moldura. */
 .top-tabs, :root[data-theme="dark"] .top-tabs { padding: 0; border: 0; background: none; }
-/* Destaque com capa: a imagem aparece inteira (16:9) e o texto fica num painel logo abaixo. */
 .feature-main.has-cover { flex-direction: column; align-items: stretch; min-height: 0; padding: 0; }
 .feature-main.has-cover > img, .feature-main.has-cover > .feature-fallback { position: relative; inset: auto; z-index: 0; flex: none; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .feature-main.has-cover::after { display: none; }
@@ -586,10 +563,8 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .feature-main .feature-kicker { color: #fff; }
 .feature-cta svg:has(use[href="#i-chevron"]) { transform: rotate(-90deg); }
 .showcase.snap .showcase-body { transition: none; }
-/* Fala do Alfredo sem caixa: texto direto sobre o banner. */
 .host-bubble { padding: 0; border: 0; border-radius: 0; background: none; color: #dceaff; font-size: 15px; }
 
-/* ---------- Acréscimos do app (fora do protótipo) ---------- */
 .state-box { margin-top: 24px; }
 .state-box .primary-btn { margin-top: 16px; }
 .section-empty { color: var(--muted); font-size: 13px; }
@@ -619,9 +594,7 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .login-card .primary-btn:disabled { opacity: .6; cursor: progress; }
 .login-error { padding: 9px 12px; border-radius: 4px; background: #3d2a2d; color: #ffd5da !important; }
 
-/* ---------- App Android ---------- */
 .bot-dock { display: none; }
-/* Arrastar para o lado na tela troca de seção (ver swipeNav.ts): o navegador fica só com a rolagem vertical. */
 html.native .content { touch-action: pan-y pinch-zoom; }
 @media (pointer: coarse) { .content { touch-action: pan-y pinch-zoom; } html, body { overflow-x: clip; } }
 .content.enter-from-right { animation: page-from-right .26s cubic-bezier(.2,.8,.2,1) both; }
@@ -629,7 +602,6 @@ html.native .content { touch-action: pan-y pinch-zoom; }
 @keyframes page-from-right { from { transform: translate3d(18vw, 0, 0); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes page-from-left { from { transform: translate3d(-18vw, 0, 0); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .content.enter-from-right, .content.enter-from-left { animation: none; } }
-/* Quem segura a posição da página ao abrir um cartão é o Inbox, não o navegador. */
 .inbox { overflow-anchor: none; }
 @media (max-width: 900px) {
   .bottom-stack { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; }
@@ -645,7 +617,6 @@ html.native .content { touch-action: pan-y pinch-zoom; }
   .content.has-dock > :is(.dashboard, .inbox, .state-box, .settings) { margin-top: 0; }
 }
 
-/* ---------- Confirmação ---------- */
 .confirm { width: min(92vw, 380px); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 24px 60px -20px #000c; }
 .confirm::backdrop { background: #050a12a8; backdrop-filter: blur(3px); }
 .confirm[open] { animation: rise-in .25s cubic-bezier(.22,1,.36,1); }
@@ -657,7 +628,6 @@ html.native .content { touch-action: pan-y pinch-zoom; }
 .primary-btn.danger { --bot: #e5484d; --bot-deep: #a8122a; }
 
 
-/* ---------- Gestos (toque) ---------- */
 .toast[hidden] { display: none; }
 .toast.has-action { display: flex; align-items: center; gap: 16px; padding: 8px 10px 8px 16px; }
 .toast-action { padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: #9fd0ff; font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
@@ -674,13 +644,10 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pull-refresh.busy .pull-spinner { animation-duration: 2s; } }
 
-/* ---------- Digital ---------- */
 .unlock-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 .unlock-btn svg { width: 22px; height: 22px; }
-/* Com a digital guardada, "Entrar" com senha vira a opção secundária. */
 .login-card .login-secondary { min-height: 43px; margin-top: 6px; border: 1px solid rgba(169, 213, 255, .45); border-radius: 10px; background: transparent; color: #a9d5ff; font-size: 14px; }
 .login-card .login-secondary:disabled { opacity: .6; cursor: progress; }
-/* Ajustes */
 .settings { display: grid; gap: 16px; width: min(100%, 720px); margin: 28px auto 0; }
 .settings .inbox-head { margin-bottom: 0; }
 .settings-card { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }

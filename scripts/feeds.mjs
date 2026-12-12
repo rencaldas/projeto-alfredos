@@ -1,7 +1,3 @@
-/**
- * Parser minimo de RSS 2.0 e Atom, sem dependencias.
- * Devolve itens normalizados: { id, title, link, publishedAt, summary, categories, image }.
- */
 export function parseFeed(xmlText, { summaryLimit = 700 } = {}) {
   const isAtom = /<feed\b/i.test(xmlText) && !/<rss\b/i.test(xmlText);
   return isAtom ? parseAtom(xmlText, summaryLimit) : parseRss(xmlText, summaryLimit);
@@ -47,10 +43,6 @@ function readAtomLink(block) {
   return cleanText(attr(alternate ?? links[0] ?? '', 'href') ?? '');
 }
 
-/**
- * Imagem do item, na ordem: media:content e media:thumbnail, enclosure de imagem e a
- * primeira <img> do conteúdo. Só aceita https; devolve undefined se não houver.
- */
 function readImage(block, baseUrl) {
   const tags = Array.from(block.matchAll(/<(media:content|media:thumbnail|enclosure)\b([^>]*)>/gi), (match) => ({ tag: match[1].toLowerCase(), attrs: match[2] }));
   const value = (attrs, name) => attrs.match(new RegExp(`\\b${name}=["']([^"']*)["']`, 'i'))?.[1];
@@ -71,7 +63,6 @@ function readImage(block, baseUrl) {
   return undefined;
 }
 
-/** Resolve a URL relativa e devolve só endereços https sem credenciais. */
 export function safeImageUrl(value, baseUrl) {
   if (!value) return undefined;
   try {
@@ -106,8 +97,6 @@ function readTags(block, tagName) {
 }
 
 export function summarizeHtml(value, limit = 700) {
-  // O conteudo vem escapado dentro do XML: decodifica uma vez para virar HTML, remove as tags
-  // e decodifica de novo para resolver as entidades do proprio texto.
   const text = decodeXml(stripHtml(decodeXml(unwrapCdata(value || ''))))
     .replace(/\s+/g, ' ')
     .trim();

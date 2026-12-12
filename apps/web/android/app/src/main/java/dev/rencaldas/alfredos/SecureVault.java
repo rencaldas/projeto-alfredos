@@ -22,14 +22,6 @@ import javax.crypto.spec.OAEPParameterSpec;
 import javax.crypto.spec.PSource;
 import javax.crypto.spec.SecretKeySpec;
 
-/**
- * Cofre da sessão protegido por biometria.
- *
- * Um par RSA fica no Android Keystore. A chave privada só funciona depois da digital (uma autorização
- * por uso, via BiometricPrompt) e é invalidada se uma digital nova for cadastrada. A pública grava sem
- * pedir nada: cada gravação sorteia uma chave AES-256, cifra o texto com AES-GCM e embrulha a chave
- * AES com RSA-OAEP. Assim, a sessão pode ser renovada em segundo plano, mas só é lida com a digital.
- */
 final class SecureVault {
     private static final String KEYSTORE = "AndroidKeyStore";
     private static final String ALIAS = "alfredos_vault_v1";
@@ -37,7 +29,6 @@ final class SecureVault {
     private static final String BLOB = "blob";
     private static final String RSA = "RSA/ECB/OAEPWithSHA-256AndMGF1Padding";
     private static final String AES = "AES/GCM/NoPadding";
-    // O Keystore só aceita MGF1 com SHA-1 na decifragem; o resumo principal continua SHA-256.
     private static final OAEPParameterSpec OAEP =
         new OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT);
 
@@ -55,13 +46,11 @@ final class SecureVault {
         prefs.edit().remove(BLOB).apply();
     }
 
-    /** Apaga o conteúdo e a chave (usado quando a chave foi invalidada). */
     void reset() {
         clear();
         try {
             keyStore().deleteEntry(ALIAS);
         } catch (Exception ignored) {
-            // Sem chave para apagar.
         }
     }
 
@@ -82,7 +71,6 @@ final class SecureVault {
         prefs.edit().putString(BLOB, encode(wrapped) + "." + encode(iv) + "." + encode(body)).apply();
     }
 
-    /** Cifra RSA pronta para decifrar; precisa ser autorizada pela digital antes do uso. */
     Cipher decryptCipher() throws Exception {
         PrivateKey key = (PrivateKey) keyStore().getKey(ALIAS, null);
         if (key == null) throw new IllegalStateException("Sem chave no cofre");
@@ -104,7 +92,6 @@ final class SecureVault {
         KeyStore store = keyStore();
         if (!store.containsAlias(ALIAS)) generateKeyPair();
         PublicKey stored = store.getCertificate(ALIAS).getPublicKey();
-        // Cópia fora do Keystore: cifrar com a pública não exige autenticação.
         return KeyFactory.getInstance(stored.getAlgorithm()).generatePublic(new X509EncodedKeySpec(stored.getEncoded()));
     }
 

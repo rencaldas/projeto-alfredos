@@ -1,7 +1,3 @@
-// Contrato de publicação dos Alfredos (schema_version 1).
-// Módulo sem dependências: roda no Node (bots, testes) e no Deno (Edge Function `ingest`).
-// Tudo o que chega é texto; nada aqui é HTML. Campos desconhecidos são rejeitados.
-
 export const SCHEMA_VERSION = 1;
 export const BOTS = Object.freeze(['jornalista', 'gamer', 'sentinela', 'secretario']);
 export const KINDS_BY_BOT = Object.freeze({
@@ -13,9 +9,6 @@ export const KINDS_BY_BOT = Object.freeze({
 export const PRIORITIES = Object.freeze(['high', 'normal', 'low']);
 export const RUN_STATUSES = Object.freeze(['running', 'success', 'failure']);
 export const MAX_BODY_BYTES = 64 * 1024;
-
-// ---------- Validadores básicos ----------
-// Cada validador recebe (valor, caminho, erros) e devolve o valor normalizado (ou undefined).
 
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
@@ -169,8 +162,6 @@ function object(fields, { required = false } = {}) {
   return validator;
 }
 
-// ---------- Payload por tipo ----------
-
 const count = () => integer(0, 1_000_000);
 
 export const PAYLOADS = Object.freeze({
@@ -200,7 +191,6 @@ export const PAYLOADS = Object.freeze({
   }, { required: true }),
 
   game: object({
-    // "free" (padrão): jogo grátis. "discount": promoção boa de um jogo pago.
     offer: oneOf(['free', 'discount']),
     store: text(60),
     platforms: text(200),
@@ -213,7 +203,6 @@ export const PAYLOADS = Object.freeze({
     rating: integer(0, 100),
     reviews: count(),
     metacritic: integer(0, 100),
-    // Preço igual ou abaixo do menor já registrado pelo CheapShark (em dólar, em qualquer loja).
     historical_low: bool()
   }, { required: true }),
 
@@ -249,7 +238,6 @@ export const PAYLOADS = Object.freeze({
     advisory_url: url(),
     file: text(300),
     recommendation: text(600),
-    // Grupo: vários alertas do mesmo repositório numa mensagem só. Os campos acima são os do mais grave.
     alert_count: integer(1, 1000),
     alerts: list(object({
       alert_type: oneOf(['vulnerability', 'update'], { required: true }),
@@ -280,8 +268,6 @@ export const PAYLOADS = Object.freeze({
   }, { required: true })
 });
 
-// ---------- Envelopes ----------
-
 const SOURCE_KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,199}$/;
 
 function sourceKey(value, path, errors) {
@@ -292,7 +278,6 @@ function sourceKey(value, path, errors) {
   return value;
 }
 
-/** Valida uma mensagem publicada por um bot. Devolve { ok, value, errors }. */
 export function validateMessage(input) {
   const errors = [];
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -341,12 +326,6 @@ const runSchema = object({
   })
 }, { required: true });
 
-/**
- * Valida o corpo de uma chamada ao `ingest`:
- * - { op: "publish", message }
- * - { op: "expire", bot, source_key }  (ex.: jogo cuja promoção acabou)
- * - { op: "run", run }                 (início/fim de execução de um bot)
- */
 export function validateRequest(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { ok: false, errors: ['corpo: deve ser um objeto JSON'] };

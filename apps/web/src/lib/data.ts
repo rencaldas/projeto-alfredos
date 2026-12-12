@@ -1,7 +1,3 @@
-// Acesso a dados: caixa de entrada, execuções dos bots e ações (lida, salva, arquivada).
-// Atualiza na hora pelo Realtime do Supabase; sem ele, a cada minuto e ao voltar para a aba.
-// As ações aparecem na hora (otimistas).
-
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
@@ -9,7 +5,6 @@ import { supabase } from './supabase';
 import { tapFeedback } from './native';
 import { toMsg, type BotRun, type InboxRow, type StateField } from './model';
 
-// Modo demonstração (só em desenvolvimento, com ?demo na URL): dados de exemplo, sem login.
 export const isDemo = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo');
 
 const STATE_COLUMN: Record<StateField, 'read_at' | 'saved_at' | 'archived_at'> = { read: 'read_at', saved: 'saved_at', archived: 'archived_at' };
@@ -23,7 +18,6 @@ async function fetchInbox(): Promise<InboxRow[]> {
 
 const RUN_BOTS = ['jornalista', 'gamer', 'sentinela', 'secretario'];
 
-/** Últimas execuções de cada bot. Uma consulta por bot: o Jornalista roda de hora em hora e, numa lista única, empurraria os outros para fora. */
 async function fetchRuns(): Promise<BotRun[]> {
   if (isDemo) return (await import('./demo')).demoRuns();
   const results = await Promise.all(RUN_BOTS.map((bot) => supabase
@@ -39,7 +33,6 @@ async function fetchRuns(): Promise<BotRun[]> {
 
 export function useInbox() {
   const live = useLive();
-  // Com o tempo real ligado, a consulta periódica vira só reserva.
   const query = useQuery({ queryKey: ['inbox'], queryFn: fetchInbox, refetchInterval: live ? 300_000 : 60_000, refetchOnWindowFocus: true, staleTime: 15_000 });
   const messages = useMemo(() => (query.data ?? []).map((row) => toMsg(row)), [query.data]);
   return { ...query, messages };
@@ -52,7 +45,6 @@ export function useBotRuns() {
 
 interface StateChange { ids: string[]; field: StateField; value: boolean }
 
-/** Lida ou arquivada aqui: o celular apaga a notificação dela. Falhar não atrapalha nada. */
 function dismissNotifications(ids: string[]) {
   supabase.functions.invoke('dismiss', { body: { ids: ids.slice(0, 500) } }).then(() => {}, () => {});
 }
@@ -88,8 +80,6 @@ export function useSetState() {
   });
 }
 
-// ---------- Tempo real ----------
-
 let live = false;
 const liveListeners = new Set<() => void>();
 function setLive(value: boolean) {
@@ -98,7 +88,6 @@ function setLive(value: boolean) {
   liveListeners.forEach((listener) => listener());
 }
 
-/** true enquanto o canal do Realtime está conectado. */
 export function useLive(): boolean {
   return useSyncExternalStore((listener) => {
     liveListeners.add(listener);
@@ -106,10 +95,6 @@ export function useLive(): boolean {
   }, () => live);
 }
 
-/**
- * Escuta mudanças nas tabelas do dono (o RLS filtra no servidor) e usa cada evento só como
- * sinal para buscar de novo. Rajadas viram uma busca só; ao reconectar, busca o que perdeu.
- */
 export function useRealtime(enabled: boolean) {
   const client = useQueryClient();
   useEffect(() => {
@@ -150,7 +135,6 @@ export function useRealtime(enabled: boolean) {
   }, [client, enabled]);
 }
 
-/** undefined enquanto carrega; null quando não há sessão. */
 export function useSession(): Session | null | undefined {
   const [session, setSession] = useState<Session | null | undefined>(isDemo ? ({} as Session) : undefined);
   useEffect(() => {

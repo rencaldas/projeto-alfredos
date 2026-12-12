@@ -1,4 +1,3 @@
-// Moldura comum: barra superior, faixa dos Alfredos e navegação inferior (celular).
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -11,7 +10,6 @@ import { Badge, Icon } from './ui';
 
 interface ShellProps {
   category: Category | 'settings';
-  /** Alfredo usado como filtro dentro de Salvos ou Arquivo. */
   activeBot?: BotKey | null;
   messages: Msg[];
   host?: ReactNode;
@@ -24,13 +22,11 @@ const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(ke
 export function Shell({ category, activeBot = null, messages, host, children }: ShellProps) {
   const navigate = useNavigate();
   const inList = category === 'saved' || category === 'archived';
-  // Os Alfredos só aparecem onde filtram alguma coisa: Mensagens, Salvos e Arquivo.
   const showBots = category === 'all' || inList || isBot(category);
   const currentBot = isBot(category) ? category : inList ? activeBot : null;
 
   const top = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   const go = (key: Category) => { navigate(pathFor(key)); top(); };
-  // Tocar no Alfredo já escolhido tira o filtro. Em Salvos e Arquivo, o Alfredo filtra a lista sem sair dela.
   const showBot = (bot: BotKey | null) => {
     if (inList) navigate(listPath(category as 'saved' | 'archived', bot), { replace: true });
     else navigate(pathFor(bot ?? 'all'));
@@ -38,7 +34,6 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
   };
   const pickBot = (bot: BotKey) => showBot(bot === currentBot ? null : bot);
   const tabActive = (key: Category) => key === category || (key === 'all' && isBot(category));
-  // No app, os Alfredos ficam embaixo, perto do polegar; na web, na barra de cima.
   const dock = isNative && showBots;
   const client = useQueryClient();
   const { pull, busy } = usePullToRefresh(async () => {
@@ -46,15 +41,12 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
     await Promise.all([client.refetchQueries({ queryKey: ['inbox'] }), client.refetchQueries({ queryKey: ['bot_runs'] })]);
   });
 
-  // Arrastar o dedo para o lado na própria tela troca de seção, na ordem da barra de baixo.
   const main = useRef<HTMLElement>(null);
-  // A seção antiga já saiu de cena: vai para o topo sem rolagem animada, que travaria a entrada.
   usePageSwipe(main, TABS.findIndex(tabActive), TABS.length, (index) => {
     tapFeedback();
     navigate(pathFor(TABS[index]));
     window.scrollTo({ top: 0, behavior: 'instant' });
   });
-  // A seção nova entra pelo lado de onde o dedo a trouxe.
   useLayoutEffect(() => (main.current ? enterPage(main.current) : undefined), [category]);
 
   return (
@@ -64,7 +56,6 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
         role="status" aria-label={busy ? 'Atualizando mensagens' : undefined} style={{ '--pull': `${pull}px` } as CSSProperties}>
         <span className="pull-spinner" />
       </div>
-      {/* Na web, os quatro Alfredos ficam sempre na barra de cima, com ícone e nome. */}
       <header className={`topbar${isNative ? '' : ' show-bots'}`} id="topbar">
         <div className="topbar-inner">
           <button className="brand" type="button" onClick={() => go('dashboard')} aria-label="alfredos, ir para o painel">

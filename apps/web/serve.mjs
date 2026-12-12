@@ -1,5 +1,3 @@
-// Serve a versão compilada (dist/) só neste computador, em http://127.0.0.1:4173.
-// Rotas do app (/caixa, /m/:id...) caem no index.html; arquivos com hash ficam em cache.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
@@ -41,7 +39,7 @@ async function resolveFile(urlPath) {
   try {
     const info = await stat(target);
     if (info.isFile()) return target;
-  } catch { /* cai no index.html abaixo */ }
+  } catch {}
   return null;
 }
 

@@ -22,10 +22,6 @@ export function normalizeText(value) {
     .trim();
 }
 
-/**
- * Remoto vale de qualquer lugar; presencial e híbrido só na cidade configurada.
- * Vagas com modelo de trabalho desconhecido entram só se forem da cidade configurada.
- */
 export function matchesLocation(job, local) {
   if (job.workplace === 'remoto') {
     return true;
@@ -71,9 +67,6 @@ export function dedupeById(jobs) {
   });
 }
 
-/**
- * Aplica os filtros baratos (sem IA) e ordena da vaga mais recente para a mais antiga.
- */
 export function filterJobs(jobs, config, now = new Date()) {
   const excludedTypes = new Set(config.tiposExcluidos ?? []);
   const excludedWords = config.palavrasExcluidasNoTitulo ?? [];
@@ -82,7 +75,6 @@ export function filterJobs(jobs, config, now = new Date()) {
 
   const kept = dedupeById(jobs)
     .filter((job) => !excludedTypes.has(job.type))
-    // Etiquetas de nível ("Pleno", "Sênior") das vagas do GitHub valem como palavras do título.
     .filter((job) => !hasExcludedTitleWord(job.title, excludedWords) && !(job.labels ?? []).some((label) => hasExcludedTitleWord(label, excludedWords)))
     .filter((job) => matchesLocation(job, config.local))
     .filter((job) => isRecent(job, maxAge(job), now))
@@ -90,10 +82,6 @@ export function filterJobs(jobs, config, now = new Date()) {
   return dedupeSamePost(kept);
 }
 
-/**
- * A mesma vaga publicada em dois repositórios do GitHub fica uma vez só (a mais recente, já que
- * a lista chega ordenada). Na Gupy, títulos iguais da mesma empresa podem ser vagas diferentes.
- */
 function dedupeSamePost(jobs) {
   const seen = new Set();
   return jobs.filter((job) => {
@@ -105,13 +93,8 @@ function dedupeSamePost(jobs) {
   });
 }
 
-/** Fonte da vaga pelo prefixo do id ("gupy:123", "github:backend-br/vagas#45"). */
 export const jobOrigin = (job) => String(job.id).split(':')[0];
 
-/**
- * Escolhe até `max` vagas alternando entre as fontes, na ordem em que já vieram (mais recentes
- * primeiro). Sem isso, as centenas de resultados da Gupy ocupariam todas as vagas da avaliação.
- */
 export function pickBalanced(jobs, max) {
   const queues = new Map();
   for (const job of jobs) {
@@ -128,17 +111,10 @@ export function pickBalanced(jobs, max) {
   return picked;
 }
 
-/**
- * O repositório é público: o histórico guarda um HMAC do id da vaga, e não o id em si,
- * para não expor em quais vagas o candidato está interessado.
- */
 export function hashJobId(id, secret) {
   return createHmac('sha256', secret).update(id).digest('hex').slice(0, 32);
 }
 
-/**
- * Corta o texto no fim da última frase que cabe no limite, sem deixar frase pela metade.
- */
 export function trimAtSentence(text, limit) {
   const clean = String(text ?? '').trim();
   if (clean.length <= limit) {

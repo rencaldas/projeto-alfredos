@@ -41,7 +41,6 @@ public class GitHubContributionsTest {
     @Test
     public void streakIgnoresAnEmptyTodayButStopsAtAGap() {
         GitHubContributions.Data data = GitHubContributions.parse("alguem", HTML, 1L);
-        // 11/12 vazio (hoje), 10 e 9 com contribuições, 8 vazio.
         assertEquals(2, data.streak());
     }
 

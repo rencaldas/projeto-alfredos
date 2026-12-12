@@ -2,7 +2,6 @@ name: Alfredo Jornalista
 
 on:
   schedule:
-    # De hora em hora, no minuto 7 (fora do pico do Actions). Cada execucao faz uma chamada ao Gemini.
     - cron: '7 * * * *'
   workflow_dispatch: {}
 

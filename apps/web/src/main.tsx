@@ -9,8 +9,6 @@ import './styles.css';
 
 if (isNative) document.documentElement.classList.add('native');
 
-// Service worker só na versão compilada: no modo dev ele atrapalharia o recarregamento.
-// No app Android os arquivos já estão no aparelho: não precisa de service worker.
 if (import.meta.env.PROD && !isNative && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
 }

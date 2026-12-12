@@ -1,11 +1,6 @@
-// Envio pelo Firebase Cloud Messaging (API HTTP v1), só com Web Crypto e fetch: roda no Deno
-// e no Node (testes). A chave da conta de serviço vem do secret FCM_SERVICE_ACCOUNT e nunca
-// vai para log, resposta ou erro.
-
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 
-/** Lê o JSON da conta de serviço. Devolve null se faltar algo essencial. */
 export function parseServiceAccount(text) {
   try {
     const data = JSON.parse(text);
@@ -25,7 +20,6 @@ function pemToDer(pem) {
   return Uint8Array.from(atob(body), (char) => char.charCodeAt(0));
 }
 
-/** JWT assinado (RS256) que a Google troca por um token de acesso. */
 export async function signedAssertion(account, nowSeconds = Math.floor(Date.now() / 1000)) {
   const key = await crypto.subtle.importKey('pkcs8', pemToDer(account.privateKey), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
   const unsigned = `${encodeJson({ alg: 'RS256', typ: 'JWT' })}.${encodeJson({
@@ -35,10 +29,6 @@ export async function signedAssertion(account, nowSeconds = Math.floor(Date.now(
   return `${unsigned}.${base64url(signature)}`;
 }
 
-/**
- * Cliente com o token de acesso guardado por 50 minutos.
- * @param {{ projectId: string, clientEmail: string, privateKey: string }} account
- */
 export function createFcmClient(account, { fetchImpl = fetch, now = () => Date.now() } = {}) {
   let cached = { token: '', until: 0 };
 
@@ -57,10 +47,6 @@ export function createFcmClient(account, { fetchImpl = fetch, now = () => Date.n
   }
 
   return {
-    /**
-     * Manda uma mensagem só de dados para um aparelho.
-     * @returns {Promise<{ ok: true } | { ok: false, status: number, unregistered: boolean }>}
-     */
     async send(token, data, { urgent = false } = {}) {
       const response = await fetchImpl(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(account.projectId)}/messages:send`, {
         method: 'POST',
@@ -70,7 +56,6 @@ export function createFcmClient(account, { fetchImpl = fetch, now = () => Date.n
       if (response.ok) return { ok: true };
       const body = await response.json().catch(() => ({}));
       const codes = (body?.error?.details ?? []).map((detail) => detail?.errorCode).filter(Boolean);
-      // Token de app desinstalado ou trocado: o aparelho sai da lista.
       const unregistered = response.status === 404 || codes.includes('UNREGISTERED');
       return { ok: false, status: response.status, unregistered };
     }

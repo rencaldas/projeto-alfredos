@@ -1,7 +1,3 @@
-// Alfredo Secretário -> app: converte uma vaga avaliada (com ou sem textos de candidatura)
-// para o contrato de mensagens. A chave usa o mesmo hash do histórico: o repositório é
-// público e os logs (inclusive avisos do app) não podem revelar ids de vagas.
-
 import { clip } from './app-inbox.mjs';
 import { workplaceLabel } from './vagas.mjs';
 
@@ -12,10 +8,6 @@ const toIso = (value) => {
   return date && !Number.isNaN(date.valueOf()) ? date.toISOString() : undefined;
 };
 
-/**
- * @param {{ job: object, nota: number, motivo: string, texts?: object | null }} item
- * @param {string} hashedId hash do id da vaga (o mesmo do histórico)
- */
 export function buildJobMessage({ job, nota, motivo, texts }, hashedId) {
   const reason = clip(motivo, 1200) || 'Sem avaliação.';
   const hasTexts = Boolean(texts && (texts.resumoProfissional || texts.areasDeInteresse || texts.sobreVoce));

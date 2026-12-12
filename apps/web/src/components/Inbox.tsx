@@ -1,5 +1,3 @@
-// Caixa de entrada em vitrine: prateleiras Novas / Já lidas / Ofertas encerradas,
-// cartões que abrem no lugar, seleção em lote e enquadramento do cartão aberto.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   LABELS, cardKicker, dayLabel, plural, shelves, sourceOf, timeLabel, visibleMessages,
@@ -12,7 +10,6 @@ import { swipeEntering } from '../lib/swipeNav';
 
 interface InboxProps {
   category: Category;
-  /** Alfredo usado como filtro dentro de Salvos ou Arquivo. */
   bot?: BotKey | null;
   messages: Msg[];
   initialFilter?: ViewFilter['filter'];
@@ -25,7 +22,6 @@ const TOAST_TEXT: Record<StateField, [string, string]> = {
   archived: ['Mensagem arquivada', 'Mensagem restaurada']
 };
 
-// Posição real na página (offsetTop ignora as animações de entrada dos cartões).
 const pageTop = (el: HTMLElement | null) => { let y = 0; for (let node = el; node; node = node.offsetParent as HTMLElement | null) y += node.offsetTop; return y; };
 
 export function Inbox({ category, bot = null, messages, initialFilter = 'all', initialOpen = null }: InboxProps) {
@@ -39,12 +35,9 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const [open, setOpen] = useState<string | null>(initialOpen);
   const [snapId, setSnapId] = useState<string | null>(null);
   const [opened, setOpened] = useState<Set<string>>(new Set(initialOpen ? [initialOpen] : []));
-  // Mensagens lidas nesta visita ficam em "Novas" até trocar de tela, para o cartão não pular de lugar.
   const [pinned, setPinned] = useState<Set<string>>(new Set(initialOpen ? [initialOpen] : []));
-  // Entrando pelo arraste de seção, a tela inteira já anima: os cartões não fazem a cascata por cima.
   const [animate, setAnimate] = useState(() => !swipeEntering());
   const spacer = useRef<HTMLDivElement>(null);
-  // Onde estava o cartão tocado, para ele não sair de baixo do dedo quando o anterior fecha.
   const anchor = useRef<{ id: string; top: number } | null>(null);
 
   const visible = useMemo(() => visibleMessages(messages, { category, bot, filter, query, sort, pinned }), [messages, category, bot, filter, query, sort, pinned]);
@@ -55,7 +48,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
 
   const resetSpacer = () => { if (spacer.current) spacer.current.style.height = '0px'; };
 
-  // Enquadra o cartão aberto logo abaixo da barra superior; um espaço no fim deixa até o último cartão subir.
   const fitCard = useCallback((id: string, behavior: ScrollBehavior = 'smooth') => {
     const go = (how: ScrollBehavior, exact: boolean) => {
       const card = document.querySelector<HTMLElement>(`[data-card="${CSS.escape(id)}"]`);
@@ -71,7 +63,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     window.setTimeout(() => go('smooth', true), 560);
   }, []);
 
-  // Mensagem aberta por link (/m/:id): marca como lida e enquadra.
   useEffect(() => {
     if (!initialOpen) return;
     const m = byId(initialOpen);
@@ -80,8 +71,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialOpen]);
 
-  // Ao abrir um cartão: primeiro compensa a altura do cartão de cima que fechou (nada "pula"),
-  // depois o fitCard leva o cartão aberto suavemente até logo abaixo da barra superior.
   useLayoutEffect(() => {
     const a = anchor.current;
     anchor.current = null;
@@ -104,7 +93,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
       return;
     }
     if (open === id) { setOpen(null); resetSpacer(); return; }
-    // Ao trocar de cartão, o anterior fecha sem animação para o layout não "andar".
     if (open) setSnapId(open);
     const tapped = document.querySelector<HTMLElement>(`[data-card="${CSS.escape(id)}"]`);
     anchor.current = tapped ? { id, top: tapped.getBoundingClientRect().top } : null;
@@ -119,7 +107,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     }
   };
 
-  /** Aplica a mudança e oferece "Desfazer", que volta só as mensagens que de fato mudaram. */
   const undoable = (ids: string[], field: StateField, value: boolean, text: string) => {
     const changed = ids.filter((id) => byId(id)?.[field] !== value);
     setState.mutate({ ids, field, value });
@@ -161,7 +148,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const allVisibleChosen = visible.length > 0 && visible.every((m) => chosen.has(m.id));
   let index = 0;
 
-  // Jogo não tem detalhe: o cartão leva direto para a página da oferta (Epic, Steam, GOG...).
   const openOffer = (m: Msg) => {
     if (m.read) return;
     setPinned((prev) => new Set(prev).add(m.id));
@@ -186,7 +172,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
             <span>{dayLabel(m.at)} · {timeLabel(m.at)}</span><span>{sourceOf(m)}</span>
             {m.saved && <span className="saved-flag"><Icon name="saved" />Salva</span>}
           </span>
-          {/* O Alfredo pequeno no rodapé, como nos cartões do painel. */}
           <span className="showcase-bot"><Badge bot={m.bot} size="sm" />Alfredo {LABELS[m.bot]}</span>
         </span>
       </>
@@ -236,7 +221,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
         </span>
       </div>
       <div className="inbox-tools">
-        {/* Busca e ordem na mesma linha: a ordem é um botão quadrado que alterna recentes/antigas. */}
         <div className="search-row">
           <label className="search-wrap">
             <span className="sr-only">Buscar mensagens</span><Icon name="i-search" />

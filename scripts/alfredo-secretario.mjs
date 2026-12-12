@@ -20,25 +20,19 @@ const geminiApiKey = optionalEnv('ALFREDO_SECRETARIO_GEMINI_API_KEY', process.en
 const geminiModel = optionalEnv('GEMINI_MODEL', DEFAULT_GEMINI_MODEL);
 const perfil = optionalEnv('ALFREDO_SECRETARIO_PERFIL', '');
 const dryRun = boolEnv('ALFREDO_SECRETARIO_DRY_RUN', false);
-// O histórico guarda HMACs dos ids das vagas. A chave era o token do antigo bot do Telegram;
-// ALFREDO_SECRETARIO_HASH_KEY assume com o mesmo valor (sem ela, vale o secret antigo).
 const hashKey = optionalEnv('ALFREDO_SECRETARIO_HASH_KEY', optionalEnv('ALFREDO_SECRETARIO_BOT_TOKEN', ''));
-// Token da própria execução no Actions: só lê repositórios públicos, para o limite de consultas do GitHub.
 const githubToken = optionalEnv('GITHUB_TOKEN', '');
 
 if (!hashKey) requireEnv('ALFREDO_SECRETARIO_HASH_KEY');
 if (!geminiApiKey) requireEnv('ALFREDO_SECRETARIO_GEMINI_API_KEY');
 if (!perfil) requireEnv('ALFREDO_SECRETARIO_PERFIL');
 
-// O repositório é público: os logs mostram só contagens, nunca títulos, empresas ou textos gerados.
 console.log(`[Alfredo Secretário] Iniciando busca de vagas. Modelo Gemini: ${geminiModel}.${dryRun ? ' (modo teste)' : ''}`);
 
 const config = await loadVagasConfig(CONFIG_PATH);
 const history = await loadHistory(HISTORY_PATH);
 const historyKey = (job) => hashJobId(job.id, hashKey);
 
-// O app é o único canal: falhar ao publicar derruba a execução (ver app-inbox.mjs) e a vaga
-// continua na fila. No modo teste nada é enviado nem gravado.
 const inbox = createInbox('secretario', { dryRun });
 await inbox.startRun();
 
@@ -53,8 +47,6 @@ try {
     await saveHistory(history);
   }
 }
-
-// ---------- Fluxo principal ----------
 
 async function run() {
   const found = await collectJobs();
@@ -80,8 +72,6 @@ async function run() {
 
   console.log(`[Alfredo Secretário] ${good.length} vaga(s) com nota >= ${notaMinima}. ${detailed.length} receberão textos.`);
 
-  // Vagas avaliadas e descartadas não precisam ser avaliadas de novo amanhã.
-  // As boas só entram no histórico depois que forem publicadas no app.
   const goodIds = new Set(good.map((item) => item.job.id));
   for (const job of toEvaluate) {
     if (!goodIds.has(job.id)) {
@@ -93,7 +83,6 @@ async function run() {
     const texts = await generateTextsSafely(item.job);
     await deliver(buildJobMessage({ ...item, texts }, historyKey(item.job)), item.job);
   }
-  // As demais boas vão sem textos, para não estourar a cota do Gemini.
   for (const item of extras) {
     await deliver(buildJobMessage(item, historyKey(item.job)), item.job);
   }
@@ -105,14 +94,10 @@ async function run() {
   return { evaluated: toEvaluate.length, published: inbox.stats.created, skipped: good.length - inbox.stats.published };
 }
 
-// A busca sem filtro devolve no máximo 100 vagas do Brasil inteiro, e as do Rio se perdem
-// no meio. Por isso cada termo é buscado duas vezes: no estado configurado (presencial e
-// híbrido, refinado por cidade nos filtros locais) e só remotas (qualquer lugar).
 function searchScopes() {
   return [{ state: config.local.estado }, { workplaceType: 'remote' }];
 }
 
-/** "gupy 52, github 9": só contagens, que podem ir para o log público. */
 function countBy(jobs) {
   const counts = {};
   for (const job of jobs) counts[jobOrigin(job)] = (counts[jobOrigin(job)] ?? 0) + 1;
@@ -148,7 +133,6 @@ async function collectGupyJobs() {
   return { ok: failures < config.termosDeBusca.length, jobs: results };
 }
 
-// Vagas das comunidades no GitHub (backend-br/vagas...). Um repositório fora do ar não derruba os outros.
 async function collectGithubJobs() {
   const repos = config.repositoriosGithub ?? [];
   const results = [];
@@ -163,8 +147,6 @@ async function collectGithubJobs() {
   }
   return { ok: repos.length > 0 && failures < repos.length, jobs: results };
 }
-
-// ---------- Gemini: triagem ----------
 
 async function scoreJobs(jobs) {
   const listing = jobs
@@ -228,8 +210,6 @@ async function scoreJobs(jobs) {
   return scores;
 }
 
-// ---------- Gemini: textos da candidatura ----------
-
 async function generateTextsSafely(job) {
   await sleep(PAUSE_BETWEEN_GEMINI_CALLS_MS);
 
@@ -286,7 +266,6 @@ async function generateTexts(job) {
   const schema = {
     type: 'OBJECT',
     properties: {
-      // Gerada primeiro (propertyOrdering) para o modelo planejar antes de escrever. Não vai para o app.
       analiseDaVaga: {
         type: 'OBJECT',
         properties: {
@@ -316,9 +295,6 @@ async function generateTexts(job) {
   };
 }
 
-// ---------- Entrega ----------
-
-/** Publica a vaga no app e só então marca no histórico. No modo teste, só mostra no terminal. */
 async function deliver(message, job) {
   if (dryRun) {
     console.log(`\n----- [modo teste] ${message.title} · ${message.payload.company} (${message.payload.score}/10)\n${message.payload.reason}`);

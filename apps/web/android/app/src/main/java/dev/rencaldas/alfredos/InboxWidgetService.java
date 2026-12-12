@@ -13,9 +13,7 @@ import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Entrega as linhas da lista do widget Caixa de entrada. */
 public class InboxWidgetService extends RemoteViewsService {
-    /** Só rotas que o app conhece: uma mensagem ou uma caixa (com o filtro de não lidas). */
     private static final Pattern SAFE_LINK = Pattern.compile("^(m/[\\w%-]+|caixa(/[a-z-]+)?(\\?filtro=nao-lidas)?)$");
 
     @Override

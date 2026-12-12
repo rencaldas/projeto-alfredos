@@ -87,7 +87,6 @@ test('promoções: publica as novas, respeita o limite e encerra as que acabaram
   assert.deepEqual(summary, { evaluated: 3, published: 1, expired: 1, skipped: 0 });
   assert.ok(state.needsSave);
 
-  // Na execução seguinte, a mesma promoção não é publicada de novo.
   const again = fakeInbox();
   await syncDeals({ inbox: again, state, rules: { minDiscount: 50, minRating: 85, minReviews: 10000, maxItems: 1 }, getJson: async (url) => (isDeals(url) ? [deal(1)] : isGames(url) ? {} : steam(1)) });
   assert.equal(again.published.length, 0);

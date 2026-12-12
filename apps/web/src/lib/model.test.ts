@@ -250,7 +250,6 @@ describe('saúde dos bots', () => {
     expect(botHealth('news', run(5), NOW)).toBe('stale');
     expect(botHealth('game', run(20), NOW)).toBe('success');
     expect(botHealth('game', run(31), NOW)).toBe('stale');
-    // O Secretário não roda no fim de semana: de sexta a segunda ainda está em dia.
     expect(botHealth('job', run(72), NOW)).toBe('success');
     expect(botHealth('job', run(90), NOW)).toBe('stale');
   });

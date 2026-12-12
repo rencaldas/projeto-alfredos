@@ -1,8 +1,3 @@
-// O que vai no push de cada mensagem nova. O aviso passa pelos servidores do Google (FCM),
-// então só leva texto que já é público: manchete do Jornalista e jogo do Gamer. Vagas e alertas
-// de segurança viram um texto genérico; o detalhe só aparece dentro do app, com login.
-// Independente do Deno para poder ser testado no Node.
-
 const MAX_TITLE = 120;
 const MAX_BODY = 240;
 const MAX_URL = 1000;
@@ -13,7 +8,6 @@ const clip = (value, max) => {
 };
 const httpsUrl = (value) => (typeof value === 'string' && value.startsWith('https://') && value.length <= MAX_URL ? value : '');
 
-/** Datas como "termina amanhã" ficam para o app; aqui só o dia, em português. */
 function endsText(iso) {
   if (!iso) return 'Grátis por tempo limitado';
   const date = new Date(iso);
@@ -22,12 +16,6 @@ function endsText(iso) {
   return `Grátis até ${day}`;
 }
 
-/**
- * Dados do push (todos texto, como o FCM exige) ou null quando a mensagem não avisa.
- * O relatório diário do Sentinela não avisa: os alertas dele avisam um a um.
- * @param {{ bot: string, kind: string, title: string, summary?: string, priority?: string, payload?: Record<string, any> }} message
- * @param {string} id
- */
 export function pushData(message, id) {
   const base = { message_id: String(id), bot: message.bot, kind: message.kind, priority: message.priority ?? 'normal' };
   const payload = message.payload ?? {};
@@ -51,7 +39,6 @@ export function pushData(message, id) {
         title: clip(message.title, MAX_TITLE),
         body: clip(body, MAX_BODY),
         image: httpsUrl(payload.thumbnail),
-        // Link público da oferta, para o botão "Resgatar" (ou "Ver oferta") da notificação.
         url: httpsUrl(payload.url),
         offer: discount ? 'discount' : 'free'
       };
@@ -74,7 +61,6 @@ export function pushData(message, id) {
 
 const BOT_NAMES = { jornalista: 'Jornalista', gamer: 'Gamer', sentinela: 'Sentinela', secretario: 'Secretário' };
 
-/** Aviso do canal "Saúde dos bots" quando uma execução falha. Não leva detalhe do erro. */
 export function failureData(bot) {
   const name = BOT_NAMES[bot];
   if (!name) return null;
@@ -84,10 +70,6 @@ export function failureData(bot) {
   };
 }
 
-/**
- * Texto completo de vaga ou alerta, entregue direto ao aparelho pela função `device` (HTTPS, sem
- * passar pelo Google). O celular mostra isso desbloqueado; bloqueado, fica o texto genérico.
- */
 export function previewText(message) {
   const payload = message.payload ?? {};
   switch (message.kind) {
@@ -107,5 +89,4 @@ export function previewText(message) {
   }
 }
 
-/** Alertas importantes e vagas chegam na hora; notícias podem esperar o celular acordar. */
 export const urgentPush = (data) => data.priority === 'high' || data.kind !== 'news';

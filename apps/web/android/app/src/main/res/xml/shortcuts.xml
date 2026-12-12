@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Atalhos ao segurar o ícone do app: abrem direto a lista certa (links alfredos://, ver native.ts). -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="nao_lidas"

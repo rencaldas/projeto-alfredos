@@ -1,10 +1,6 @@
 import { withRetry } from './retry.mjs';
 import { normalizeText } from './vagas.mjs';
 
-// Vagas publicadas como issues nos repositórios das comunidades brasileiras de tecnologia
-// (backend-br/vagas, frontendbr/vagas...). API oficial do GitHub, sem chave: no Actions, o
-// GITHUB_TOKEN da própria execução sobe o limite de 60 para 1.000 consultas por hora.
-
 const API = 'https://api.github.com';
 const USER_AGENT = 'Projeto Alfredo GitHub Actions Secretario Bot';
 const DEFAULT_TIMEOUT_MS = 20000;
@@ -17,10 +13,6 @@ const WORKPLACE_WORDS = [
 ];
 const COUNTRY_WORDS = new Set(['brasil', 'brazil', 'br']);
 
-/**
- * Busca as issues abertas de um repositório de vagas criadas nos últimos `maxAgeDays` dias.
- * @param {{ repo: string, maxAgeDays: number, token?: string, fetchImpl?: typeof fetch, now?: Date }} options
- */
 export async function searchGithubJobs({ repo, maxAgeDays, token = '', fetchImpl = fetch, now = new Date(), timeoutMs = DEFAULT_TIMEOUT_MS }) {
   const since = new Date(now.getTime() - maxAgeDays * 24 * 60 * 60 * 1000).toISOString();
   const url = new URL(`${API}/repos/${repo}/issues`);
@@ -63,11 +55,9 @@ export async function searchGithubJobs({ repo, maxAgeDays, token = '', fetchImpl
   if (!Array.isArray(issues)) {
     throw new Error(`Formato inesperado da API do GitHub para ${repo} (esperava uma lista).`);
   }
-  // `since` filtra pela última atualização: a idade de verdade é a data de criação (isRecent).
   return issues.map((issue) => normalizeGithubJob(issue, repo)).filter(Boolean);
 }
 
-/** Converte uma issue no formato de vaga usado pelo Secretário (o mesmo da Gupy). */
 export function normalizeGithubJob(issue, repo) {
   if (!issue || issue.pull_request || issue.number === undefined || !issue.title) return null;
 
@@ -86,7 +76,6 @@ export function normalizeGithubJob(issue, repo) {
     city,
     state,
     workplace,
-    // `type` é o código da Gupy usado em "tiposExcluidos": aqui não se aplica.
     type: '',
     typeLabel: typeFrom(labels, title),
     labels,
@@ -95,19 +84,16 @@ export function normalizeGithubJob(issue, repo) {
   };
 }
 
-/** "[São Paulo - Híbrido] Dev Jr na Acme" -> place "São Paulo - Híbrido", rest "Dev Jr na Acme". */
 function splitPlace(rawTitle) {
   const places = [];
   const rest = rawTitle.replace(/\[([^\]]*)\]/g, (_, inside) => { places.push(inside); return ' '; }).replace(/\s+/g, ' ').trim();
   return { place: places.join(' / ').trim(), rest };
 }
 
-/** Empresa no fim do título: "... na Acme", "... @ Acme" ou "... - Acme". */
 function splitCompany(text) {
   const byWord = /^(.+?)\s+(?:na|no|@|at)\s+([^@]+?)\s*$/i.exec(text);
   if (byWord && byWord[2].length <= 80) return { title: byWord[1].trim(), company: byWord[2].trim() };
   const byDash = /^(.+)\s+[-–—]\s+([^-–—]+?)\s*$/.exec(text);
-  // Lista de tecnologias depois do traço ("- React.js, Nest.js") não é empresa.
   if (byDash && byDash[2].length <= 60 && byDash[2].split(/\s+/).length <= 5 && !/[,()]/.test(byDash[2])) return { title: byDash[1].trim(), company: byDash[2].trim() };
   return { title: text.trim(), company: '' };
 }
@@ -122,14 +108,9 @@ function workplaceFrom(labels, place) {
   return 'desconhecido';
 }
 
-/**
- * Cidade e estado do trecho entre colchetes. Com várias cidades ("BH ou Rio de Janeiro"),
- * a do Rio tem preferência, para o filtro de local não descartar a vaga.
- */
 function cityFrom(place) {
   let clean = place;
   for (const [, pattern] of WORKPLACE_WORDS) clean = clean.replace(new RegExp(pattern.source, 'gi'), ' ');
-  // Primeiro separa os lugares ("A ou B", "A / B", "A; B"), depois cidade e estado ("Valinhos/SP", "Rio - RJ").
   const candidates = clean.split(/\s+ou\s+|;|\s\/\s/i)
     .map((part) => part.split(/\s*[,/]\s*|\s+[-–—]\s+|\s+[-–—]$|^[-–—]\s+/).map((piece) => piece.trim()).filter(Boolean))
     .filter((pieces) => pieces.length && !COUNTRY_WORDS.has(normalizeText(pieces[0])));
@@ -148,7 +129,6 @@ function typeFrom(labels, title) {
   return kinds.join(' ou ') || 'Não informado';
 }
 
-/** Markdown da issue em texto corrido para o Gemini (sem imagens, comentários e marcações). */
 export function markdownToText(markdown) {
   return String(markdown)
     .replace(/<!--[\s\S]*?-->/g, ' ')

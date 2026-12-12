@@ -25,13 +25,10 @@ if (!githubToken) {
   requireEnv('ALFREDO_SENTINELA_GITHUB_TOKEN');
 }
 
-// O app é o único canal: falhar ao publicar derruba a execução (ver app-inbox.mjs) e os alertas
-// continuam na fila. Se o bot quebrar no meio, a execução fica como "running" no app.
 const inbox = createInbox('sentinela');
 await inbox.startRun();
 
 const history = await loadHistory(HISTORY_PATH);
-// A chave ja existe como secret do workflow. IDs antigos em texto puro sao descartados.
 const safeHistory = history.sent.filter((id) => /^[a-f0-9]{64}$/.test(id));
 if (safeHistory.length !== history.sent.length) {
   history.sent = safeHistory;
@@ -103,8 +100,6 @@ const alertCandidates = [...criticalAlerts, ...vulnerableAlerts, ...outdatedAler
 const unsentAlerts = uniqueUnsent(alertCandidates, history, hashedAlertId).slice(0, maxAlerts);
 
 const summary = buildSummary({ audits, allDependencies, vulnerableAlerts, outdatedAlerts, selectedRepositories });
-// Publica antes de marcar: se o app falhar, os alertas continuam na fila. Os alertas do mesmo
-// repositório chegam juntos, numa mensagem só (um repositório com 10 alertas é 1 aviso, não 10).
 const runKey = `${process.env.GITHUB_RUN_ID || Date.now()}-${process.env.GITHUB_RUN_ATTEMPT || 1}`;
 const alertMessages = buildAlertMessages(unsentAlerts.map(toAppAlert));
 await inbox.publish(buildReportMessage({ ...summary, newAlerts: unsentAlerts.length }, { runKey }));

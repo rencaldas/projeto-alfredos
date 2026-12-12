@@ -1,25 +1,15 @@
-// Ponte entre um bot e o app (função `ingest` do Supabase). O app é o único canal dos bots.
-//
-// - Faltar ALFREDOS_INGEST_URL/ALFREDOS_INGEST_SECRET é erro: a execução falha no Actions em vez
-//   de jogar mensagens fora. No modo teste (`dryRun`), o app fica desligado e nada é enviado.
-// - `publish` e `expire` lançam erro quando falham, antes de o bot marcar o item como enviado;
-//   assim o item continua na fila e a próxima execução tenta de novo.
-// - `startRun` e `finishRun` só avisam: registrar a execução não pode esconder o erro real.
-
 import { createHash } from 'node:crypto';
 
 import { createPublisher, PublishError } from './publisher.mjs';
 
 const SAFE_ID = /^[A-Za-z0-9._:-]{1,180}$/;
 
-/** Chave estável e aceita pelo contrato: "<prefixo>:<id>" ou, se o id tiver outros caracteres (ex.: URL), um hash dele. */
 export function sourceKeyFor(prefix, id) {
   const value = String(id ?? '').trim();
   if (SAFE_ID.test(value)) return `${prefix}:${value}`;
   return `${prefix}:h-${createHash('sha256').update(value).digest('hex').slice(0, 32)}`;
 }
 
-/** Corta texto no limite do contrato, com reticências. Texto vazio vira undefined. */
 export function clip(value, max) {
   if (typeof value !== 'string') return undefined;
   const text = value.trim();
@@ -47,7 +37,6 @@ export function createInbox(bot, { env = process.env, fetchImpl = fetch, retries
   const runId = `${env.GITHUB_RUN_ID || `local-${Date.now()}`}-${env.GITHUB_RUN_ATTEMPT || 1}`;
   const startedAt = new Date().toISOString();
 
-  /** Chamada que precisa dar certo: falhou, lança (sem URL nem segredo na mensagem). */
   async function required(label, fn, { okStatuses = [] } = {}) {
     try {
       return { data: await fn() };
@@ -58,7 +47,6 @@ export function createInbox(bot, { env = process.env, fetchImpl = fetch, retries
     }
   }
 
-  /** Registro da execução: falhou, só avisa no log. */
   async function bestEffort(label, fn) {
     try {
       await fn();
@@ -72,7 +60,6 @@ export function createInbox(bot, { env = process.env, fetchImpl = fetch, retries
     enabled: true,
     stats,
 
-    /** Publica uma mensagem. Devolve { id, created }; repetir a mesma source_key devolve created=false. */
     async publish(message) {
       const { data } = await required(`publicar ${message?.source_key}`, () => publisher.publish(message));
       stats.published += 1;
@@ -80,7 +67,6 @@ export function createInbox(bot, { env = process.env, fetchImpl = fetch, retries
       return data;
     },
 
-    /** Marca como encerrada. Devolve true também quando a mensagem nem existia no app (404). */
     async expire(sourceKey) {
       const { data } = await required(`encerrar ${sourceKey}`, () => publisher.expire(bot, sourceKey), { okStatuses: [404] });
       if (data?.changed) stats.expired += 1;
@@ -114,7 +100,6 @@ function disabledInbox(stats) {
   };
 }
 
-// Só status e erros de contrato vão para o log; nada de corpo, URL com segredo ou cabeçalhos.
 function describe(error) {
   if (error instanceof PublishError) {
     const details = Array.isArray(error.details) && error.details.length ? ` (${error.details.slice(0, 3).join('; ')})` : '';

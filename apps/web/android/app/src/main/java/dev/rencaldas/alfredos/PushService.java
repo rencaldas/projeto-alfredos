@@ -22,22 +22,11 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import org.json.JSONObject;
 
-/**
- * Recebe o push (só dados, ver supabase/functions/_shared/push.mjs) e monta a notificação aqui.
- *
- * - Cada Alfredo tem o seu canal: dá para silenciar ou desligar um deles nos ajustes do Android.
- * - Vagas e alertas chegam com texto genérico; o texto completo vem direto do Supabase (função
- *   `device`) e só aparece com o celular desbloqueado.
- * - Botões "Lida", "Salvar" e "Resgatar" funcionam sem abrir o app.
- * - No horário silencioso nada toca; o alerta alto do Sentinela pode furar, conforme os Ajustes.
- * - As notícias do Jornalista viram um resumo: "3 notícias novas", com as manchetes.
- */
 public class PushService extends FirebaseMessagingService {
     private static final Pattern MESSAGE_ID = Pattern.compile("^[0-9a-fA-F-]{36}$");
     private static final int MAX_IMAGE_BYTES = 4 * 1024 * 1024;
     private static final String NEWS_SUMMARY_TAG = "jornalista_resumo";
 
-    /** Canal de cada Alfredo e o de saúde: id, nome, descrição e importância. */
     private static final String[][] CHANNELS = {
         { "push_sentinela", "Alertas de segurança", "Vulnerabilidades e atualizações dos seus repositórios", String.valueOf(NotificationManager.IMPORTANCE_HIGH) },
         { "push_secretario", "Vagas", "Vagas novas selecionadas pelo Secretário", String.valueOf(NotificationManager.IMPORTANCE_DEFAULT) },
@@ -48,7 +37,6 @@ public class PushService extends FirebaseMessagingService {
 
     @Override
     public void onNewToken(@NonNull String token) {
-        // O token novo é registrado no Supabase pelo app, na próxima vez que abrir com login.
         WidgetStore.prefs(this).edit().putBoolean("push_token_changed", true).apply();
         PushPrefs.setToken(this, token);
     }
@@ -83,7 +71,6 @@ public class PushService extends FirebaseMessagingService {
             .setVisibility(isPublic ? NotificationCompat.VISIBILITY_PUBLIC : NotificationCompat.VISIBILITY_PRIVATE);
 
         if (!isPublic && hasId) {
-            // Bloqueado: o texto genérico. Desbloqueado: o texto completo, buscado direto do Supabase.
             builder.setPublicVersion(base(channel, bot, silent, route).setContentTitle(title).setContentText(body).build());
             JSONObject preview = DeviceApi.preview(this, id);
             String fullTitle = preview != null ? preview.optString("title") : "";
@@ -108,7 +95,6 @@ public class PushService extends FirebaseMessagingService {
             manager.notify(tag, 0, builder.build());
             if ("jornalista".equals(bot) && !failure) manager.notify(NEWS_SUMMARY_TAG, 0, newsSummary(title, silent).build());
         } catch (SecurityException denied) {
-            // Permissão retirada entre a checagem e o aviso.
         }
     }
 
@@ -121,7 +107,6 @@ public class PushService extends FirebaseMessagingService {
             .setContentIntent(Widgets.openApp(this, route));
     }
 
-    /** Lida (todos), Salvar (vagas) e Resgatar (jogos). Lida e Salvar precisam da chave do aparelho. */
     private void addActions(NotificationCompat.Builder builder, String bot, String id, String tag, String url, boolean sale) {
         boolean canWrite = !PushPrefs.deviceKey(this).isEmpty();
         if ("gamer".equals(bot) && url != null && url.startsWith("https://")) {
@@ -133,7 +118,6 @@ public class PushService extends FirebaseMessagingService {
         if (canWrite) builder.addAction(0, "Marcar como lida", NotificationActionReceiver.intent(this, id, "read", tag));
     }
 
-    /** Uma notificação por leva do Jornalista: a contagem e as últimas manchetes, sem tocar som. */
     private NotificationCompat.Builder newsSummary(String headline, boolean silent) {
         List<String> lines = PushPrefs.addNewsLine(this, headline);
         int count = PushPrefs.newsCount(this);
@@ -168,11 +152,6 @@ public class PushService extends FirebaseMessagingService {
         }
     }
 
-    /** Ao abrir o app: o resumo do Jornalista recomeça a contar. */
-    /**
-     * Mensagens lidas ou arquivadas em outro lugar (PC ou o próprio app): apaga as notificações delas.
-     * O aviso traz só os ids ("ids", separados por vírgula) ou "all" = "1" para limpar todas.
-     */
     static void dismiss(Context context, Map<String, String> data) {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         NotificationManager system = context.getSystemService(NotificationManager.class);
@@ -191,7 +170,6 @@ public class PushService extends FirebaseMessagingService {
         }
         for (String tag : gone) manager.cancel(tag, 0);
 
-        // O resumo do Jornalista some junto quando não sobra nenhuma notícia aberta.
         boolean newsLeft = false;
         for (StatusBarNotification item : active) {
             String tag = item.getTag();
@@ -230,7 +208,6 @@ public class PushService extends FirebaseMessagingService {
         return value == null || value.trim().isEmpty() ? fallback : value;
     }
 
-    /** Capa do jogo ou imagem da notícia: só https, até 4 MB, reduzida para caber na notificação. */
     private static Bitmap download(String url) {
         if (url == null || !url.startsWith("https://")) return null;
         HttpURLConnection connection = null;

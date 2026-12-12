@@ -1,8 +1,3 @@
-// Alfredo Sentinela -> app: um relatório por execução e uma mensagem por repositório com
-// achados inéditos (um alerta sozinho ou o grupo de alertas daquele repositório).
-// O bot entrega os dados já calculados (severidade, versão que corrige etc.) e a chave
-// com o mesmo hash do histórico, para que os logs públicos não revelem repositórios.
-
 import { createHash } from 'node:crypto';
 
 import { clip } from './app-inbox.mjs';
@@ -12,10 +7,6 @@ const count = (value) => (Number.isInteger(value) && value >= 0 ? Math.min(value
 const MAX_GROUP = 25;
 const PRIORITY_RANK = { high: 0, normal: 1, low: 2 };
 
-/**
- * @param {object} summary saída de buildSummary do bot
- * @param {{ runKey: string, date?: Date }} options
- */
 export function buildReportMessage(summary, { runKey, date = new Date() }) {
   const day = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' }).format(date);
   const parts = [
@@ -49,14 +40,6 @@ export function buildReportMessage(summary, { runKey, date = new Date() }) {
   };
 }
 
-/**
- * @param {{
- *   key: string, type: 'vulnerability' | 'update', critical?: boolean,
- *   repository: string, repositoryUrl?: string, severity?: string,
- *   dependency: string, ecosystem: string, installed: string, fixed?: string,
- *   latest?: string, updateKind?: string, advisoryIds?: string[], file?: string
- * }} alert
- */
 export function buildAlertMessage(alert) {
   const vulnerability = alert.type === 'vulnerability';
   const severity = SEVERITIES.includes(alert.severity) ? alert.severity : vulnerability ? 'UNKNOWN' : undefined;
@@ -101,10 +84,6 @@ export function buildAlertMessage(alert) {
   };
 }
 
-/**
- * Uma mensagem por repositório: o alerta sozinho quando é o único, ou um grupo com todos os
- * alertas daquele repositório. Os alertas chegam do bot já ordenados do mais grave ao menos grave.
- */
 export function buildAlertMessages(alerts) {
   const byRepository = new Map();
   for (const alert of alerts) {
@@ -117,7 +96,6 @@ export function buildAlertMessages(alerts) {
     .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
 }
 
-/** Vários alertas do mesmo repositório numa mensagem só. O mais grave fica nos campos principais. */
 export function buildAlertGroupMessage(alerts) {
   const messages = alerts.slice(0, MAX_GROUP).map(buildAlertMessage);
   const main = messages.toSorted((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority])[0];

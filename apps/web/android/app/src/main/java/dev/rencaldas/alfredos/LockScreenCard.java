@@ -11,10 +11,6 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
-/**
- * Cartão fixo e silencioso com as contribuições do GitHub. É o jeito que funciona em qualquer
- * Android de mostrar o gráfico na tela de bloqueio (widgets de bloqueio dependem do aparelho).
- */
 final class LockScreenCard {
     static final String CHANNEL = "lockscreen";
     private static final int NOTIFICATION_ID = 4201;
@@ -34,7 +30,6 @@ final class LockScreenCard {
     private static void ensureChannel(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null || manager.getNotificationChannel(CHANNEL) != null) return;
-        // Importância padrão (aparece na tela de bloqueio), mas sem som nem vibração.
         NotificationChannel channel = new NotificationChannel(CHANNEL, context.getString(R.string.channel_lockscreen), NotificationManager.IMPORTANCE_DEFAULT);
         channel.setDescription(context.getString(R.string.channel_lockscreen_description));
         channel.setSound(null, null);
@@ -58,7 +53,6 @@ final class LockScreenCard {
         boolean night = Widgets.isNight(context);
         String total = data != null ? GitHubWidget.totalText(data.total) : "Carregando…";
         String streak = data != null ? GitHubWidget.streakText(data.streak()) : "";
-        // Fechado: o ano inteiro numa faixa da altura toda. Aberto: os últimos 4 meses, com quadradinhos grandes.
         RemoteViews small = new RemoteViews(context.getPackageName(), R.layout.notification_github);
         RemoteViews big = new RemoteViews(context.getPackageName(), R.layout.notification_github_big);
         for (RemoteViews view : new RemoteViews[] { small, big }) {
@@ -74,7 +68,6 @@ final class LockScreenCard {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_alfredos)
             .setColor(0xFF1F7FE0)
-            // Título e texto valem para leitores de tela e para quando o aparelho esconde o layout próprio.
             .setContentTitle("@" + user + " · " + total)
             .setContentText(streak)
             .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
@@ -91,7 +84,6 @@ final class LockScreenCard {
         try {
             manager.notify(NOTIFICATION_ID, builder.build());
         } catch (SecurityException denied) {
-            // Permissão retirada entre a checagem e o aviso.
         }
     }
 }

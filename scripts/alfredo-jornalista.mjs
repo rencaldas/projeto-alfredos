@@ -23,8 +23,6 @@ const maxPorExecucao = Number(optionalEnv('NEWS_MAX_ITEMS', String(config.maxNot
 const notaMinima = config.notaMinima ?? 7;
 const history = await loadHistory(HISTORY_PATH);
 
-// O app é o único canal: falhar ao publicar derruba a execução (ver app-inbox.mjs) e a notícia
-// continua na fila. No modo teste nada é enviado nem gravado.
 const inbox = createInbox('jornalista', { dryRun });
 await inbox.startRun();
 
@@ -37,8 +35,6 @@ try {
 } finally {
   if (!dryRun) await saveHistory(history);
 }
-
-// ---------- Fluxo principal ----------
 
 async function run() {
   const found = await collectNews(config);
@@ -63,14 +59,12 @@ async function run() {
   console.log(`[${AGENT_NAME}] ${good.length} notícia(s) relevante(s); enviando ${selected.length}.`);
 
   for (const item of selected) {
-    // A imagem vai no cartão do app: busca na página da matéria quando o feed não trouxe.
     if (!item.image) item.image = await findArticleImage(item.link);
     const message = buildNewsMessage(item);
     if (dryRun) {
       console.log(`\n----- [modo teste] ${message.title}\n${message.summary}\n${message.payload.url}`);
       continue;
     }
-    // Publica antes de marcar: se o app falhar, a notícia continua na fila.
     await inbox.publish(message);
     markSent(history, item.id);
     await saveHistory(history);
@@ -83,11 +77,6 @@ async function run() {
   return { evaluated: toEvaluate.length, published: inbox.stats.created, skipped: selected.length - inbox.stats.published };
 }
 
-/**
- * O Gemini da nota de relevancia para cada noticia. As descartadas entram no historico
- * para nao serem avaliadas de novo; as boas so entram depois de enviadas, e as que
- * passarem do limite por execucao ficam para a proxima.
- */
 async function curateWithGemini(items) {
   const scores = await scoreNews(items);
   const good = [];
@@ -191,10 +180,6 @@ async function scoreNews(items) {
   return scores;
 }
 
-/**
- * Tenta o modelo principal e, se ele estiver sobrecarregado, sem cota ou indisponivel,
- * os modelos reserva de config/noticias.json, em ordem.
- */
 async function generateWithFallback({ prompt, schema }) {
   const models = [...new Set([geminiModel, ...(config.modelosReserva ?? [])])];
   let lastError;
