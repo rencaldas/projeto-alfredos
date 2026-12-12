@@ -7,7 +7,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { handleIngest } from '../_shared/ingest-core.mjs';
 import { MAX_BODY_BYTES } from '../_shared/contract.mjs';
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from '../_shared/signature.mjs';
-import { pushData, urgentPush } from '../_shared/push.mjs';
+import { failureData, pushData, urgentPush } from '../_shared/push.mjs';
 import { createFcmClient, parseServiceAccount } from '../_shared/fcm.mjs';
 
 const secret = Deno.env.get('ALFREDOS_INGEST_SECRET') ?? '';
@@ -24,8 +24,11 @@ const fcmAccount = parseServiceAccount(Deno.env.get('FCM_SERVICE_ACCOUNT') ?? ''
 const fcm = fcmAccount ? createFcmClient(fcmAccount) : null;
 
 /** Avisa os aparelhos do dono sobre uma mensagem nova. Nunca lança erro: falha de push não desfaz a gravação. */
-async function pushNew(owner: string, message: Record<string, unknown>, id: string) {
-  const data = pushData(message as { bot: string; kind: string; title: string }, id);
+function pushNew(owner: string, message: Record<string, unknown>, id: string) {
+  return sendToDevices(owner, pushData(message as { bot: string; kind: string; title: string }, id));
+}
+
+async function sendToDevices(owner: string, data: Record<string, string> | null) {
   if (!fcm || !data) return;
   try {
     const { data: devices, error } = await supabase.from('devices').select('token').eq('user_id', owner).is('disabled_at', null).limit(20);
@@ -90,6 +93,8 @@ const db = {
       p_details: run.details ?? {}
     });
     if (error) throw error;
+    // Canal "Saúde dos bots": uma execução que falhou avisa o celular, sem detalhe do erro.
+    if (run.status === 'failure') inBackground(sendToDevices(owner, failureData(run.bot as string)));
     return { id: data as string };
   }
 };

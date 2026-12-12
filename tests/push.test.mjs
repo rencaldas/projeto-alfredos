@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
 
-import { pushData, urgentPush } from '../supabase/functions/_shared/push.mjs';
+import { failureData, previewText, pushData, urgentPush } from '../supabase/functions/_shared/push.mjs';
 import { createFcmClient, parseServiceAccount, signedAssertion } from '../supabase/functions/_shared/fcm.mjs';
 
 const ID = '7b1f0d5e-1111-4222-8333-944455556666';
