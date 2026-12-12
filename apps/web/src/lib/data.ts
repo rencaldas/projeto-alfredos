@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { tapFeedback } from './native';
 import { toMsg, type BotRun, type InboxRow, type StateField } from './model';
 
 // Modo demonstração (só em desenvolvimento, com ?demo na URL): dados de exemplo, sem login.
@@ -66,6 +67,7 @@ export function useSetState() {
         rows?.map((row) => (set.has(row.id) ? { ...row, [column]: value ? row[column] ?? stamp : null } : row)));
       return { previous };
     },
+    onSuccess: () => tapFeedback(),
     onError: (_error, _change, context) => {
       if (context?.previous) client.setQueryData(['inbox'], context.previous);
     },

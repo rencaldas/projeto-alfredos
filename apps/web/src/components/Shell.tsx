@@ -1,9 +1,10 @@
 // Moldura comum: barra superior, faixa dos Alfredos e navegação inferior (celular).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Category, type Msg } from '../lib/model';
+import { isNative } from '../lib/native';
 import { pathFor } from '../lib/routes';
-import { Badge, Icon } from './ui';
+import { Badge, Icon, useConfirm } from './ui';
 
 interface ShellProps {
   category: Category;
@@ -17,8 +18,7 @@ interface ShellProps {
 
 export function Shell({ category, messages, theme, onToggleTheme, onSignOut, host, children }: ShellProps) {
   const navigate = useNavigate();
-  const botRow = useRef<HTMLElement>(null);
-  const [showBots, setShowBots] = useState(false);
+  const confirm = useConfirm();
   const isBot = (key: Category): key is BotKey => (BOT_KEYS as Category[]).includes(key);
   // Clicar no Alfredo já selecionado volta para todas as mensagens.
   const go = (key: Category) => {
@@ -27,20 +27,16 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
   };
   const tabActive = (key: Category) => key === category || (key === 'all' && isBot(category));
   const hideRow = category === 'saved' || category === 'archived';
-
-  // Quando a faixa dos bots sai da tela (ou some), eles aparecem na barra superior.
-  useEffect(() => {
-    const el = botRow.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setShowBots(!entry.isIntersecting), { rootMargin: '-64px 0px 0px 0px' });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  // No app, os Alfredos ficam sempre embaixo, perto do polegar; na web, sempre na barra de cima.
+  const dock = isNative;
+  const askSignOut = async () => {
+    if (onSignOut && await confirm({ title: 'Sair da conta?', message: 'Você vai precisar entrar de novo com e-mail e senha.', confirmLabel: 'Sair' })) onSignOut();
+  };
 
   return (
     <>
       <a className="skip" href="#main">Pular para o conteúdo</a>
-      <header className={`topbar${showBots ? ' show-bots' : ''}`} id="topbar">
+      <header className={`topbar${dock ? '' : ' show-bots'}`} id="topbar">
         <div className="topbar-inner">
           <button className="brand" type="button" onClick={() => go('dashboard')} aria-label="alfredos, ir para o painel">
             <span className="brand-mark" aria-hidden="true"><img className="brand-logo" src="/icon.svg" alt="" /></span><span>alfredos</span>
@@ -71,15 +67,15 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
               <Icon name={theme === 'dark' ? 'i-sun' : 'i-moon'} />
             </button>
             {onSignOut && (
-              <button className="top-link signout" type="button" aria-label="Sair" title="Sair" onClick={onSignOut}><Icon name="i-logout" /></button>
+              <button className="top-link signout" type="button" aria-label="Sair" title="Sair" onClick={askSignOut}><Icon name="i-logout" /></button>
             )}
           </div>
         </div>
       </header>
 
-      <main className="content" id="main">
+      <main className={`content${dock ? ' has-dock' : ''}`} id="main">
         {host}
-        <nav className="bot-row" ref={botRow} aria-label="Alfredos" hidden={hideRow}>
+        <nav className="bot-row" aria-label="Alfredos" hidden={hideRow || dock}>
           {BOT_KEYS.map((key) => {
             const pool = messages.filter((m) => !m.archived && m.bot === key);
             const unread = unreadCount(messages, key);
@@ -101,6 +97,20 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
         {children}
       </main>
 
+      <div className="bottom-stack">
+      {dock && (
+        <nav className="bot-dock" aria-label="Alfredos">
+          {BOT_KEYS.map((key) => {
+            const unread = unreadCount(messages, key);
+            return (
+              <button key={key} type="button" className={`dock-bot bot-${key}${category === key ? ' active' : ''}`} aria-current={category === key ? 'page' : undefined} onClick={() => go(key)}>
+                <Badge bot={key} /><span>{LABELS[key]}</span>
+                <span className="dock-count" hidden={!unread}>{unread}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
       <nav className="bottom-nav" aria-label="Navegação">
         {(['dashboard', 'all', 'saved', 'archived'] as Category[]).map((key) => (
           <button key={key} type="button" className={tabActive(key) ? 'active' : ''} aria-current={tabActive(key) ? 'page' : undefined} onClick={() => go(key)}>
@@ -108,6 +118,7 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
           </button>
         ))}
       </nav>
+      </div>
     </>
   );
 }
