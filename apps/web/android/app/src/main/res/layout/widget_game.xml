@@ -54,8 +54,9 @@
                 android:id="@+id/game_ends"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="@string/widget_game_preview_ends"
                 android:textColor="#DCE6F2"
                 android:textSize="11sp" />

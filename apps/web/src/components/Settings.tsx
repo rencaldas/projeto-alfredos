@@ -57,7 +57,15 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
 
   const pin = async (kind: WidgetKind) => {
     const { requested } = await Alfredos.widgetsPin({ kind }).catch(() => ({ requested: false }));
-    if (!requested) toast(PIN_BY_HAND);
+    if (!requested) { toast(PIN_BY_HAND); return; }
+    // A confirmação é do launcher e não avisa o app: confere por alguns segundos se o widget entrou.
+    const before = status?.placed[kind] ?? 0;
+    for (let i = 0; i < 10; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const next = await Alfredos.widgetsStatus().catch(() => null);
+      if (next) setStatus(next);
+      if (next && next.placed[kind] > before) { toast('Widget na tela inicial'); return; }
+    }
   };
 
   const toggleDetails = () => {

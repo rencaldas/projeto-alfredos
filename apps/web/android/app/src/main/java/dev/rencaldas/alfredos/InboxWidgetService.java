@@ -9,11 +9,14 @@ import android.widget.RemoteViewsService;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Entrega as linhas da lista do widget Caixa de entrada. */
 public class InboxWidgetService extends RemoteViewsService {
+    /** Só rotas que o app conhece: uma mensagem ou uma caixa (com o filtro de não lidas). */
+    private static final Pattern SAFE_LINK = Pattern.compile("^(m/[\\w%-]+|caixa(/[a-z-]+)?(\\?filtro=nao-lidas)?)$");
 
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
@@ -25,12 +28,14 @@ public class InboxWidgetService extends RemoteViewsService {
         final String bot;
         final String title;
         final long at;
+        final String link;
 
-        Item(String id, String bot, String title, long at) {
+        Item(String id, String bot, String title, long at, String link) {
             this.id = id;
             this.bot = bot;
             this.title = title;
             this.at = at;
+            this.link = link;
         }
     }
 
@@ -60,7 +65,10 @@ public class InboxWidgetService extends RemoteViewsService {
                 } catch (Exception invalid) {
                     at = 0;
                 }
-                items.add(new Item(item.optString("id"), item.optString("bot"), item.optString("title"), at));
+                String id = item.optString("id");
+                String link = item.optString("link", "");
+                if (!SAFE_LINK.matcher(link).matches()) link = "m/" + Uri.encode(id);
+                items.add(new Item(id, item.optString("bot"), item.optString("title"), at, link));
             }
         }
 
@@ -86,7 +94,7 @@ public class InboxWidgetService extends RemoteViewsService {
             row.setTextViewText(R.id.item_meta, when.isEmpty() ? Widgets.label(item.bot) : Widgets.label(item.bot) + " · " + when);
             row.setInt(R.id.item_badge, "setBackgroundResource", Widgets.badge(item.bot));
             row.setImageViewResource(R.id.item_badge, Widgets.icon(item.bot));
-            row.setOnClickFillInIntent(R.id.item_root, new Intent().setData(Uri.parse("alfredos://m/" + Uri.encode(item.id))));
+            row.setOnClickFillInIntent(R.id.item_root, new Intent().setData(Uri.parse("alfredos://" + item.link)));
             return row;
         }
 

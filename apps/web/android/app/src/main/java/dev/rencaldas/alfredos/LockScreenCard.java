@@ -18,7 +18,8 @@ import androidx.core.content.ContextCompat;
 final class LockScreenCard {
     static final String CHANNEL = "lockscreen";
     private static final int NOTIFICATION_ID = 4201;
-    private static final int WEEKS = 20;
+    private static final int WEEKS_SMALL = 53;
+    private static final int WEEKS_BIG = 26;
 
     private LockScreenCard() {}
 
@@ -54,17 +55,31 @@ final class LockScreenCard {
         ensureChannel(context);
 
         GitHubContributions.Data data = WidgetStore.githubCache(context);
-        RemoteViews graph = new RemoteViews(context.getPackageName(), R.layout.notification_github);
-        if (data != null) graph.setImageViewBitmap(R.id.gh_graph, GitHubContributions.render(data, WEEKS, Widgets.isNight(context)));
+        boolean night = Widgets.isNight(context);
+        String total = data != null ? GitHubWidget.totalText(data.total) : "Carregando…";
+        String streak = data != null ? GitHubWidget.streakText(data.streak()) : "";
+        // Fechado: o ano inteiro numa faixa. Aberto: os últimos 6 meses, com quadradinhos maiores.
+        RemoteViews small = new RemoteViews(context.getPackageName(), R.layout.notification_github);
+        RemoteViews big = new RemoteViews(context.getPackageName(), R.layout.notification_github_big);
+        for (RemoteViews view : new RemoteViews[] { small, big }) {
+            view.setTextViewText(R.id.nt_user, "@" + user);
+            view.setTextViewText(R.id.nt_total, total);
+        }
+        big.setTextViewText(R.id.nt_streak, streak);
+        if (data != null) {
+            small.setImageViewBitmap(R.id.gh_graph, GitHubContributions.render(data, WEEKS_SMALL, night));
+            big.setImageViewBitmap(R.id.gh_graph, GitHubContributions.render(data, WEEKS_BIG, night));
+        }
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_alfredos)
             .setColor(0xFF1F7FE0)
-            .setContentTitle("@" + user + (data != null ? " · " + GitHubWidget.totalText(data.total) : ""))
-            .setContentText(data != null ? GitHubWidget.streakText(data.streak()) : "Carregando contribuições…")
+            // Título e texto valem para leitores de tela e para quando o aparelho esconde o layout próprio.
+            .setContentTitle("@" + user + " · " + total)
+            .setContentText(streak)
             .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
-            .setCustomContentView(graph)
-            .setCustomBigContentView(graph)
+            .setCustomContentView(small)
+            .setCustomBigContentView(big)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

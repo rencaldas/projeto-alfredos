@@ -93,19 +93,20 @@ public class GameWidget extends AppWidgetProvider {
 
     private static Bitmap loadCover(Context context) {
         File file = WidgetStore.coverFile(context);
-        if (!file.exists()) return null;
+        if (file.length() == 0) return null;
         return BitmapFactory.decodeFile(file.getAbsolutePath());
     }
 
     /** Baixa a capa quando o jogo muda. Roda fora da thread principal. */
-    static void syncCover(Context context, String url) {
+    static synchronized void syncCover(Context context, String url) {
         if (url == null || !url.startsWith("https://")) {
             //noinspection ResultOfMethodCallIgnored
             WidgetStore.coverFile(context).delete();
             WidgetStore.setCoverUrl(context, null);
             return;
         }
-        if (url.equals(WidgetStore.coverUrl(context)) && WidgetStore.coverFile(context).exists()) return;
+        File target = WidgetStore.coverFile(context);
+        if (url.equals(WidgetStore.coverUrl(context)) && target.length() > 0) return;
         try {
             byte[] bytes = download(url);
             BitmapFactory.Options bounds = new BitmapFactory.Options();
@@ -120,8 +121,16 @@ public class GameWidget extends AppWidgetProvider {
                 int height = Math.round(bitmap.getHeight() * (COVER_MAX_WIDTH / (float) bitmap.getWidth()));
                 bitmap = Bitmap.createScaledBitmap(bitmap, COVER_MAX_WIDTH, height, true);
             }
-            try (FileOutputStream out = new FileOutputStream(WidgetStore.coverFile(context))) {
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out);
+            // Grava ao lado e troca de uma vez: se o app morrer no meio, não sobra capa pela metade.
+            File partial = new File(target.getParentFile(), target.getName() + ".part");
+            boolean written;
+            try (FileOutputStream out = new FileOutputStream(partial)) {
+                written = bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out);
+            }
+            if (!written || partial.length() == 0 || !partial.renameTo(target)) {
+                //noinspection ResultOfMethodCallIgnored
+                partial.delete();
+                return;
             }
             WidgetStore.setCoverUrl(context, url);
         } catch (Exception error) {

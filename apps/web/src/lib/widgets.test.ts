@@ -32,6 +32,20 @@ describe('resumo dos widgets', () => {
     expect(titles.join(' ')).not.toContain('repo-secreto');
   });
 
+  it('cada linha leva para a mensagem', () => {
+    expect(buildWidgetSnapshot(all, false).items.map((i) => i.link)).toEqual(['m/s1', 'm/j1', 'm/n1', 'm/g1']);
+  });
+
+  it('sem detalhes, junta vários alertas numa linha que abre a caixa do Sentinela', () => {
+    const alerts = [1, 2, 3].map((n) => toMsg(row({ id: `s${n}`, bot: 'sentinela', kind: 'security_alert', title: `[HIGH] pacote ${n}`, published_at: `2026-12-11T1${n}:00:00-03:00` }), NOW));
+    const items = buildWidgetSnapshot([...alerts, ...all.filter((m) => m.id === 'n1')], false).items;
+    expect(items).toEqual([
+      { id: 's3', bot: 'security', title: '3 alertas do Sentinela', at: alerts[2].at.toISOString(), link: 'caixa/sentinela?filtro=nao-lidas' },
+      { id: 'n1', bot: 'news', title: 'Node 26 sai', at: all[0].at.toISOString(), link: 'm/n1' }
+    ]);
+    expect(buildWidgetSnapshot(alerts, true).items).toHaveLength(3);
+  });
+
   it('mostra os títulos reais quando liberado nos ajustes', () => {
     const titles = buildWidgetSnapshot(all, true).items.map((i) => i.title);
     expect(titles).toContain('[HIGH] lodash em repo-secreto');
