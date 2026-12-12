@@ -260,7 +260,7 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
           )}
           {battery === false && (
             <div className="settings-battery">
-              <p className="settings-hint settings-hint-flat">O Android está economizando bateria com o Alfredos, e isso pode atrasar os avisos. No Samsung, confira também se o app não está em "Apps em suspensão".</p>
+              <p className="settings-hint settings-hint-flat">O Android está economizando bateria com o Alfredos, e isso pode atrasar os avisos. Toque abaixo, entre em Bateria e escolha "Sem restrições". No Samsung, confira também se o app não está em "Apps em suspensão".</p>
               <button className="settings-btn" type="button" onClick={async () => {
                 await Alfredos.batteryRequest().catch(() => toast('Abra Configurações › Apps › Alfredos › Bateria e escolha "Sem restrições"'));
               }}>Não atrasar os avisos</button>
