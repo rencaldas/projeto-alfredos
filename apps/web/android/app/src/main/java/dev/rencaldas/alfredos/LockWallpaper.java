@@ -33,7 +33,10 @@ final class LockWallpaper {
     private static final String ENABLED = "lock_wallpaper";
     private static final String POSITION = "lock_wallpaper_position";
     private static final String SIGNATURE = "lock_wallpaper_sig";
-    private static final int WEEKS = 26;
+    private static final String WEEKS = "lock_wallpaper_weeks";
+    /** Quantas semanas o gráfico mostra: menos semanas, quadradinhos maiores. */
+    static final int[] WEEK_OPTIONS = { 53, 26, 17 };
+    private static final int DEFAULT_WEEKS = 17;
     private static final int MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
     private LockWallpaper() {}
@@ -50,6 +53,15 @@ final class LockWallpaper {
         return normalizePosition(prefs(context).getString(POSITION, BOTTOM));
     }
 
+    static int weeks(Context context) {
+        return normalizeWeeks(prefs(context).getInt(WEEKS, DEFAULT_WEEKS));
+    }
+
+    static int normalizeWeeks(int value) {
+        for (int option : WEEK_OPTIONS) if (option == value) return value;
+        return DEFAULT_WEEKS;
+    }
+
     static String normalizePosition(String value) {
         return TOP.equals(value) || MIDDLE.equals(value) ? value : BOTTOM;
     }
@@ -62,8 +74,9 @@ final class LockWallpaper {
         return photoFile(context).isFile();
     }
 
-    static void configure(Context context, boolean on, String where) {
-        prefs(context).edit().putBoolean(ENABLED, on).putString(POSITION, normalizePosition(where)).remove(SIGNATURE).apply();
+    static void configure(Context context, boolean on, String where, int weeks) {
+        prefs(context).edit().putBoolean(ENABLED, on).putString(POSITION, normalizePosition(where))
+            .putInt(WEEKS, normalizeWeeks(weeks)).remove(SIGNATURE).apply();
     }
 
     /** Guarda a foto de fundo (JPEG/PNG já reduzido pelo app) ou apaga com {@code null}. */
@@ -108,13 +121,14 @@ final class LockWallpaper {
 
         int[] size = screenSize(context);
         String position = position(context);
+        int weeks = weeks(context);
         File photo = photoFile(context);
-        String signature = signature(data, position, photo, size);
+        String signature = signature(data, position, weeks, photo, size);
         if (!force && signature.equals(prefs(context).getString(SIGNATURE, ""))) return "ok";
 
         Bitmap bitmap = null;
         try {
-            bitmap = render(data, size[0], size[1], position, photo.isFile() ? photo : null);
+            bitmap = render(data, size[0], size[1], position, weeks, photo.isFile() ? photo : null);
             manager.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK);
             prefs(context).edit().putString(SIGNATURE, signature).apply();
             return "ok";
@@ -125,11 +139,11 @@ final class LockWallpaper {
         }
     }
 
-    private static String signature(GitHubContributions.Data data, String position, File photo, int[] size) {
+    private static String signature(GitHubContributions.Data data, String position, int weeks, File photo, int[] size) {
         int levels = 17;
-        int from = Math.max(0, data.days.size() - WEEKS * 7 - 7);
+        int from = Math.max(0, data.days.size() - weeks * 7 - 7);
         for (int i = from; i < data.days.size(); i++) levels = levels * 31 + data.days.get(i).level;
-        return data.user + "|" + data.total + "|" + data.streak() + "|" + levels + "|" + position
+        return data.user + "|" + data.total + "|" + data.streak() + "|" + levels + "|" + position + "|" + weeks
             + "|" + (photo.isFile() ? photo.lastModified() : 0) + "|" + size[0] + "x" + size[1];
     }
 
@@ -148,16 +162,16 @@ final class LockWallpaper {
         return new int[] { Math.min(w, 1600), Math.min(h, 3600) };
     }
 
-    static Bitmap render(GitHubContributions.Data data, int width, int height, String position, File photo) {
+    static Bitmap render(GitHubContributions.Data data, int width, int height, String position, int weeks, File photo) {
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         boolean hasPhoto = drawPhoto(canvas, photo, width, height, paint);
         if (!hasPhoto) drawBackdrop(canvas, width, height, paint);
 
-        // Cartão com o gráfico: meio ano, quadradinhos grandes o bastante para ler de longe.
-        Bitmap graph = GitHubContributions.render(data, WEEKS, true);
-        float panelWidth = width * 0.88f;
+        // Cartão com o gráfico, na largura quase toda da tela: com menos semanas, um retângulo bem grosso.
+        Bitmap graph = GitHubContributions.render(data, weeks, true);
+        float panelWidth = width * 0.92f;
         float pad = width * 0.05f;
         float graphWidth = panelWidth - pad * 2;
         float graphHeight = graphWidth * graph.getHeight() / graph.getWidth();

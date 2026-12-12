@@ -78,8 +78,8 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialOpen]);
 
-  // Ao abrir um cartão, a página não rola até ele: se o cartão aberto antes estava acima e fechou,
-  // compensa a altura que sumiu, e o cartão tocado fica onde estava.
+  // Ao abrir um cartão: primeiro compensa a altura do cartão de cima que fechou (nada "pula"),
+  // depois o fitCard leva o cartão aberto suavemente até logo abaixo da barra superior.
   useLayoutEffect(() => {
     const a = anchor.current;
     anchor.current = null;
@@ -109,6 +109,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     resetSpacer();
     setOpen(id);
     setOpened((prev) => new Set(prev).add(id));
+    fitCard(id);
     const m = byId(id);
     if (m && !m.read) {
       setPinned((prev) => new Set(prev).add(id));

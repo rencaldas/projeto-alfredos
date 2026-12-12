@@ -645,6 +645,7 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .wall-options { display: grid; gap: 10px; }
 .wall-positions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.wall-positions .settings-btn { white-space: normal; }
 .wall-positions .settings-btn.active { border-color: var(--blue-text); background: color-mix(in srgb, var(--blue-text) 16%, var(--surface)); }
 .wall-photo { display: inline-flex; align-items: center; cursor: pointer; }
 .wall-photo.disabled, .wall-options .settings-btn:disabled { opacity: .55; }

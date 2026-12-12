@@ -7,7 +7,7 @@ import {
 } from '../lib/prefs';
 import { supabase } from '../lib/supabase';
 import { enablePush, openNotificationSettings, registerPush } from '../lib/push';
-import { POSITIONS, shrinkPhoto, wallpaperMessage, type WallpaperPosition, type WallpaperStatus } from '../lib/wallpaper';
+import { POSITIONS, SIZES, shrinkPhoto, wallpaperMessage, type WallpaperPosition, type WallpaperStatus, type WallpaperWeeks } from '../lib/wallpaper';
 import { Alfredos, biometricLoginEnabled, type WidgetKind, type WidgetsStatus } from '../lib/vault';
 import { Icon, useConfirm, useToast } from './ui';
 
@@ -140,11 +140,15 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
   };
   const toggleWall = () => {
     if (wallBusy) return;
-    runWall(() => Alfredos.lockWallpaper({ enabled: !wall?.enabled, position: wall?.position ?? 'bottom' }), 'Não foi possível trocar o papel de parede');
+    runWall(() => Alfredos.lockWallpaper({ enabled: !wall?.enabled, position: wall?.position ?? 'bottom', weeks: wall?.weeks ?? 17 }), 'Não foi possível trocar o papel de parede');
   };
   const moveWall = (position: WallpaperPosition) => {
-    if (wallBusy || position === wall?.position) return;
-    runWall(() => Alfredos.lockWallpaper({ enabled: true, position }), 'Não foi possível mudar a altura');
+    if (wallBusy || !wall || position === wall.position) return;
+    runWall(() => Alfredos.lockWallpaper({ enabled: true, position, weeks: wall.weeks }), 'Não foi possível mudar a altura');
+  };
+  const resizeWall = (weeks: WallpaperWeeks) => {
+    if (wallBusy || !wall || weeks === wall.weeks) return;
+    runWall(() => Alfredos.lockWallpaper({ enabled: true, position: wall.position, weeks }), 'Não foi possível mudar o tamanho');
   };
   const pickPhoto = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -257,6 +261,12 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
                 hint="Funciona em qualquer Android, Samsung incluído: o app desenha o gráfico num papel de parede só da tela de bloqueio e redesenha quando ele muda. Ao desligar, o Android tira esse papel de parede da tela de bloqueio." />
               {wall.enabled && (
                 <div className="wall-options" aria-busy={wallBusy}>
+                  <div className="wall-positions" role="radiogroup" aria-label="Tamanho do gráfico">
+                    {SIZES.map((s) => (
+                      <button key={s.value} type="button" role="radio" aria-checked={wall.weeks === s.value} disabled={wallBusy}
+                        className={`settings-btn${wall.weeks === s.value ? ' active' : ''}`} onClick={() => resizeWall(s.value)}>{s.label}</button>
+                    ))}
+                  </div>
                   <div className="wall-positions" role="radiogroup" aria-label="Altura do gráfico">
                     {POSITIONS.map((p) => (
                       <button key={p.value} type="button" role="radio" aria-checked={wall.position === p.value} disabled={wallBusy}
