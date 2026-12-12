@@ -30,21 +30,36 @@ jobs:
 
       - name: Validar configuracao
         run: |
+          # Corte do Telegram (etapa 6): a variavel de repositorio TELEGRAM_ENABLED=false desliga o Telegram
+          # e o app vira o unico canal. Sem ela, os bots seguem no modo duplo.
+          case "${TELEGRAM_ENABLED,,}" in
+            false|0|off|no|nao) telegram=off ;;
+            *) telegram=on ;;
+          esac
+
+          if [ "$telegram" = "off" ] && { [ -z "${ALFREDOS_INGEST_URL}" ] || [ -z "${ALFREDOS_INGEST_SECRET}" ]; }; then
+            echo "::error::Com TELEGRAM_ENABLED=false o app e o unico canal: configure ALFREDOS_INGEST_URL e ALFREDOS_INGEST_SECRET."
+            exit 1
+          fi
+
           if [ -z "${ALFREDO_SENTINELA_GITHUB_TOKEN}" ]; then
             echo "::error::Configure ALFREDO_SENTINELA_GITHUB_TOKEN com permissao de leitura nos repositorios que serao auditados."
             exit 1
           fi
 
-          if [ -z "${ALFREDO_SENTINELA_BOT_TOKEN:-${TELEGRAM_SENTINELA_BOT_TOKEN:-$TELEGRAM_BOT_TOKEN}}" ]; then
+          if [ "$telegram" = "on" ] && [ -z "${ALFREDO_SENTINELA_BOT_TOKEN:-${TELEGRAM_SENTINELA_BOT_TOKEN:-$TELEGRAM_BOT_TOKEN}}" ]; then
             echo "::error::Configure ALFREDO_SENTINELA_BOT_TOKEN em Settings > Secrets and variables > Actions."
             exit 1
           fi
 
-          if [ -z "${ALFREDO_SENTINELA_BOT_CHAT_ID:-${TELEGRAM_SENTINELA_CHAT_ID:-$TELEGRAM_CHAT_ID}}" ]; then
+          if [ "$telegram" = "on" ] && [ -z "${ALFREDO_SENTINELA_BOT_CHAT_ID:-${TELEGRAM_SENTINELA_CHAT_ID:-$TELEGRAM_CHAT_ID}}" ]; then
             echo "::error::Configure ALFREDO_SENTINELA_BOT_CHAT_ID em Settings > Secrets and variables > Actions."
             exit 1
           fi
         env:
+          TELEGRAM_ENABLED: ${{ vars.TELEGRAM_ENABLED }}
+          ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
+          ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}
           ALFREDO_SENTINELA_GITHUB_TOKEN: ${{ secrets.ALFREDO_SENTINELA_GITHUB_TOKEN }}
           ALFREDO_SENTINELA_BOT_TOKEN: ${{ secrets.ALFREDO_SENTINELA_BOT_TOKEN }}
           ALFREDO_SENTINELA_BOT_CHAT_ID: ${{ secrets.ALFREDO_SENTINELA_BOT_CHAT_ID }}
@@ -56,6 +71,7 @@ jobs:
       - name: Executar Alfredo Sentinela
         run: npm run alfredo:sentinela
         env:
+          TELEGRAM_ENABLED: ${{ vars.TELEGRAM_ENABLED }}
           ALFREDO_SENTINELA_GITHUB_TOKEN: ${{ secrets.ALFREDO_SENTINELA_GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
           ALFREDO_SENTINELA_BOT_TOKEN: ${{ secrets.ALFREDO_SENTINELA_BOT_TOKEN }}

@@ -195,6 +195,15 @@ O Telegram só sai quando o push do app estiver confiável. Antes disso, ele é 
 
 Ao fim da etapa 2 já dá para ler tudo no PC e no navegador do celular. A etapa 5 substitui o Telegram, e a etapa 7 traz os widgets.
 
+### Como fazer o corte do Telegram (etapa 6)
+
+O corte é uma chave, sem mudar código:
+
+1. Em **Settings > Secrets and variables > Actions > Variables**, criar a variável `TELEGRAM_ENABLED` com o valor `false`. Para voltar ao modo duplo, apagar a variável ou trocar para `true`.
+2. Com a chave desligada, os bots não chamam o Telegram e o app vira o único canal. Uma falha ao publicar no app derruba a execução no Actions, e o item fica na fila para a próxima rodada, em vez de virar só um aviso.
+3. Os históricos do Telegram continuam sendo marcados, para religar sem enxurrada de mensagens antigas.
+4. Depois de alguns dias sem falhas, apagar os secrets do Telegram. Exceção: o Secretário usa o token do bot como chave do HMAC do histórico de vagas. Antes de apagar `ALFREDO_SECRETARIO_BOT_TOKEN`, criar `ALFREDO_SECRETARIO_HASH_KEY` com o mesmo valor; senão o histórico recomeça e vagas antigas voltam.
+
 ## Critérios de aceite do app
 
 1. O push chega com o app fechado e o celular bloqueado, em até um minuto depois da publicação do bot. O mesmo vale depois de reiniciar o celular.

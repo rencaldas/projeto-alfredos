@@ -1,6 +1,6 @@
 import { loadHistory, markSent, saveHistory, uniqueUnsent } from './history.mjs';
 import { loadDailyLog, recordActivity, saveDailyLog } from './daily-log.mjs';
-import { optionalEnv, requireEnv, sendTelegramMessage } from './telegram.mjs';
+import { optionalEnv, requireEnv, sendTelegramMessage, telegramEnabled } from './telegram.mjs';
 import { generateStructuredReport } from './gemini.mjs';
 import { collectNews, findArticleImage, hasExcludedWord, loadNoticiasConfig } from './noticias.mjs';
 import { withRetry } from './retry.mjs';
@@ -40,8 +40,10 @@ const geminiApiKey = optionalEnv(
 const geminiModel = optionalEnv('GEMINI_MODEL', DEFAULT_GEMINI_MODEL);
 const dryRun = ['1', 'true', 'sim', 'yes'].includes(optionalEnv('ALFREDO_NEWS_DRY_RUN', '').toLowerCase());
 
-if (!dryRun && !botToken) requireEnv('ALFREDO_NEWS_BOT_TOKEN');
-if (!dryRun && !chatId) requireEnv('ALFREDO_NEWS_BOT_CHAT_ID');
+const telegramOn = telegramEnabled();
+
+if (!dryRun && telegramOn && !botToken) requireEnv('ALFREDO_NEWS_BOT_TOKEN');
+if (!dryRun && telegramOn && !chatId) requireEnv('ALFREDO_NEWS_BOT_CHAT_ID');
 
 const config = await loadNoticiasConfig(CONFIG_PATH);
 const maxPorExecucao = Number(optionalEnv('NEWS_MAX_ITEMS', String(config.maxNoticiasPorExecucao ?? 5)));
@@ -50,8 +52,10 @@ const history = await loadHistory(HISTORY_PATH);
 const dailyLog = await loadDailyLog(DAILY_LOG_PATH);
 
 // Modo duplo: o Telegram segue como canal principal e o app recebe uma cópia de cada
-// notícia enviada. Falhas do app só geram aviso (ver app-inbox.mjs). No modo teste o app fica de fora.
-const inbox = createInbox('jornalista', dryRun ? { env: {} } : {});
+// notícia enviada; falhas do app só geram aviso. Com TELEGRAM_ENABLED=false o app é o único
+// canal e falhar nele derruba a execução (ver app-inbox.mjs). No modo teste o app fica de fora.
+if (!dryRun && !telegramOn) console.log('[telegram] desligado (TELEGRAM_ENABLED=false); o app é o único canal.');
+const inbox = createInbox('jornalista', dryRun ? { env: {} } : { strict: !telegramOn });
 await inbox.startRun();
 
 try {
@@ -93,10 +97,11 @@ async function run() {
 
   for (const item of selected) {
     await sendTelegram(buildMessage(item));
-    markSent(history, item.id);
     // A imagem só serve ao app: busca na página da matéria quando o feed não trouxe.
     if (inbox.enabled && !item.image) item.image = await findArticleImage(item.link);
+    // Publica antes de marcar: sem Telegram, uma falha aqui não pode tirar a notícia da fila.
     await inbox.publish(buildNewsMessage(item));
+    markSent(history, item.id);
     recordActivity(dailyLog, {
       agent: AGENT_NAME,
       title: item.titulo || item.title,
@@ -288,6 +293,7 @@ async function sendTelegram(text) {
     console.log(`\n----- [modo teste] mensagem do Telegram -----\n${text}\n`);
     return;
   }
+  if (!telegramOn) return;
 
   await withRetry(() => sendTelegramMessage({ botToken, chatId, text }), {
     retries: 3,
