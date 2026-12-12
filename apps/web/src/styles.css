@@ -611,8 +611,9 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 /* ---------- Digital ---------- */
 .unlock-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 .unlock-btn svg { width: 22px; height: 22px; }
-.unlock-alt { justify-self: center; padding: 8px 12px; border: 0; background: none; color: #a9d5ff; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.lock-overlay { position: fixed; inset: 0; z-index: 100; overflow: auto; background: var(--canvas); }
+/* Com a digital guardada, "Entrar" com senha vira a opção secundária. */
+.login-card .login-secondary { min-height: 43px; margin-top: 6px; border: 1px solid rgba(169, 213, 255, .45); border-radius: 10px; background: transparent; color: #a9d5ff; font-size: 14px; }
+.login-card .login-secondary:disabled { opacity: .6; cursor: progress; }
 /* Ajustes */
 .settings { display: grid; gap: 16px; width: min(100%, 720px); margin: 28px auto 0; }
 .settings .inbox-head { margin-bottom: 0; }
