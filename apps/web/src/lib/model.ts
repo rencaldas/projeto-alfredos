@@ -12,7 +12,7 @@ export const LABELS: Record<Category, string> = {
   dashboard: 'Painel', all: 'Mensagens', news: 'Jornalista', game: 'Gamer', security: 'Sentinela', job: 'Secretário', saved: 'Salvos', archived: 'Arquivadas'
 };
 export const TAGLINES: Record<BotKey, string> = {
-  game: 'Caça jogos grátis para você',
+  game: 'Caça jogos grátis e promoções boas para você',
   news: 'Lê o noticiário e resume',
   security: 'Vigia seus repositórios',
   job: 'Garimpa vagas e escreve a candidatura'
@@ -99,6 +99,12 @@ export function dayLabel(date: Date, now = new Date()): string {
 
 export const timeLabel = (date: Date) => new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
 
+/** Promoção de jogo pago (o padrão é jogo grátis). */
+export const isSale = (m: Msg) => m.kind === 'game' && m.p.offer === 'discount';
+
+/** "Grátis na Epic" ou "R$ 23,49 na Steam": o rótulo do botão principal de um jogo. */
+export const gameCta = (m: Msg) => (isSale(m) ? `Ver oferta${m.p.store ? ` na ${m.p.store}` : ''}` : `Resgatar${m.p.store ? ` na ${m.p.store}` : ''}`);
+
 export function endsLabel(m: Msg, now = new Date()): string {
   if (m.expired) return 'Oferta encerrada';
   if (!m.p.ends_at) return 'Sem prazo informado';
@@ -112,7 +118,7 @@ export const severityLabel = (value?: string) => SEVERITY_PT[String(value ?? '')
 export function cardKicker(m: Msg): string {
   switch (m.kind) {
     case 'news': return m.p.category || 'Notícia';
-    case 'game': return m.expired ? 'Encerrado' : 'Disponível';
+    case 'game': return m.expired ? 'Encerrado' : isSale(m) ? 'Promoção' : 'Disponível';
     case 'job': return `Aderência ${m.p.score ?? '?'}/10`;
     case 'security_alert': return m.p.alert_type === 'update' ? `Atualização ${m.p.update_type ?? ''}`.trim() : `Severidade ${severityLabel(m.p.severity).toLowerCase()}`;
     default: return 'Relatório';
@@ -122,7 +128,9 @@ export function cardKicker(m: Msg): string {
 export function cardNote(m: Msg, now = new Date()): string {
   switch (m.kind) {
     case 'news': return m.p.source ?? '';
-    case 'game': return [m.p.platforms, endsLabel(m, now)].filter(Boolean).join(' · ');
+    case 'game': return isSale(m)
+      ? [m.p.regular_price ? `De ${m.p.regular_price}` : '', m.p.rating ? `${m.p.rating}% positivas` : ''].filter(Boolean).join(' · ')
+      : [m.p.platforms, endsLabel(m, now)].filter(Boolean).join(' · ');
     case 'security_alert': return `${m.p.repository} · ${m.p.alert_type === 'update' ? 'atualização recomendada' : 'vulnerabilidade'}`;
     case 'security_report': return `${m.p.repositories ?? 0} repositórios verificados`;
     default: return m.summary;
@@ -230,7 +238,7 @@ export function phrase(m: Msg): string {
     case 'security_alert': return `um alerta de segurança no ${m.p.repository}`;
     case 'security_report': return 'o relatório de segurança';
     case 'job': return `uma vaga de ${m.title} com aderência ${m.p.score}/10`;
-    case 'game': return `${m.title} grátis${m.p.store ? ` na ${m.p.store}` : ''}`;
+    case 'game': return isSale(m) ? `${m.title} por ${m.p.price}${m.p.store ? ` na ${m.p.store}` : ''}` : `${m.title} grátis${m.p.store ? ` na ${m.p.store}` : ''}`;
     default: return `uma notícia do ${m.p.source}`;
   }
 }

@@ -16,14 +16,17 @@ import {
   telegramEnabled
 } from './telegram.mjs';
 import { createInbox } from './app-inbox.mjs';
-import { loadAppState, saveAppState, syncGamesToApp } from './gamer-inbox.mjs';
+import { loadAppState, saveAppState, storeFrom, syncGamesToApp } from './gamer-inbox.mjs';
+import { loadDealsState, rulesFromEnv, saveDealsState, syncDeals } from './game-deals.mjs';
 
-const DEFAULT_GAMERPOWER_URL = 'https://www.gamerpower.com/api/giveaways?platform=epic-games-store&type=game';
+// Jogos grátis da Epic, da Steam e da GOG (a GamerPower aceita várias plataformas separadas por ponto).
+const DEFAULT_GAMERPOWER_URL = 'https://www.gamerpower.com/api/filter?platform=epic-games-store.steam.gog&type=game';
 const DEFAULT_MAX_ITEMS = 10;
 const HISTORY_PATH = '.github/state/games-history.json';
 const DAILY_LOG_PATH = '.github/state/daily-log.json';
 const GAME_MESSAGES_PATH = '.github/state/games-messages.json';
 const APP_STATE_PATH = '.github/state/games-app.json';
+const DEALS_STATE_PATH = '.github/state/game-deals.json';
 const AGENT_NAME = 'Alfredo Gamer';
 
 const botToken = optionalEnv(
@@ -41,6 +44,8 @@ const extraChatIds = (optionalEnv('ALFREDO_GAMER_BOT_EXTRA_CHAT_IDS', '') || '')
 const gamerPowerUrl = optionalEnv('GAMERPOWER_URL', DEFAULT_GAMERPOWER_URL);
 const maxItems = Number(optionalEnv('GAMES_MAX_ITEMS', String(DEFAULT_MAX_ITEMS)));
 const telegramOn = telegramEnabled();
+// Promoções boas de jogos famosos (só no app). DEALS_ENABLED=false desliga.
+const dealsOn = !/^(false|0|off|no|nao)$/i.test(optionalEnv('DEALS_ENABLED', 'true') || 'true');
 
 if (telegramOn && !botToken) {
   requireEnv('ALFREDO_GAMER_BOT_TOKEN');
@@ -109,7 +114,7 @@ async function run() {
   }
 
   for (const game of activeGiveaways) {
-    const caption = `Resgatar jogo GRATUITO na Epic Games
+    const caption = `Resgatar jogo GRATUITO na ${storeFrom(game.platforms) ?? 'loja'}
 ${game.title}
 
 Resgatar: ${game.open_giveaway}
@@ -166,7 +171,24 @@ Termina em: ${game.end_date || 'Nao informado'}`;
     console.log(`[app] ${appSummary.published} nova(s), ${inbox.stats.published} sincronizada(s), ${inbox.stats.expired} encerrada(s), ${inbox.stats.errors} erro(s).`);
   }
 
-  return { evaluated: appSummary.evaluated, published: appSummary.published, skipped: appSummary.skipped };
+  let deals = { evaluated: 0, published: 0, expired: 0, skipped: 0 };
+  if (dealsOn && inbox.enabled) {
+    const dealsState = await loadDealsState(DEALS_STATE_PATH);
+    try {
+      deals = await syncDeals({ inbox, state: dealsState, rules: rulesFromEnv(process.env) });
+    } catch (error) {
+      // Promoção é extra: falha nela não derruba os jogos grátis.
+      console.warn(`[promoções] não foi possível atualizar: ${error.message}`);
+    }
+    await saveDealsState(dealsState);
+    console.log(`[promoções] ${deals.evaluated} candidata(s), ${deals.published} nova(s), ${deals.expired} encerrada(s).`);
+  }
+
+  return {
+    evaluated: appSummary.evaluated + deals.evaluated,
+    published: appSummary.published + deals.published,
+    skipped: appSummary.skipped + deals.skipped
+  };
 }
 
 /**

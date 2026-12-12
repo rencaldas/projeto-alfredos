@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import type { ReactNode } from 'react';
 import {
-  BOT_KEYS, LABELS, RUN_LABEL, cardKicker, cardNote, dashboardData, dayLabel, directLink, greeting, joinPt, latestRuns,
+  BOT_KEYS, LABELS, RUN_LABEL, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, greeting, joinPt, latestRuns,
   mediaUrl, phrase, plural, timeLabel, type BotKey, type BotRun, type Msg
 } from '../lib/model';
 import { messagePath, pathFor } from '../lib/routes';
@@ -56,7 +56,7 @@ function FocusCard({ focus }: { focus?: Msg }) {
   if (!focus) return <div className="empty"><h3>Nenhuma mensagem no momento</h3><p>Assim que um Alfredo publicar algo, aparece aqui.</p></div>;
   const image = focus.bot === 'security' ? null : mediaUrl(focus);
   const label = focus.kind === 'game' ? 'Oferta em destaque' : focus.kind === 'news' ? 'Reportagem' : 'Mensagem em destaque';
-  const cta = focus.kind === 'game' && !focus.expired ? `Resgatar${focus.p.store ? ` na ${focus.p.store}` : ''}` : focus.kind === 'news' ? 'Ler resumo do Alfredo' : 'Abrir mensagem';
+  const cta = focus.kind === 'game' && !focus.expired ? gameCta(focus) : focus.kind === 'news' ? 'Ler resumo do Alfredo' : 'Abrir mensagem';
   const media = focus.bot === 'security'
     ? <span className="card-art" aria-hidden="true"><SentinelArt /></span>
     : image ? <img src={image} alt="" referrerPolicy="no-referrer" /> : <span className="feature-fallback"><BotArtwork bot={focus.bot} /></span>;

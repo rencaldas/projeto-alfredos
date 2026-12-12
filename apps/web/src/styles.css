@@ -456,6 +456,7 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .deal-tag b { padding: 0 8px; background: #4b6b23; color: #c6f15a; }
 .deal-tag span { padding: 0 11px; background: #0f1721eb; color: #eef6e2; }
 .deal-tag.ended span { color: #9aa7b5; font-weight: 700; }
+.deal-tag.sale b { background: #1f4f7a; color: #8fd0ff; }
 /* Logo da loja no canto da capa: fundo na cor da marca, desenho branco. */
 .store-badge { position: absolute; z-index: 2; top: 14px; right: 14px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: #121212; box-shadow: 0 6px 16px -8px #000c, inset 0 0 0 1px #ffffff1f; }
 /* Sem o contorno global dos ícones: ele pintaria por cima das letras vazadas do logo. */

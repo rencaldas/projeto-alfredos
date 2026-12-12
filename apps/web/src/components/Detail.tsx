@@ -1,6 +1,6 @@
 // Detalhe aberto em formato de matéria: linha fina, ficha, seções curtas e ações no rodapé.
 import type { ReactNode } from 'react';
-import { endsLabel, severityLabel, type Msg, type StateField } from '../lib/model';
+import { endsLabel, gameCta, isSale, severityLabel, type Msg, type StateField } from '../lib/model';
 import { Icon, useToast } from './ui';
 
 const Facts = ({ rows }: { rows: [string, ReactNode][] }) => (
@@ -64,11 +64,27 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
         cta: <Cta url={p.url} text="Ler a matéria completa" note={p.source ? `Fonte: ${p.source}` : undefined} />
       };
     case 'game':
+      if (isSale(m)) {
+        return {
+          content: <Facts rows={[
+            ['Preço', p.price],
+            ['Preço normal', p.regular_price],
+            ['Desconto', p.discount ? `${p.discount}%` : undefined],
+            ['Avaliação na Steam', p.rating !== undefined ? `${p.rating}% positivas${p.reviews ? ` (${new Intl.NumberFormat('pt-BR').format(p.reviews)} análises)` : ''}` : undefined],
+            ['Metacritic', p.metacritic ? String(p.metacritic) : undefined],
+            ['Loja', p.store],
+            ['Situação', m.expired ? 'Promoção encerrada' : 'Em promoção']
+          ]} />,
+          cta: m.expired
+            ? <Cta note="A promoção terminou; o jogo fica aqui como histórico." />
+            : <Cta url={p.url} text={gameCta(m)} note="Preço de promoção: pode acabar a qualquer momento. Dados do CheapShark e da Steam." />
+        };
+      }
       return {
         content: <Facts rows={[['Plataforma', p.platforms], ['Loja', p.store], ['Prazo', endsLabel(m)], ['Situação', m.expired ? 'Encerrado' : 'Disponível']]} />,
         cta: m.expired
           ? <Cta note="A oferta terminou; o jogo fica aqui como histórico." />
-          : <Cta url={p.url} text={`Resgatar${p.store ? ` na ${p.store}` : ''}`} note="Grátis por tempo limitado" />
+          : <Cta url={p.url} text={gameCta(m)} note="Grátis por tempo limitado" />
       };
     case 'security_alert': {
       const vulnerability = p.alert_type !== 'update';

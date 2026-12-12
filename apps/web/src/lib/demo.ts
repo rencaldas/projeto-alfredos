@@ -50,6 +50,11 @@ export function demoRows(): InboxRow[] {
       store: 'Epic Games Store', platforms: 'PC, Epic Games Store', url: 'https://store.epicgames.com/',
       thumbnail: 'https://www.gamerpower.com/offers/1b/6b0857f437cbd.jpg', ends_at: inDays(4)
     }),
+    row('gamer', 'game', 22, 'Hollow Knight', '97% de 187.875 análises positivas na Steam. Nota 87 no Metacritic.', {
+      offer: 'discount', store: 'Steam', platforms: 'PC, Steam', url: 'https://store.steampowered.com/app/367520/',
+      thumbnail: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/header.jpg', ends_at: null,
+      price: 'R$ 23,49', regular_price: 'R$ 46,99', discount: 50, rating: 97, reviews: 187875, metacritic: 87
+    }),
     row('jornalista', 'news', 26, 'GitHub amplia recursos de segurança para Actions', 'Nova opção ajuda a detectar vazamentos em logs de execução dos workflows.', {
       source: 'GitHub Changelog', category: 'Segurança', score: 8, url: 'https://github.blog/changelog/',
       why_it_matters: 'Seu projeto usa GitHub Actions; vale revisar os logs e o tratamento de secrets dos bots.'

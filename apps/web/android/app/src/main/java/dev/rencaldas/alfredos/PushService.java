@@ -93,7 +93,7 @@ public class PushService extends FirebaseMessagingService {
             }
         }
 
-        if (hasId) addActions(builder, bot, id, tag, data.get("url"));
+        if (hasId) addActions(builder, bot, id, tag, data.get("url"), "discount".equals(data.get("offer")));
         if ("jornalista".equals(bot)) builder.setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY);
 
         try {
@@ -115,10 +115,10 @@ public class PushService extends FirebaseMessagingService {
     }
 
     /** Lida (todos), Salvar (vagas) e Resgatar (jogos). Lida e Salvar precisam da chave do aparelho. */
-    private void addActions(NotificationCompat.Builder builder, String bot, String id, String tag, String url) {
+    private void addActions(NotificationCompat.Builder builder, String bot, String id, String tag, String url, boolean sale) {
         boolean canWrite = !PushPrefs.deviceKey(this).isEmpty();
         if ("gamer".equals(bot) && url != null && url.startsWith("https://")) {
-            builder.addAction(0, "Resgatar", Widgets.openUrl(this, url));
+            builder.addAction(0, sale ? "Ver oferta" : "Resgatar", Widgets.openUrl(this, url));
         }
         if (canWrite && "secretario".equals(bot)) {
             builder.addAction(0, "Salvar", NotificationActionReceiver.intent(this, id, "saved", tag));

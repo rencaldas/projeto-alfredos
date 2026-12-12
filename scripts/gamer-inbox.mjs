@@ -23,7 +23,7 @@ export function gameSourceKey(historyId) {
 export function cleanGameTitle(title) {
   const original = String(title ?? '').trim();
   const cleaned = original
-    .replace(/\s+giveaway$/i, '')
+    .replace(/\s+(key\s+)?giveaway$/i, '')
     .replace(/\s*\((epic games( store)?|steam|gog|pc|itch\.io)\)$/i, '')
     .trim();
   return cleaned || original;
@@ -37,7 +37,7 @@ export function parseGamerPowerDate(value) {
   return Number.isNaN(date.valueOf()) ? null : date.toISOString();
 }
 
-function storeFrom(platforms) {
+export function storeFrom(platforms) {
   const text = String(platforms ?? '');
   if (/epic/i.test(text)) return 'Epic Games Store';
   if (/steam/i.test(text)) return 'Steam';

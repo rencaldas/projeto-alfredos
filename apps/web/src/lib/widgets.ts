@@ -54,7 +54,8 @@ export function buildWidgetSnapshot(messages: Msg[], details: boolean): WidgetSn
     if (items.length === MAX_ITEMS) break;
   }
   const game = messages
-    .filter((m) => m.kind === 'game' && !m.archived && !m.expired)
+    // O widget é de jogo grátis: promoções pagas ficam de fora.
+    .filter((m) => m.kind === 'game' && !m.archived && !m.expired && m.p.offer !== 'discount')
     .sort((a, b) => b.at.valueOf() - a.at.valueOf())[0];
   return {
     counts,
