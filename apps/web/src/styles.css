@@ -80,8 +80,8 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .topbar { position: sticky; top: 0; z-index: 40; padding-top: env(safe-area-inset-top, 0px); background: var(--canvas); border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
 .topbar-inner { width: min(100%, 1440px); margin: 0 auto; padding: 12px 30px; display: flex; align-items: center; gap: 22px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--text); font: 700 20px "Space Grotesk", sans-serif; letter-spacing: -.06em; }
-.brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 4px 12px -6px #061631aa; }
-.brand-logo { width: 100%; height: 100%; stroke: none; }
+.brand-logo { width: 50px; height: 33px; stroke: none; color: #12305a; --logo-glint: #1f7fe0; }
+:root[data-theme="dark"] .brand-logo { color: #eef3fa; --logo-glint: #4aaeff; }
 .top-tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
 .top-tab { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; transition: color .25s; }
 .top-tab::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(90deg, var(--blue), color-mix(in srgb, var(--blue) 75%, #7cc0ff)); transform: scaleX(0); transform-origin: left center; opacity: 0; transition: transform .25s cubic-bezier(.4,0,.2,1), opacity .2s; }
@@ -417,7 +417,7 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 :root[data-theme="dark"] .top-tabs { background: #101824; border-color: #2a3d52; }
 :root[data-theme="dark"] .top-tab::before { background: linear-gradient(90deg, #4ba3e8, #2a5fb4); }
 .bot-tile, .week-item, .host, .feature-main, .feature-card, .bot-panel, .showcase, .empty { border-radius: 6px; }
-.top-tabs, .icon-btn, .brand-mark, .sort-control select, .toolbar-btn, .search-wrap input, .bulk-bar, .bulk-bar button, .primary-btn, .feature-cta, .host-actions button, .host-bubble, .copy-block, .copy-head button, .chip, .stream-thumb, .agent-status .stream-thumb, .toast, .select-check { border-radius: 4px; }
+.top-tabs, .icon-btn, .sort-control select, .toolbar-btn, .search-wrap input, .bulk-bar, .bulk-bar button, .primary-btn, .feature-cta, .host-actions button, .host-bubble, .copy-block, .copy-head button, .chip, .stream-thumb, .agent-status .stream-thumb, .toast, .select-check { border-radius: 4px; }
 .top-tab, .filter-btn, .bot-tile-copy small, .feature-kicker, .new-tag, .bottom-nav button { border-radius: 3px; }
 .bot-badge, .bot-tile .bot-badge, .showcase-head .bot-badge { border-radius: 8px; }
 .nav-bot .bot-badge { border-radius: 7px; }
@@ -533,7 +533,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .host-bubble { padding: 0; border: 0; border-radius: 0; background: none; color: #dceaff; font-size: 15px; }
 
 /* ---------- Acréscimos do app (fora do protótipo) ---------- */
-.brand-logo { display: block; }
 .state-box { margin-top: 24px; }
 .state-box .primary-btn { margin-top: 16px; }
 .section-empty { color: var(--muted); font-size: 13px; }
