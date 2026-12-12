@@ -465,7 +465,9 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .store-badge.store-gog { background: #86328a; }
 .store-badge.store-itch { background: #fa5c5c; }
 .store-badge.store-ubisoft { background: #0a5ad6; }
-.feature-card .store-badge { display: none; }
+/* Nos cartões menores do painel o selo da loja fica no canto de cima, menor, longe do preço. */
+.feature-card .store-badge { top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 9px; }
+.feature-card .store-badge svg { width: 22px; height: 22px; }
 .feature-main .store-badge { top: auto; bottom: 20px; right: 20px; width: 48px; height: 48px; }
 .feature-main .store-badge svg { width: 32px; height: 32px; }
 @media (max-width: 620px) {
