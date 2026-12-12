@@ -23,6 +23,18 @@ export function routeFromDeepLink(url: string): string | null {
   return null;
 }
 
+/** Avisa quando o app volta do segundo plano, com quanto tempo ficou fora (ms). */
+export function onAppResume(callback: (awayMs: number) => void): () => void {
+  if (!isNative) return () => {};
+  let leftAt = 0;
+  const handle = NativeApp.addListener('appStateChange', ({ isActive }) => {
+    if (!isActive) { leftAt = Date.now(); return; }
+    if (leftAt) callback(Date.now() - leftAt);
+    leftAt = 0;
+  });
+  return () => { handle.then((h) => h.remove()).catch(() => {}); };
+}
+
 /** Vibração curta ao concluir uma ação (lida, salva, arquivada). */
 export function tapFeedback() {
   if (isNative) Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});

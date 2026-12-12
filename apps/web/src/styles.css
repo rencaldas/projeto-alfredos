@@ -608,3 +608,9 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .pull-refresh.busy .pull-spinner { border-color: color-mix(in srgb, var(--blue, #238fff) 25%, transparent); border-top-color: var(--blue, #238fff); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pull-refresh.busy .pull-spinner { animation-duration: 2s; } }
+
+/* ---------- Digital ---------- */
+.unlock-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.unlock-btn svg { width: 22px; height: 22px; }
+.unlock-alt { justify-self: center; padding: 8px 12px; border: 0; background: none; color: #a9d5ff; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.lock-overlay { position: fixed; inset: 0; z-index: 100; overflow: auto; background: var(--canvas); }

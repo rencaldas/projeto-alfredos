@@ -1,12 +1,14 @@
 // Moldura comum: barra superior, faixa dos Alfredos e navegação inferior (celular).
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Category, type Msg } from '../lib/model';
 import { isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { pathFor } from '../lib/routes';
-import { Badge, Icon, useConfirm } from './ui';
+import { Badge, Icon, useConfirm, useToast } from './ui';
+import { biometricAvailable, disableBiometric, enableBiometric } from '../lib/biometric';
+import { biometricEnabled } from '../lib/vault';
 
 interface ShellProps {
   category: Category;
@@ -36,6 +38,16 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
     tapFeedback();
     await Promise.all([client.refetchQueries({ queryKey: ['inbox'] }), client.refetchQueries({ queryKey: ['bot_runs'] })]);
   });
+  const toast = useToast();
+  const [bio, setBio] = useState(biometricEnabled);
+  const [bioAvailable, setBioAvailable] = useState(false);
+  useEffect(() => { if (isNative) biometricAvailable().then(setBioAvailable); }, []);
+  const toggleBio = async () => {
+    if (bio) { await disableBiometric(); setBio(false); toast('Digital desligada'); return; }
+    const ok = await enableBiometric();
+    setBio(ok);
+    toast(ok ? 'Digital ativada' : 'Não foi possível ativar a digital');
+  };
   const askSignOut = async () => {
     if (onSignOut && await confirm({ title: 'Sair da conta?', message: 'Você vai precisar entrar de novo com e-mail e senha.', confirmLabel: 'Sair' })) onSignOut();
   };
@@ -77,6 +89,10 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
             <button className="icon-btn" type="button" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}>
               <Icon name={theme === 'dark' ? 'i-sun' : 'i-moon'} />
             </button>
+            {onSignOut && bioAvailable && (
+              <button className={`top-link${bio ? ' active' : ''}`} type="button" aria-pressed={bio} title={bio ? 'Digital ativada' : 'Ativar digital'}
+                aria-label={bio ? 'Desligar entrada com a digital' : 'Ativar entrada com a digital'} onClick={toggleBio}><Icon name="i-fingerprint" /></button>
+            )}
             {onSignOut && (
               <button className="top-link signout" type="button" aria-label="Sair" title="Sair" onClick={askSignOut}><Icon name="i-logout" /></button>
             )}

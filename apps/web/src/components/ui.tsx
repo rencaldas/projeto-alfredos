@@ -92,7 +92,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 // ---------- Confirmação (antes de ações como sair da conta) ----------
 
-interface ConfirmOptions { title: string; message?: string; confirmLabel?: string; cancelLabel?: string }
+interface ConfirmOptions { title: string; message?: string; confirmLabel?: string; cancelLabel?: string; tone?: 'danger' | 'primary' }
 const ConfirmContext = createContext<(options: ConfirmOptions) => Promise<boolean>>(async () => false);
 export const useConfirm = () => useContext(ConfirmContext);
 
@@ -123,7 +123,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             {options.message && <p>{options.message}</p>}
             <div className="confirm-actions">
               <button type="button" className="toolbar-btn" autoFocus onClick={() => finish(false)}>{options.cancelLabel ?? 'Cancelar'}</button>
-              <button type="button" className="primary-btn danger" onClick={() => finish(true)}>{options.confirmLabel ?? 'Confirmar'}</button>
+              <button type="button" className={`primary-btn${options.tone === 'primary' ? '' : ' danger'}`} onClick={() => finish(true)}>{options.confirmLabel ?? 'Confirmar'}</button>
             </div>
           </div>
         )}
