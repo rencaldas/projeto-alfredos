@@ -171,6 +171,13 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
         </section>
       )}
 
+      {!isNative && (
+        <section className="settings-card" aria-labelledby="ajustes-app">
+          <h2 id="ajustes-app">No celular</h2>
+          <p className="settings-hint settings-hint-flat">Widgets, entrada com a digital e o gráfico do GitHub na tela de bloqueio são recursos do Android: os ajustes deles aparecem aqui quando você abre o app Alfredos no celular.</p>
+        </section>
+      )}
+
       <section className="settings-card" aria-labelledby="ajustes-aparencia">
         <h2 id="ajustes-aparencia">Aparência</h2>
         <Switch label="Modo escuro" on={theme === 'dark'} onToggle={onToggleTheme} />

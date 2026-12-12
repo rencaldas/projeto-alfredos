@@ -36,7 +36,7 @@ final class GitHubContributions {
     private static final Pattern TOTAL = Pattern.compile("([\\d,.]+)\\s+contributions?\\s+in\\s+the\\s+last\\s+year");
 
     private static final int[] LIGHT = { 0xFFEBEDF0, 0xFF9BE9A8, 0xFF40C463, 0xFF30A14E, 0xFF216E39 };
-    private static final int[] DARK = { 0x2EFFFFFF, 0xFF0E4429, 0xFF006D32, 0xFF26A641, 0xFF39D353 };
+    private static final int[] DARK = { 0xFF2C4058, 0xFF0E4429, 0xFF006D32, 0xFF26A641, 0xFF39D353 };
 
     private GitHubContributions() {}
 

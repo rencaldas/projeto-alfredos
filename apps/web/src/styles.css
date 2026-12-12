@@ -351,7 +351,7 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 @media (max-width: 900px) {
   .topbar-inner { padding: 10px 14px; gap: 10px; }
   .top-tabs, .top-link { display: none; }
-  .top-link.signout, .top-link.settings-link { display: inline-grid; }
+  .top-link.settings-link { display: inline-grid; }
   .nav-bots { padding-left: 0; border-left: 0; gap: 6px; }
   .nav-bot .bot-badge { width: 32px; height: 32px; border-radius: 10px; }
   .nav-bot .bot-badge svg { width: 18px; height: 18px; }
@@ -395,7 +395,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
   .showcase-chevron { right: 12px; bottom: 12px; width: 32px; height: 32px; }
 }
 @media (max-width: 420px) {
-  .brand > span:last-child { display: none; }
   .feature-main { min-height: 292px; padding: 20px; }
   .feature-main strong { font-size: 31px; }
   .week-rail { gap: 10px; }
@@ -620,6 +619,7 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .settings-card { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .settings-card h2 { margin: 0; font: 700 18px/1.2 "Space Grotesk", sans-serif; letter-spacing: -.03em; }
 .settings-hint { margin: -8px 0 0; color: var(--muted); font-size: 13px; }
+.settings-hint-flat { margin: 0; line-height: 1.5; }
 .widget-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .widget-list li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-soft); }
 .widget-copy, .setting-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }

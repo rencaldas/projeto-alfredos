@@ -75,8 +75,7 @@ function Screen({ category }: { category: Category | 'message' | 'settings' }) {
   }
 
   return (
-    <Shell category={resolved} messages={inbox.messages} theme={theme} onToggleTheme={toggleTheme}
-      onSignOut={isDemo ? undefined : signOut} host={resolved === 'dashboard' && !isNative && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
+    <Shell category={resolved} messages={inbox.messages} host={resolved === 'dashboard' && !isNative && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
       {content}
     </Shell>
   );

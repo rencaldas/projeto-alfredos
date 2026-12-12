@@ -94,7 +94,7 @@ public class GitHubWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.gh_total, totalText(data.total));
         views.setTextViewText(R.id.gh_streak, streakText(data.streak()));
         views.setTextViewText(R.id.gh_updated, "atualizado " + DateFormat.getTimeFormat(context).format(new Date(data.fetchedAt)));
-        views.setImageViewBitmap(R.id.gh_graph, GitHubContributions.render(data, weeksFor(options), Widgets.isNight(context)));
+        views.setImageViewBitmap(R.id.gh_graph, GitHubContributions.render(data, weeksFor(options), true));
         return views;
     }
 }

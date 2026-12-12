@@ -6,21 +6,17 @@ import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Cate
 import { isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { pathFor } from '../lib/routes';
-import { Badge, Icon, useConfirm } from './ui';
+import { Badge, Icon } from './ui';
 
 interface ShellProps {
   category: Category | 'settings';
   messages: Msg[];
-  theme: 'dark' | 'light';
-  onToggleTheme: () => void;
-  onSignOut?: () => void;
   host?: ReactNode;
   children: ReactNode;
 }
 
-export function Shell({ category, messages, theme, onToggleTheme, onSignOut, host, children }: ShellProps) {
+export function Shell({ category, messages, host, children }: ShellProps) {
   const navigate = useNavigate();
-  const confirm = useConfirm();
   const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
   // Clicar no Alfredo já selecionado volta para todas as mensagens.
   const go = (key: Category) => {
@@ -36,9 +32,6 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
     tapFeedback();
     await Promise.all([client.refetchQueries({ queryKey: ['inbox'] }), client.refetchQueries({ queryKey: ['bot_runs'] })]);
   });
-  const askSignOut = async () => {
-    if (onSignOut && await confirm({ title: 'Sair da conta?', message: 'Você vai precisar entrar de novo com e-mail e senha.', confirmLabel: 'Sair' })) onSignOut();
-  };
 
   return (
     <>
@@ -74,14 +67,8 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
           <div className="top-actions">
             <button className={`top-link${category === 'saved' ? ' active' : ''}`} type="button" aria-label="Salvos" title="Salvos" onClick={() => go('saved')}><Icon name="saved" /></button>
             <button className={`top-link${category === 'archived' ? ' active' : ''}`} type="button" aria-label="Arquivadas" title="Arquivadas" onClick={() => go('archived')}><Icon name="archived" /></button>
-            <button className="icon-btn" type="button" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}>
-              <Icon name={theme === 'dark' ? 'i-sun' : 'i-moon'} />
-            </button>
             <button className={`top-link settings-link${category === 'settings' ? ' active' : ''}`} type="button" aria-label="Ajustes" title="Ajustes"
               aria-current={category === 'settings' ? 'page' : undefined} onClick={() => navigate('/ajustes')}><Icon name="i-settings" /></button>
-            {onSignOut && (
-              <button className="top-link signout" type="button" aria-label="Sair" title="Sair" onClick={askSignOut}><Icon name="i-logout" /></button>
-            )}
           </div>
         </div>
       </header>
