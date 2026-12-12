@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 import { loadHistory, markSent, saveHistory, uniqueUnsent } from './history.mjs';
 import { escapeHtml, hashAlertId } from './sentinela-security.mjs';
 import { parseCsprojPackages, parsePomDependencies } from './sentinela-xml.mjs';
-import { optionalEnv, requireEnv, sendTelegramMessage } from './telegram.mjs';
+import { optionalEnv, requireEnv, sendTelegramMessage, telegramEnabled } from './telegram.mjs';
 import { createInbox } from './app-inbox.mjs';
 import { buildAlertMessage, buildReportMessage } from './sentinela-inbox.mjs';
 
@@ -29,12 +29,13 @@ const maxAlerts = numberEnv('SENTINELA_MAX_ALERTS', DEFAULT_MAX_ALERTS);
 const maxDependenciesPerRepo = numberEnv('SENTINELA_MAX_DEPENDENCIES_PER_REPO', DEFAULT_MAX_DEPENDENCIES_PER_REPO);
 const includeArchived = boolEnv('SENTINELA_INCLUDE_ARCHIVED', false);
 const updateMajorGap = numberEnv('SENTINELA_UPDATE_MAJOR_GAP', DEFAULT_UPDATE_MAJOR_GAP);
+const telegramOn = telegramEnabled();
 
-if (!botToken) {
+if (telegramOn && !botToken) {
   requireEnv('ALFREDO_SENTINELA_BOT_TOKEN');
 }
 
-if (!chatId) {
+if (telegramOn && !chatId) {
   requireEnv('ALFREDO_SENTINELA_BOT_CHAT_ID');
 }
 
@@ -42,10 +43,12 @@ if (!githubToken) {
   requireEnv('ALFREDO_SENTINELA_GITHUB_TOKEN');
 }
 
-// Modo duplo: o Telegram segue como canal principal e o app recebe o relatório e os alertas.
-// Falhas do app só geram aviso anônimo (ver app-inbox.mjs). Se o bot quebrar no meio, a execução
-// fica como "running" no app e o Actions mostra a falha.
-const inbox = createInbox('sentinela');
+// Modo duplo: o Telegram segue como canal principal e o app recebe o relatório e os alertas;
+// falhas do app só geram aviso anônimo. Com TELEGRAM_ENABLED=false o app é o único canal e falhar
+// nele derruba a execução (ver app-inbox.mjs). Se o bot quebrar no meio, a execução fica como
+// "running" no app e o Actions mostra a falha.
+if (!telegramOn) console.log('[telegram] desligado (TELEGRAM_ENABLED=false); o app é o único canal.');
+const inbox = createInbox('sentinela', { strict: !telegramOn });
 await inbox.startRun();
 
 const history = await loadHistory(HISTORY_PATH);
@@ -121,22 +124,23 @@ const alertCandidates = [...criticalAlerts, ...vulnerableAlerts, ...outdatedAler
 const unsentAlerts = uniqueUnsent(alertCandidates, history, hashedAlertId).slice(0, maxAlerts);
 
 const summary = buildSummary({ audits, allDependencies, vulnerableAlerts, outdatedAlerts, selectedRepositories });
-const message = buildTelegramReport(summary, unsentAlerts);
+if (telegramOn) {
+  await sendTelegramMessage({ botToken, chatId, text: buildTelegramReport(summary, unsentAlerts) });
+}
 
-await sendTelegramMessage({ botToken, chatId, text: message });
+// Publica antes de marcar: sem Telegram, uma falha aqui não pode tirar os alertas da fila.
+const runKey = `${process.env.GITHUB_RUN_ID || Date.now()}-${process.env.GITHUB_RUN_ATTEMPT || 1}`;
+await inbox.publish(buildReportMessage({ ...summary, newAlerts: unsentAlerts.length }, { runKey }));
+for (const alert of unsentAlerts) {
+  await inbox.publish(buildAlertMessage(toAppAlert(alert)));
+}
 
 for (const alert of unsentAlerts) {
   markSent(history, hashedAlertId(alert));
 }
 
 await saveHistory(history);
-console.log(`Relatório enviado. Repositórios: ${selectedRepositories.length}. Alertas novos: ${unsentAlerts.length}.`);
-
-const runKey = `${process.env.GITHUB_RUN_ID || Date.now()}-${process.env.GITHUB_RUN_ATTEMPT || 1}`;
-await inbox.publish(buildReportMessage({ ...summary, newAlerts: unsentAlerts.length }, { runKey }));
-for (const alert of unsentAlerts) {
-  await inbox.publish(buildAlertMessage(toAppAlert(alert)));
-}
+console.log(`Relatório ${telegramOn ? 'enviado' : 'gerado'}. Repositórios: ${selectedRepositories.length}. Alertas novos: ${unsentAlerts.length}.`);
 if (inbox.enabled) {
   console.log(`[app] ${inbox.stats.created} nova(s), ${inbox.stats.errors} erro(s).`);
 }

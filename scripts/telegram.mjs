@@ -11,6 +11,16 @@ export function requireEnv(name) {
   return value.trim();
 }
 
+/**
+ * Chave do corte do Telegram (etapa 6). Sem TELEGRAM_ENABLED, ou com qualquer valor que não
+ * seja de desligar, os bots seguem no modo duplo. Com "false" (ou 0/off/no/nao), nada vai
+ * para o Telegram e o app vira o único canal.
+ */
+export function telegramEnabled(env = process.env) {
+  const value = String(env.TELEGRAM_ENABLED ?? '').trim().toLowerCase();
+  return !['false', '0', 'off', 'no', 'nao'].includes(value);
+}
+
 export function optionalEnv(name, fallback) {
   const value = process.env[name];
   return value && value.trim() !== '' ? value.trim() : fallback;

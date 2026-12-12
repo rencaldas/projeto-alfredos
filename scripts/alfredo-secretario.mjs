@@ -1,5 +1,5 @@
 import { loadHistory, markSent, saveHistory, wasSent } from './history.mjs';
-import { optionalEnv, requireEnv, sendTelegramMessage } from './telegram.mjs';
+import { optionalEnv, requireEnv, sendTelegramMessage, telegramEnabled } from './telegram.mjs';
 import { generateStructuredReport } from './gemini.mjs';
 import { searchGupyJobs } from './gupy.mjs';
 import { filterJobs, hashJobId, loadVagasConfig, trimAtSentence, workplaceLabel } from './vagas.mjs';
@@ -23,9 +23,14 @@ const geminiApiKey = optionalEnv('ALFREDO_SECRETARIO_GEMINI_API_KEY', process.en
 const geminiModel = optionalEnv('GEMINI_MODEL', DEFAULT_GEMINI_MODEL);
 const perfil = optionalEnv('ALFREDO_SECRETARIO_PERFIL', '');
 const dryRun = boolEnv('ALFREDO_SECRETARIO_DRY_RUN', false);
+const telegramOn = telegramEnabled();
+// O histórico guarda HMACs dos ids das vagas. A chave sempre foi o token do bot; para poder
+// apagar o token depois do corte do Telegram, ALFREDO_SECRETARIO_HASH_KEY assume com o mesmo valor.
+const hashKey = optionalEnv('ALFREDO_SECRETARIO_HASH_KEY', botToken);
 
-if (!botToken) requireEnv('ALFREDO_SECRETARIO_BOT_TOKEN');
-if (!chatId) requireEnv('ALFREDO_SECRETARIO_BOT_CHAT_ID');
+if (!hashKey) requireEnv('ALFREDO_SECRETARIO_HASH_KEY');
+if (telegramOn && !botToken) requireEnv('ALFREDO_SECRETARIO_BOT_TOKEN');
+if (telegramOn && !chatId) requireEnv('ALFREDO_SECRETARIO_BOT_CHAT_ID');
 if (!geminiApiKey) requireEnv('ALFREDO_SECRETARIO_GEMINI_API_KEY');
 if (!perfil) requireEnv('ALFREDO_SECRETARIO_PERFIL');
 
@@ -34,11 +39,13 @@ console.log(`[Alfredo Secretário] Iniciando busca de vagas. Modelo Gemini: ${ge
 
 const config = await loadVagasConfig(CONFIG_PATH);
 const history = await loadHistory(HISTORY_PATH);
-const historyKey = (job) => hashJobId(job.id, botToken);
+const historyKey = (job) => hashJobId(job.id, hashKey);
 
 // Modo duplo: o Telegram segue como canal principal e o app recebe uma cópia de cada vaga
-// enviada. Falhas do app só geram aviso anônimo (ver app-inbox.mjs). No modo teste o app fica de fora.
-const inbox = createInbox('secretario', dryRun ? { env: {} } : {});
+// enviada; falhas do app só geram aviso anônimo. Com TELEGRAM_ENABLED=false o app é o único
+// canal e falhar nele derruba a execução (ver app-inbox.mjs). No modo teste o app fica de fora.
+if (!dryRun && !telegramOn) console.log('[telegram] desligado (TELEGRAM_ENABLED=false); o app é o único canal.');
+const inbox = createInbox('secretario', dryRun ? { env: {} } : { strict: !telegramOn });
 await inbox.startRun();
 
 try {
@@ -94,15 +101,16 @@ async function run() {
   for (const item of detailed) {
     const texts = await generateTextsSafely(item.job);
     await sendJobMessages(buildJobSections({ ...item, texts }));
-    markSent(history, historyKey(item.job));
+    // Publica antes de marcar: sem Telegram, uma falha aqui não pode tirar a vaga da fila.
     await inbox.publish(buildJobMessage({ ...item, texts }, historyKey(item.job)));
+    markSent(history, historyKey(item.job));
   }
 
   if (extras.length > 0) {
     await sendTelegram(buildExtrasMessage(extras));
     for (const item of extras) {
-      markSent(history, historyKey(item.job));
       await inbox.publish(buildJobMessage(item, historyKey(item.job)));
+      markSent(history, historyKey(item.job));
     }
   }
 
@@ -381,6 +389,7 @@ async function sendTelegram(text) {
     console.log(`\n----- [modo teste] mensagem do Telegram -----\n${text}\n`);
     return;
   }
+  if (!telegramOn) return;
 
   await withRetry(() => sendTelegramMessage({ botToken, chatId, text }), {
     retries: 3,

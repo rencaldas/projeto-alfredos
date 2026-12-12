@@ -9,3 +9,5 @@ yarn-error.log*
 pnpm-debug.log*
 supabase/.temp/
 apps/web/dist/
+# Firebase: configuração do app Android, fica só na máquina
+apps/web/android/app/google-services.json

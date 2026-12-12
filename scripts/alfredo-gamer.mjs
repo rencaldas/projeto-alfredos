@@ -12,7 +12,8 @@ import {
   editTelegramCaption,
   optionalEnv,
   requireEnv,
-  sendTelegramPhoto
+  sendTelegramPhoto,
+  telegramEnabled
 } from './telegram.mjs';
 import { createInbox } from './app-inbox.mjs';
 import { loadAppState, saveAppState, syncGamesToApp } from './gamer-inbox.mjs';
@@ -39,20 +40,23 @@ const extraChatIds = (optionalEnv('ALFREDO_GAMER_BOT_EXTRA_CHAT_IDS', '') || '')
   .filter(Boolean);
 const gamerPowerUrl = optionalEnv('GAMERPOWER_URL', DEFAULT_GAMERPOWER_URL);
 const maxItems = Number(optionalEnv('GAMES_MAX_ITEMS', String(DEFAULT_MAX_ITEMS)));
+const telegramOn = telegramEnabled();
 
-if (!botToken) {
+if (telegramOn && !botToken) {
   requireEnv('ALFREDO_GAMER_BOT_TOKEN');
 }
 
-if (!chatId) {
+if (telegramOn && !chatId) {
   requireEnv('ALFREDO_GAMER_BOT_CHAT_ID');
 }
 
-const chatIds = [...new Set([chatId, ...extraChatIds])];
+const chatIds = telegramOn ? [...new Set([chatId, ...extraChatIds])] : [];
 
-// Modo duplo: o Telegram segue como canal principal e o app recebe uma cópia.
-// Falhas do app só geram aviso (ver app-inbox.mjs).
-const inbox = createInbox('gamer');
+// Modo duplo: o Telegram segue como canal principal e o app recebe uma cópia; falhas do app só
+// geram aviso. Com TELEGRAM_ENABLED=false o app é o único canal e falhar nele derruba a execução
+// (ver app-inbox.mjs). O histórico do Telegram continua sendo marcado, para religar sem enxurrada.
+if (!telegramOn) console.log('[telegram] desligado (TELEGRAM_ENABLED=false); o app é o único canal.');
+const inbox = createInbox('gamer', { strict: !telegramOn });
 await inbox.startRun();
 
 try {
@@ -118,6 +122,7 @@ Termina em: ${game.end_date || 'Nao informado'}`;
 
     const sentMessages = [];
 
+    // Sem Telegram, chatIds fica vazio e o laço não envia nada.
     for (const [chatIndex, recipientChatId] of chatIds.entries()) {
       const result = await sendTelegramPhoto({
         botToken,
@@ -151,7 +156,7 @@ Termina em: ${game.end_date || 'Nao informado'}`;
     });
     await saveDailyLog(dailyLog);
 
-    console.log(`Jogo enviado: ${game.title}`);
+    console.log(telegramOn ? `Jogo enviado: ${game.title}` : `Jogo registrado: ${game.title}`);
   }
 
   const appState = await loadAppState(APP_STATE_PATH);
@@ -178,7 +183,7 @@ async function notifyExpiredGiveaways(store, token) {
   for (const [gameId, entry] of newlyExpired) {
     const caption = buildExpiredCaption(entry.title);
 
-    for (const message of entry.messages) {
+    for (const message of telegramOn ? entry.messages : []) {
       await notifyExpiredMessage({
         botToken: token,
         chatId: chatIds[message.chatIndex],

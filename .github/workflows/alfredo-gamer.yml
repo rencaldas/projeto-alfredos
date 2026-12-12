@@ -30,16 +30,31 @@ jobs:
 
       - name: Validar configuracao
         run: |
-          if [ -z "${ALFREDO_GAMER_BOT_TOKEN:-${TELEGRAM_GAMER_BOT_TOKEN:-$TELEGRAM_BOT_TOKEN}}" ]; then
+          # Corte do Telegram (etapa 6): a variavel de repositorio TELEGRAM_ENABLED=false desliga o Telegram
+          # e o app vira o unico canal. Sem ela, os bots seguem no modo duplo.
+          case "${TELEGRAM_ENABLED,,}" in
+            false|0|off|no|nao) telegram=off ;;
+            *) telegram=on ;;
+          esac
+
+          if [ "$telegram" = "off" ] && { [ -z "${ALFREDOS_INGEST_URL}" ] || [ -z "${ALFREDOS_INGEST_SECRET}" ]; }; then
+            echo "::error::Com TELEGRAM_ENABLED=false o app e o unico canal: configure ALFREDOS_INGEST_URL e ALFREDOS_INGEST_SECRET."
+            exit 1
+          fi
+
+          if [ "$telegram" = "on" ] && [ -z "${ALFREDO_GAMER_BOT_TOKEN:-${TELEGRAM_GAMER_BOT_TOKEN:-$TELEGRAM_BOT_TOKEN}}" ]; then
             echo "::error::Configure ALFREDO_GAMER_BOT_TOKEN em Settings > Secrets and variables > Actions."
             exit 1
           fi
 
-          if [ -z "${ALFREDO_GAMER_BOT_CHAT_ID:-${TELEGRAM_GAMER_CHAT_ID:-$TELEGRAM_CHAT_ID}}" ]; then
+          if [ "$telegram" = "on" ] && [ -z "${ALFREDO_GAMER_BOT_CHAT_ID:-${TELEGRAM_GAMER_CHAT_ID:-$TELEGRAM_CHAT_ID}}" ]; then
             echo "::error::Configure ALFREDO_GAMER_BOT_CHAT_ID em Settings > Secrets and variables > Actions."
             exit 1
           fi
         env:
+          TELEGRAM_ENABLED: ${{ vars.TELEGRAM_ENABLED }}
+          ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
+          ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}
           ALFREDO_GAMER_BOT_TOKEN: ${{ secrets.ALFREDO_GAMER_BOT_TOKEN }}
           ALFREDO_GAMER_BOT_CHAT_ID: ${{ secrets.ALFREDO_GAMER_BOT_CHAT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -50,6 +65,7 @@ jobs:
       - name: Executar Alfredo Gamer
         run: npm run alfredo:gamer
         env:
+          TELEGRAM_ENABLED: ${{ vars.TELEGRAM_ENABLED }}
           ALFREDO_GAMER_BOT_TOKEN: ${{ secrets.ALFREDO_GAMER_BOT_TOKEN }}
           ALFREDO_GAMER_BOT_CHAT_ID: ${{ secrets.ALFREDO_GAMER_BOT_CHAT_ID }}
           ALFREDO_GAMER_BOT_EXTRA_CHAT_IDS: ${{ secrets.ALFREDO_GAMER_BOT_EXTRA_CHAT_IDS }}
