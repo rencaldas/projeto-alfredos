@@ -1,5 +1,9 @@
 // Arrastar o dedo para o lado na própria tela passa de seção (Painel, Mensagens, Salvos, Arquivo),
 // como páginas lado a lado: dedo para a esquerda traz a próxima, para a direita volta à anterior.
+//
+// Para o movimento ficar liso: só transform e opacity mudam (a placa de vídeo compõe, sem refazer
+// layout), no máximo uma vez por quadro, e a seção nova só é montada depois que a antiga saiu de
+// cena — o trabalho pesado do React acontece com a tela já invisível.
 import { useEffect, useRef, type RefObject } from 'react';
 
 /** Distância mínima (px) para o arraste trocar de seção. */
@@ -8,6 +12,8 @@ export const PAGE_SWIPE_AT = 72;
 export const PAGE_SWIPE_FLICK = 0.45;
 /** Começar colado na borda é o gesto de voltar do Android, não troca de seção. */
 export const EDGE_GUARD = 24;
+/** Duração (ms) da saída da seção antiga. */
+export const LEAVE_MS = 140;
 
 /**
  * Para qual seção o arraste leva, ou null quando não vale: curto e lento, mais vertical que
@@ -38,6 +44,20 @@ function blocked(target: EventTarget | null, root: HTMLElement): boolean {
 let pendingEnter: 'from-right' | 'from-left' | null = null;
 export const takeEnter = () => { const value = pendingEnter; pendingEnter = null; return value; };
 
+/** Seção nova montada: tira o estado de saída e anima a entrada pelo lado certo. */
+export function enterPage(el: HTMLElement) {
+  const enter = takeEnter();
+  el.style.transition = '';
+  el.style.transform = '';
+  el.style.opacity = '';
+  if (!enter) { el.style.willChange = ''; return () => {}; }
+  el.style.willChange = 'transform, opacity';
+  el.classList.remove('enter-from-right', 'enter-from-left');
+  el.classList.add(`enter-${enter}`);
+  const t = window.setTimeout(() => { el.classList.remove(`enter-${enter}`); el.style.willChange = ''; }, 300);
+  return () => window.clearTimeout(t);
+}
+
 interface Drag { x: number; y: number; t: number; dx: number; dy: number; horizontal: boolean | null }
 
 /**
@@ -53,19 +73,29 @@ export function usePageSwipe(ref: RefObject<HTMLElement | null>, current: number
     const root = ref.current;
     if (!root) return;
     let drag: Drag | null = null;
+    let frame = 0;
+    let shift = 0;
     let swallowUntil = 0;
+    let leaving = false;
 
-    const reset = (animate: boolean) => {
-      root.style.transition = animate ? 'transform .22s cubic-bezier(.22,1,.36,1), opacity .22s' : '';
+    const paint = () => {
+      frame = 0;
+      root.style.transform = `translate3d(${shift}px, 0, 0)`;
+      root.style.opacity = String(1 - Math.min(Math.abs(shift) / window.innerWidth, 0.3));
+    };
+
+    const settle = () => {
+      if (frame) { cancelAnimationFrame(frame); frame = 0; }
+      root.style.transition = 'transform .2s cubic-bezier(.22,1,.36,1), opacity .2s';
       root.style.transform = '';
       root.style.opacity = '';
-      if (animate) window.setTimeout(() => { root.style.transition = ''; }, 240);
+      window.setTimeout(() => { if (!drag && !leaving) { root.style.transition = ''; root.style.willChange = ''; } }, 220);
     };
 
     const onStart = (event: TouchEvent) => {
       const touch = event.touches[0];
       const width = window.innerWidth;
-      if (event.touches.length !== 1 || latest.current.current < 0 || touch.clientX < EDGE_GUARD || touch.clientX > width - EDGE_GUARD
+      if (leaving || event.touches.length !== 1 || latest.current.current < 0 || touch.clientX < EDGE_GUARD || touch.clientX > width - EDGE_GUARD
         || blocked(event.target, root)) { drag = null; return; }
       drag = { x: touch.clientX, y: touch.clientY, t: event.timeStamp, dx: 0, dy: 0, horizontal: null };
     };
@@ -80,14 +110,15 @@ export function usePageSwipe(ref: RefObject<HTMLElement | null>, current: number
         // A rolagem vertical tem prioridade: só vira troca de seção quando o movimento é claramente de lado.
         drag.horizontal = Math.abs(drag.dx) > Math.abs(drag.dy) * 1.3;
         if (!drag.horizontal) { drag = null; return; }
+        // A tela vira uma camada própria só durante o gesto.
+        root.style.transition = '';
+        root.style.willChange = 'transform, opacity';
       }
       const { current: index, count: total } = latest.current;
       const edge = (drag.dx > 0 && index === 0) || (drag.dx < 0 && index === total - 1);
       // Na ponta a tela resiste, para mostrar que não há seção daquele lado.
-      const shift = drag.dx * (edge ? 0.15 : 0.45);
-      root.style.transition = '';
-      root.style.transform = `translateX(${shift}px)`;
-      root.style.opacity = String(1 - Math.min(Math.abs(shift) / window.innerWidth, 0.35));
+      shift = drag.dx * (edge ? 0.12 : 0.5);
+      if (!frame) frame = requestAnimationFrame(paint);
     };
 
     const onEnd = (event: TouchEvent) => {
@@ -98,10 +129,21 @@ export function usePageSwipe(ref: RefObject<HTMLElement | null>, current: number
       swallowUntil = event.timeStamp + 350;
       const { current: index, count: total, onGo } = latest.current;
       const target = event.type === 'touchend' ? pageSwipeTarget(index, total, d.dx, d.dy, event.timeStamp - d.t) : null;
-      if (target === null) { reset(true); return; }
-      pendingEnter = target > index ? 'from-right' : 'from-left';
-      reset(false);
-      onGo(target);
+      if (target === null) { settle(); return; }
+      if (frame) { cancelAnimationFrame(frame); frame = 0; }
+      // A seção atual sai para o lado do dedo; só então a nova é montada (enterPage tira a saída).
+      leaving = true;
+      const forward = target > index;
+      root.style.transition = `transform ${LEAVE_MS}ms cubic-bezier(.4,0,1,1), opacity ${LEAVE_MS}ms linear`;
+      root.style.transform = `translate3d(${forward ? -18 : 18}vw, 0, 0)`;
+      root.style.opacity = '0';
+      window.setTimeout(() => {
+        leaving = false;
+        pendingEnter = forward ? 'from-right' : 'from-left';
+        onGo(target);
+        // Se a troca não acontecer (rota igual), a tela não pode ficar invisível.
+        window.setTimeout(() => { if (root.style.opacity === '0') { takeEnter(); settle(); } }, 400);
+      }, LEAVE_MS);
     };
 
     const onClick = (event: MouseEvent) => {
@@ -116,6 +158,7 @@ export function usePageSwipe(ref: RefObject<HTMLElement | null>, current: number
     root.addEventListener('touchcancel', onEnd);
     root.addEventListener('click', onClick, true);
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       root.removeEventListener('touchstart', onStart);
       root.removeEventListener('touchmove', onMove);
       root.removeEventListener('touchend', onEnd);

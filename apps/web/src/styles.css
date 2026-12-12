@@ -258,9 +258,15 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .inbox-head h1 { margin: 0; font: 700 clamp(26px, 2.6vw, 34px)/1.1 "Space Grotesk", sans-serif; letter-spacing: -.05em; }
 .inbox-count { color: var(--muted); font-size: 13px; font-weight: 600; }
 .inbox-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 26px; }
-.inbox-command-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-.sort-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
-.sort-control select, .toolbar-btn { min-height: 39px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; }
+.search-row { display: flex; gap: 8px; order: 2; width: min(420px, 100%); margin-left: auto; }
+.search-row .search-wrap { flex: 1; width: auto; margin: 0; }
+.sort-btn { display: grid; place-items: center; flex: none; width: 41px; height: 41px; padding: 0; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--text); transition: border-color .2s; }
+.sort-btn:hover { border-color: var(--blue); }
+.sort-btn svg { width: 19px; height: 19px; transition: transform .2s; }
+.sort-btn[data-sort="oldest"] { border-color: var(--blue); background: var(--blue-soft); }
+.sort-btn[data-sort="oldest"] svg { transform: scaleX(-1); }
+.select-btn { margin-left: auto; }
+.toolbar-btn { min-height: 39px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; }
 .toolbar-btn { display: inline-flex; align-items: center; gap: 7px; transition: border-color .2s; }
 .toolbar-btn:hover { border-color: var(--blue); }
 .toolbar-btn[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
@@ -372,7 +378,8 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
   .feature-card.bot-news, .feature-card.bot-game { grid-column: 1 / -1; }
   .feature-card { min-height: 130px; }
   .dashboard-columns { grid-template-columns: 1fr; }
-  .search-wrap { order: -1; width: 100%; margin-left: 0; }
+  .search-row { order: -1; width: 100%; margin-left: 0; }
+  .filter-row { width: 100%; }
   .showcase-content { padding: 18px 16px 24px; }
   .bottom-nav { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 6px 5px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
   .bottom-nav button { display: grid; justify-items: center; gap: 2px; min-height: 53px; padding: 5px 1px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 10px; font-weight: 600; }
@@ -424,7 +431,7 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 :root[data-theme="dark"] .top-tabs { background: #101824; border-color: #2a3d52; }
 :root[data-theme="dark"] .top-tab::before { background: linear-gradient(90deg, #4ba3e8, #2a5fb4); }
 .bot-tile, .week-item, .host, .feature-main, .feature-card, .bot-panel, .showcase, .empty { border-radius: 6px; }
-.top-tabs, .icon-btn, .sort-control select, .toolbar-btn, .search-wrap input, .bulk-bar, .bulk-bar button, .primary-btn, .feature-cta, .host-actions button, .host-bubble, .copy-block, .copy-head button, .chip, .stream-thumb, .agent-status .stream-thumb, .toast, .select-check { border-radius: 4px; }
+.top-tabs, .icon-btn, .sort-btn, .toolbar-btn, .search-wrap input, .bulk-bar, .bulk-bar button, .primary-btn, .feature-cta, .host-actions button, .host-bubble, .copy-block, .copy-head button, .chip, .stream-thumb, .agent-status .stream-thumb, .toast, .select-check { border-radius: 4px; }
 .top-tab, .filter-btn, .bot-tile-copy small, .feature-kicker, .new-tag, .bottom-nav button { border-radius: 3px; }
 .bot-badge, .bot-tile .bot-badge, .showcase-head .bot-badge { border-radius: 8px; }
 .nav-bot .bot-badge { border-radius: 7px; }
@@ -444,6 +451,21 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .deal-tag b { padding: 0 8px; background: #4b6b23; color: #c6f15a; }
 .deal-tag span { padding: 0 11px; background: #0f1721eb; color: #eef6e2; }
 .deal-tag.ended span { color: #9aa7b5; font-weight: 700; }
+/* Logo da loja no canto da capa: fundo na cor da marca, desenho branco. */
+.store-badge { position: absolute; z-index: 2; top: 14px; right: 14px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: #121212; box-shadow: 0 6px 16px -8px #000c, inset 0 0 0 1px #ffffff1f; }
+.store-badge svg { width: 28px; height: 28px; fill: #fff; }
+.store-badge.store-steam { background: #171d25; }
+.store-badge.store-gog { background: #86328a; }
+.store-badge.store-itch { background: #fa5c5c; }
+.store-badge.store-ubisoft { background: #0a5ad6; }
+.feature-card .store-badge { display: none; }
+.feature-main .store-badge { top: auto; bottom: 20px; right: 20px; width: 48px; height: 48px; }
+.feature-main .store-badge svg { width: 32px; height: 32px; }
+@media (max-width: 620px) {
+  .store-badge { top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 9px; }
+  .store-badge svg { width: 24px; height: 24px; }
+  .feature-main .store-badge { bottom: 14px; right: 14px; width: 40px; height: 40px; }
+}
 .feature-card .deal-tag { right: 10px; bottom: 10px; height: 26px; font-size: 12px; line-height: 26px; }
 .feature-main .deal-tag { top: 20px; right: 20px; bottom: auto; height: 36px; font-size: 16px; line-height: 36px; }
 .feature-main .deal-tag b { padding: 0 10px; }
@@ -501,23 +523,26 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .article { padding: 26px 32px 28px 90px; }
 .article > * { max-width: 720px; }
 .article > .article-foot { max-width: none; }
-.article-lede { margin: 0; color: var(--text); font: 400 21px/1.55 "Newsreader", Georgia, serif; }
+/* Detalhe com uma família só (DM Sans), sem itálico nem serifa: tamanhos e pesos fazem a hierarquia. */
+.article, .showcase.open .showcase-title { font-family: "DM Sans", system-ui, sans-serif; }
+.showcase.open .showcase-title { font-weight: 700; letter-spacing: -.015em; }
+.article-lede { margin: 0; color: var(--text); font: 500 18px/1.6 "DM Sans", system-ui, sans-serif; }
 .article-section { margin-top: 26px; }
-.article-section h3 { margin: 0 0 8px; color: var(--bot-ink); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-.article-section p { margin: 0; color: var(--paper-ink); font: 400 18.5px/1.7 "Newsreader", Georgia, serif; }
-.pull-quote { margin: 0; padding: 2px 0 2px 18px; border-left: 3px solid var(--bot); color: var(--text); font: italic 400 20px/1.55 "Newsreader", Georgia, serif; }
+.article-section h3 { margin: 0 0 8px; color: var(--bot-ink); font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.article-section p { margin: 0; color: var(--paper-ink); font: 400 16.5px/1.7 "DM Sans", system-ui, sans-serif; }
+.pull-quote { margin: 0; padding: 2px 0 2px 16px; border-left: 3px solid var(--bot); color: var(--paper-ink); font: 400 16.5px/1.7 "DM Sans", system-ui, sans-serif; }
 .fact-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px 22px; margin: 24px 0 0; padding: 14px 0 0; border-top: 2px solid var(--bot); }
-.fact-box dt { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.fact-box dt { color: var(--muted); font-size: 13px; font-weight: 500; }
 .fact-box dd { margin: 4px 0 0; color: var(--text); font-size: 15.5px; font-weight: 700; overflow-wrap: anywhere; }
 .read-more { margin: 0; padding: 0; list-style: none; }
 .read-more a { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--bot) 60%, transparent); text-underline-offset: 4px; }
 .read-more svg { width: 16px; height: 16px; color: var(--bot-ink); }
 .article .copy-block { max-width: none; margin-top: 12px; border: 0; border-left: 3px solid color-mix(in srgb, var(--bot) 55%, transparent); border-radius: 0; background: color-mix(in srgb, var(--bot) 5%, var(--paper)); }
 .article .copy-head { padding: 10px 12px 0 18px; border: 0; background: none; }
-.article .copy-head strong { color: var(--bot-ink); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.article .copy-head strong { color: var(--bot-ink); font-size: 14px; font-weight: 700; }
 .article .copy-head button { min-height: 30px; border: 0; background: none; color: var(--muted); }
 .article .copy-head button:hover { color: var(--text); }
-.article .copy-block p { padding: 6px 18px 16px; color: var(--paper-ink); font: 400 17px/1.65 "Newsreader", Georgia, serif; }
+.article .copy-block p { padding: 6px 18px 16px; color: var(--paper-ink); font: 400 16px/1.65 "DM Sans", system-ui, sans-serif; }
 .article-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
 .article-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .article-note { color: var(--muted); font-size: 13.5px; }
@@ -529,9 +554,8 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .article-tool[aria-pressed="true"] svg { fill: currentColor; }
 @media (max-width: 620px) {
   .article { padding: 20px 18px 24px 71px; }
-  .article-lede { font-size: 19px; }
-  .article-section p { font-size: 17px; }
-  .pull-quote { font-size: 18px; }
+  .article-lede { font-size: 17px; }
+  .article-section p, .pull-quote { font-size: 16px; }
 }
 @media (max-width: 420px) { .article { padding-left: 18px; } .article-tool span { display: none; } }
 /* Saudação acima dos botões dos Alfredos. */
@@ -579,10 +603,12 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 /* Arrastar para o lado na tela troca de seção (ver swipeNav.ts): o navegador fica só com a rolagem vertical. */
 html.native .content { touch-action: pan-y pinch-zoom; }
 @media (pointer: coarse) { .content { touch-action: pan-y pinch-zoom; } html, body { overflow-x: clip; } }
-.content.enter-from-right { animation: page-from-right .3s cubic-bezier(.22,1,.36,1); }
-.content.enter-from-left { animation: page-from-left .3s cubic-bezier(.22,1,.36,1); }
-@keyframes page-from-right { from { transform: translateX(42px); opacity: .4; } to { transform: none; opacity: 1; } }
-@keyframes page-from-left { from { transform: translateX(-42px); opacity: .4; } to { transform: none; opacity: 1; } }
+.content.enter-from-right { animation: page-from-right .26s cubic-bezier(.2,.8,.2,1) both; }
+.content.enter-from-left { animation: page-from-left .26s cubic-bezier(.2,.8,.2,1) both; }
+/* Na troca por arraste, os cartões não fazem a entrada em cascata: só a tela inteira se move. */
+.content:is(.enter-from-right, .enter-from-left) :is(.showcase, .feature-card, .feature-main, .bot-tile) { animation: none; }
+@keyframes page-from-right { from { transform: translate3d(18vw, 0, 0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes page-from-left { from { transform: translate3d(-18vw, 0, 0); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .content.enter-from-right, .content.enter-from-left { animation: none; } }
 /* Quem segura a posição da página ao abrir um cartão é o Inbox, não o navegador. */
 .inbox { overflow-anchor: none; }

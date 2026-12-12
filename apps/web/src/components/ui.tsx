@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { LABELS, mediaUrl, type BotKey, type Msg } from '../lib/model';
+import { storeLogo } from '../lib/storeLogos';
 
 const ICONS: Record<string, string> = {
   dashboard: 'i-dashboard', all: 'i-inbox', news: 'i-news', game: 'i-game', security: 'i-shield', job: 'i-job', saved: 'i-bookmark', archived: 'i-archive'
@@ -54,9 +55,20 @@ export function Thumb({ m, bot }: { m?: Msg; bot: BotKey }) {
 
 export function DealTag({ m }: { m: Msg }) {
   if (m.kind !== 'game') return null;
-  return m.expired
-    ? <span className="deal-tag ended"><span>Oferta encerrada</span></span>
-    : <span className="deal-tag" aria-label="Grátis: 100% de desconto"><b>-100%</b><span>Grátis</span></span>;
+  const logo = storeLogo(m.p.store, m.p.platforms);
+  return (
+    <>
+      {/* Logo da loja (Epic, Steam, GOG...) num selo próprio, grande o bastante para reconhecer. */}
+      {logo && (
+        <span className={`store-badge store-${logo.key}`} title={logo.name} role="img" aria-label={`Loja: ${logo.name}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={logo.path} /></svg>
+        </span>
+      )}
+      {m.expired
+        ? <span className="deal-tag ended"><span>Oferta encerrada</span></span>
+        : <span className="deal-tag" aria-label="Grátis: 100% de desconto"><b>-100%</b><span>Grátis</span></span>}
+    </>
+  );
 }
 
 // ---------- Aviso rápido (toast) ----------

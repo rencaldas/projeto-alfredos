@@ -207,25 +207,27 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
         </span>
       </div>
       <div className="inbox-tools">
-        <div className="inbox-command-actions">
-          <label className="sort-control">Ordenar
-            <select value={sort} onChange={(e) => setSort(e.target.value as ViewFilter['sort'])} aria-label="Ordenar mensagens">
-              <option value="newest">Mais recentes</option><option value="oldest">Mais antigas</option>
-            </select>
+        {/* Busca e ordem na mesma linha: a ordem é um botão quadrado que alterna recentes/antigas. */}
+        <div className="search-row">
+          <label className="search-wrap">
+            <span className="sr-only">Buscar mensagens</span><Icon name="i-search" />
+            <input type="search" placeholder="Buscar mensagens" autoComplete="off" value={query} onChange={(e) => { setQuery(e.target.value); resetView(); }} />
           </label>
-          <button className="toolbar-btn" type="button" aria-pressed={selectMode} onClick={() => { setSelectMode(!selectMode); resetView(); }}>
-            <Icon name="i-select" />{selectMode ? 'Cancelar seleção' : 'Selecionar'}
+          <button className="sort-btn" type="button" data-sort={sort}
+            aria-label={sort === 'newest' ? 'Ordem: mais recentes primeiro. Tocar para ver as mais antigas primeiro' : 'Ordem: mais antigas primeiro. Tocar para ver as mais recentes primeiro'}
+            title={sort === 'newest' ? 'Mais recentes primeiro' : 'Mais antigas primeiro'}
+            onClick={() => { const next = sort === 'newest' ? 'oldest' : 'newest'; setSort(next); resetView(); toast(next === 'newest' ? 'Mais recentes primeiro' : 'Mais antigas primeiro'); }}>
+            <Icon name="i-sort" />
           </button>
         </div>
         <div className="filter-row" aria-label="Filtros de mensagens">
           {([['all', 'Todas'], ['unread', 'Não lidas'], ['saved', 'Salvas']] as const).map(([key, label]) => (
             <button key={key} className={`filter-btn${filter === key ? ' active' : ''}`} type="button" onClick={() => { setFilter(key); resetView(); }}>{label}</button>
           ))}
+          <button className="toolbar-btn select-btn" type="button" aria-pressed={selectMode} onClick={() => { setSelectMode(!selectMode); resetView(); }}>
+            <Icon name="i-select" />{selectMode ? 'Cancelar' : 'Selecionar'}
+          </button>
         </div>
-        <label className="search-wrap">
-          <span className="sr-only">Buscar mensagens</span><Icon name="i-search" />
-          <input type="search" placeholder="Buscar mensagens" autoComplete="off" value={query} onChange={(e) => { setQuery(e.target.value); resetView(); }} />
-        </label>
       </div>
       {selectMode && (
         <div className="bulk-bar">

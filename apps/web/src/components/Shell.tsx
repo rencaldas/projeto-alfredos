@@ -6,7 +6,7 @@ import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Cate
 import { isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { listPath, pathFor } from '../lib/routes';
-import { takeEnter, usePageSwipe } from '../lib/swipeNav';
+import { enterPage, usePageSwipe } from '../lib/swipeNav';
 import { Badge, Icon } from './ui';
 
 interface ShellProps {
@@ -48,18 +48,14 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
 
   // Arrastar o dedo para o lado na própria tela troca de seção, na ordem da barra de baixo.
   const main = useRef<HTMLElement>(null);
-  usePageSwipe(main, TABS.findIndex(tabActive), TABS.length, (index) => { tapFeedback(); go(TABS[index]); });
+  // A seção antiga já saiu de cena: vai para o topo sem rolagem animada, que travaria a entrada.
+  usePageSwipe(main, TABS.findIndex(tabActive), TABS.length, (index) => {
+    tapFeedback();
+    navigate(pathFor(TABS[index]));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
   // A seção nova entra pelo lado de onde o dedo a trouxe.
-  useLayoutEffect(() => {
-    const enter = takeEnter();
-    const el = main.current;
-    if (!enter || !el) return;
-    el.classList.remove('enter-from-right', 'enter-from-left');
-    void el.offsetWidth;
-    el.classList.add(`enter-${enter}`);
-    const t = window.setTimeout(() => el.classList.remove(`enter-${enter}`), 320);
-    return () => window.clearTimeout(t);
-  }, [category]);
+  useLayoutEffect(() => (main.current ? enterPage(main.current) : undefined), [category]);
 
   return (
     <>

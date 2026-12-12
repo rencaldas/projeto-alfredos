@@ -125,7 +125,8 @@ export function App() {
   useEffect(() => { if (session !== undefined) hideSplash(); }, [session]);
   useEffect(() => { syncGithubOnce(); }, []);
   // Com login no app: registra o aparelho para o push (na primeira vez, pede a permissão).
-  const userId = session?.user.id;
+  // Na demonstração a sessão é um objeto vazio, sem usuário.
+  const userId = session?.user?.id;
   useEffect(() => { if (userId && !isDemo) startPush(); }, [userId]);
   if (session === undefined) return null;
   // A sessão fica salva: o login só aparece quando ela cai, e aí a digital entra no lugar da senha.
