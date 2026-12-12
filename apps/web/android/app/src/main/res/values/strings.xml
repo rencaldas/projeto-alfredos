@@ -31,4 +31,10 @@
     <string name="widget_github_graph_description">Gráfico de contribuições do GitHub</string>
     <string name="channel_lockscreen">Tela de bloqueio</string>
     <string name="channel_lockscreen_description">Cartão fixo com suas contribuições do GitHub.</string>
+    <string name="shortcut_unread_short">Não lidas</string>
+    <string name="shortcut_unread_long">Mensagens não lidas</string>
+    <string name="shortcut_game_short">Jogos grátis</string>
+    <string name="shortcut_game_long">Jogos grátis do Gamer</string>
+    <string name="shortcut_job_short">Vagas</string>
+    <string name="shortcut_job_long">Vagas do Secretário</string>
 </resources>
