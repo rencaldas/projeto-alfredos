@@ -1,8 +1,10 @@
 // Moldura comum: barra superior, faixa dos Alfredos e navegação inferior (celular).
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Category, type Msg } from '../lib/model';
-import { isNative } from '../lib/native';
+import { isNative, tapFeedback } from '../lib/native';
+import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { pathFor } from '../lib/routes';
 import { Badge, Icon, useConfirm } from './ui';
 
@@ -29,6 +31,11 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
   const hideRow = category === 'saved' || category === 'archived';
   // No app, os Alfredos ficam sempre embaixo, perto do polegar; na web, sempre na barra de cima.
   const dock = isNative;
+  const client = useQueryClient();
+  const { pull, busy } = usePullToRefresh(async () => {
+    tapFeedback();
+    await Promise.all([client.refetchQueries({ queryKey: ['inbox'] }), client.refetchQueries({ queryKey: ['bot_runs'] })]);
+  });
   const askSignOut = async () => {
     if (onSignOut && await confirm({ title: 'Sair da conta?', message: 'Você vai precisar entrar de novo com e-mail e senha.', confirmLabel: 'Sair' })) onSignOut();
   };
@@ -36,6 +43,10 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
   return (
     <>
       <a className="skip" href="#main">Pular para o conteúdo</a>
+      <div className={`pull-refresh${busy ? ' busy' : ''}${pull >= PULL_AT ? ' ready' : ''}`} hidden={!pull && !busy} aria-hidden={!busy}
+        role="status" aria-label={busy ? 'Atualizando mensagens' : undefined} style={{ '--pull': `${pull}px` } as CSSProperties}>
+        <span className="pull-spinner" />
+      </div>
       <header className={`topbar${dock ? '' : ' show-bots'}`} id="topbar">
         <div className="topbar-inner">
           <button className="brand" type="button" onClick={() => go('dashboard')} aria-label="alfredos, ir para o painel">
