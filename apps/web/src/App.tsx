@@ -3,10 +3,8 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearch
 import { useQueryClient } from '@tanstack/react-query';
 import { isDemo, useBotRuns, useInbox, useRealtime, useSession } from './lib/data';
 import { supabase } from './lib/supabase';
-import { hideSplash, isNative, listenNative, onAppResume, syncStatusBar } from './lib/native';
-import { vaultHasSession } from './lib/biometric';
-import { Alfredos, biometricEnabled } from './lib/vault';
-import { categoryFromSlug } from './lib/routes';
+import { hideSplash, isNative, listenNative, syncStatusBar } from './lib/native';
+import { botFromSlug, categoryFromSlug } from './lib/routes';
 import { clearWidgets, pushWidgets, syncGithubOnce, useWidgetSync } from './lib/widgetSync';
 import type { Category } from './lib/model';
 import { Shell } from './components/Shell';
@@ -14,7 +12,6 @@ import { Dashboard, Host } from './components/Dashboard';
 import { Inbox } from './components/Inbox';
 import { Login } from './components/Login';
 import { Settings } from './components/Settings';
-import { Unlock } from './components/Unlock';
 import { Icon } from './components/ui';
 
 type Theme = 'dark' | 'light';
@@ -42,6 +39,7 @@ function Screen({ category }: { category: Category | 'message' | 'settings' }) {
   const openId = category === 'message' && id ? decodeURIComponent(id) : null;
   const openMsg = openId ? inbox.messages.find((m) => m.id === openId) : undefined;
   const resolved: Category | 'settings' = category === 'message' ? (openMsg?.archived ? 'archived' : 'all') : category;
+  const listBot = resolved === 'saved' || resolved === 'archived' ? botFromSlug(search.get('alfredo')) : null;
   const inboxReady = !inbox.isPending && !inbox.isError && !isDemo;
   useWidgetSync(inbox.messages, inboxReady);
 
@@ -69,13 +67,13 @@ function Screen({ category }: { category: Category | 'message' | 'settings' }) {
     content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} />;
   } else {
     content = (
-      <Inbox key={location.pathname + location.search} category={resolved} messages={inbox.messages}
+      <Inbox key={location.pathname + location.search} category={resolved} bot={listBot} messages={inbox.messages}
         initialFilter={search.get('filtro') === 'nao-lidas' ? 'unread' : 'all'} initialOpen={openMsg ? openMsg.id : null} />
     );
   }
 
   return (
-    <Shell category={resolved} messages={inbox.messages} host={resolved === 'dashboard' && !isNative && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
+    <Shell category={resolved} activeBot={listBot} messages={inbox.messages} host={resolved === 'dashboard' && !isNative && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
       {content}
     </Shell>
   );
@@ -117,41 +115,16 @@ function useNativeBridge() {
   }), []);
 }
 
-/** Depois deste tempo em segundo plano, o app pede a digital de novo. */
-const RELOCK_AFTER_MS = 5 * 60_000;
-
-/** Com a digital ativada, o app abre travado e trava de novo depois de um tempo fora. */
-function useBiometricGate() {
-  const [gate, setGate] = useState<'checking' | 'locked' | 'open'>(() => (isNative && biometricEnabled() ? 'checking' : 'open'));
-  const [relock, setRelock] = useState(false);
-  useEffect(() => {
-    if (gate === 'checking') vaultHasSession().then((has) => setGate(has ? 'locked' : 'open'));
-  }, [gate]);
-  useEffect(() => onAppResume((away) => { if (biometricEnabled() && away >= RELOCK_AFTER_MS) setRelock(true); }), []);
-  return { gate, setGate, relock, setRelock };
-}
-
 export function App() {
   const session = useSession();
-  const client = useQueryClient();
-  const { gate, setGate, relock, setRelock } = useBiometricGate();
   useRealtime(Boolean(session) && !isDemo);
   useNativeBridge();
-  useEffect(() => { if (session !== undefined && gate !== 'checking') hideSplash(); }, [session, gate]);
+  useEffect(() => { if (session !== undefined) hideSplash(); }, [session]);
   useEffect(() => { syncGithubOnce(); }, []);
-  if (session === undefined || gate === 'checking') return null;
-  if (!session && gate === 'locked') {
-    return <Unlock mode="session" onUnlocked={() => setGate('open')} onUseEmail={() => { Alfredos.vaultClear().catch(() => {}); setGate('open'); }} />;
-  }
+  if (session === undefined) return null;
+  // A sessão fica salva: o login só aparece quando ela cai, e aí a digital entra no lugar da senha.
   if (!session) return <Login />;
   return (
-    <>
-    {relock && (
-      <div className="lock-overlay">
-        <Unlock mode="confirm" onUnlocked={() => setRelock(false)}
-          onUseEmail={async () => { setRelock(false); clearWidgets(); await supabase.auth.signOut(); client.clear(); }} />
-      </div>
-    )}
     <Routes>
       <Route path="/" element={<Screen category="dashboard" />} />
       <Route path="/caixa" element={<InboxRoute />} />
@@ -160,6 +133,5 @@ export function App() {
       <Route path="/ajustes" element={<Screen category="settings" />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    </>
   );
 }

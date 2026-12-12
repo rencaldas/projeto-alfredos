@@ -1,11 +1,12 @@
 // Ajustes do aparelho: widgets, GitHub na tela de bloqueio, digital, tema e conta.
 import { useEffect, useState, type FormEvent } from 'react';
-import { biometricAvailable, disableBiometric, enableBiometric } from '../lib/biometric';
+import { biometricAvailable, disableBiometricLogin, enableBiometricLogin } from '../lib/biometric';
 import { isNative, onAppResume } from '../lib/native';
 import {
   githubLockScreen, githubUser, isGithubUser, normalizeGithubUser, setGithubLockScreen, setGithubUser, setWidgetDetails, widgetDetails
 } from '../lib/prefs';
-import { Alfredos, biometricEnabled, type WidgetKind, type WidgetsStatus } from '../lib/vault';
+import { supabase } from '../lib/supabase';
+import { Alfredos, biometricLoginEnabled, type WidgetKind, type WidgetsStatus } from '../lib/vault';
 import { Icon, useConfirm, useToast } from './ui';
 
 const WIDGETS: { kind: WidgetKind; name: string; text: string }[] = [
@@ -38,7 +39,11 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
   const toast = useToast();
   const confirm = useConfirm();
 
-  const [bio, setBio] = useState(biometricEnabled);
+  const [bio, setBio] = useState(biometricLoginEnabled);
+  // Ligar a digital pede a senha uma vez: é ela que o cofre guarda para entrar de novo.
+  const [askPassword, setAskPassword] = useState(false);
+  const [bioPassword, setBioPassword] = useState('');
+  const [bioBusy, setBioBusy] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
   const [status, setStatus] = useState<WidgetsStatus | null>(null);
   const [details, setDetails] = useState(widgetDetails);
@@ -112,9 +117,29 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
   };
 
   const toggleBio = async () => {
-    if (bio) { await disableBiometric(); setBio(false); toast('Digital desligada'); return; }
-    const ok = await enableBiometric();
+    if (bio) { await disableBiometricLogin(); setBio(false); toast('Digital desligada'); return; }
+    setAskPassword((open) => !open);
+  };
+
+  const confirmBio = async (event: FormEvent) => {
+    event.preventDefault();
+    setBioBusy(true);
+    const { data } = await supabase.auth.getSession();
+    const email = data.session?.user.email;
+    if (!email) { setBioBusy(false); toast('Não foi possível ativar a digital'); return; }
+    const login = { email, password: bioPassword };
+    // Confere a senha antes de guardar, para a digital não falhar justo quando precisar.
+    const { error } = await supabase.auth.signInWithPassword(login);
+    if (error) {
+      setBioBusy(false);
+      toast(error.status === 400 ? 'Senha incorreta' : 'Sem conexão. Tente de novo.');
+      return;
+    }
+    const ok = await enableBiometricLogin(login);
+    setBioBusy(false);
+    setBioPassword('');
     setBio(ok);
+    if (ok) setAskPassword(false);
     toast(ok ? 'Digital ativada' : 'Não foi possível ativar a digital');
   };
 
@@ -167,7 +192,16 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
         <section className="settings-card" aria-labelledby="ajustes-seguranca">
           <h2 id="ajustes-seguranca">Segurança</h2>
           <Switch label="Entrar com a digital" on={bio} onToggle={toggleBio}
-            hint="O app abre com a sua digital e pede de novo depois de 5 minutos fora." />
+            hint="O app abre direto, sem pedir nada. Quando precisar entrar de novo (depois de sair da conta ou se a sessão cair), a digital entra no lugar da senha." />
+          {askPassword && !bio && (
+            <form className="settings-form" onSubmit={confirmBio}>
+              <label>Confirme sua senha
+                <input type="password" autoComplete="current-password" required value={bioPassword}
+                  onChange={(event) => setBioPassword(event.target.value)} />
+              </label>
+              <button className="primary-btn" type="submit" disabled={bioBusy || !bioPassword}>{bioBusy ? 'Ativando…' : 'Ativar'}</button>
+            </form>
+          )}
         </section>
       )}
 

@@ -52,6 +52,15 @@ body { background: var(--canvas); color: var(--text); font-size: 16px; line-heig
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Toque: sem o quadrado azul do Android ao tocar e sem selecionar texto ao segurar um botão.
+   O texto das mensagens abertas e os campos continuam selecionáveis, para copiar. */
+html { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) and (pointer: coarse) {
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, .article, .copy-block { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  .article button, .article .primary-btn, .copy-block button { -webkit-user-select: none; user-select: none; }
+  button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
+}
 a { color: var(--blue-text); }
 svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -464,7 +473,14 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 }
 @media (max-width: 620px) {
   .feature-card strong { font-size: 19px; }
-  .feature-main > .feature-kicker { top: 14px; left: 14px; }
+  .feature-main > .feature-kicker { top: 14px; left: 14px; gap: 6px; padding-right: 9px; font-size: 10px; letter-spacing: .05em; }
+  .feature-main .deal-tag { top: 14px; right: 14px; height: 28px; font-size: 13px; line-height: 28px; }
+  .feature-main .deal-tag b { padding: 0 7px; }
+  .feature-main .deal-tag span { padding: 0 8px; }
+}
+/* Tela estreita: a etiqueta do preço desce para baixo do selo, em vez de encostar nele. */
+@media (max-width: 400px) {
+  .feature-main .deal-tag { top: 54px; right: auto; left: 14px; }
 }
 /* Detalhe aberto: texto alinhado ao título do cartão, leitura confortável e ações no rodapé. */
 :root { --paper: #ffffff; --paper-ink: #26313f; }
@@ -552,6 +568,10 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 
 /* ---------- App Android ---------- */
 .bot-dock { display: none; }
+/* As barras de baixo aceitam arrastar para o lado (ver swipeNav.ts). */
+.bot-dock, .bottom-nav { touch-action: pan-y; }
+/* Quem segura a posição da página ao abrir um cartão é o Inbox, não o navegador. */
+.inbox { overflow-anchor: none; }
 @media (max-width: 900px) {
   .bottom-stack { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; }
   .bottom-stack .bottom-nav { position: static; }
@@ -611,8 +631,9 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 /* ---------- Digital ---------- */
 .unlock-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 .unlock-btn svg { width: 22px; height: 22px; }
-.unlock-alt { justify-self: center; padding: 8px 12px; border: 0; background: none; color: #a9d5ff; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.lock-overlay { position: fixed; inset: 0; z-index: 100; overflow: auto; background: var(--canvas); }
+/* Com a digital guardada, "Entrar" com senha vira a opção secundária. */
+.login-card .login-secondary { min-height: 43px; margin-top: 6px; border: 1px solid rgba(169, 213, 255, .45); border-radius: 10px; background: transparent; color: #a9d5ff; font-size: 14px; }
+.login-card .login-secondary:disabled { opacity: .6; cursor: progress; }
 /* Ajustes */
 .settings { display: grid; gap: 16px; width: min(100%, 720px); margin: 28px auto 0; }
 .settings .inbox-head { margin-bottom: 0; }

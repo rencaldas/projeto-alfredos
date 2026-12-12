@@ -146,6 +146,8 @@ export const directLink = (m: Msg): string | null => (m.kind === 'game' && !m.ex
 
 export interface ViewFilter {
   category: Category;
+  /** Alfredo usado como filtro dentro de Salvos ou Arquivo. */
+  bot?: BotKey | null;
   filter: 'all' | 'unread' | 'saved';
   query: string;
   sort: 'newest' | 'oldest';
@@ -160,6 +162,7 @@ export function visibleMessages(all: Msg[], v: ViewFilter): Msg[] {
   return all
     .filter((m) => (v.category === 'archived' ? m.archived : v.category === 'saved' || !m.archived))
     .filter((m) => v.category === 'all' || v.category === 'archived' || (v.category === 'saved' && m.saved) || m.bot === v.category)
+    .filter((m) => !v.bot || m.bot === v.bot)
     .filter((m) => !m.expired || showsExpired(v.category))
     .filter((m) => v.filter === 'all' || (v.filter === 'unread' && (!m.read || v.pinned.has(m.id))) || (v.filter === 'saved' && m.saved))
     .filter((m) => !q || [m.title, m.summary, m.p.source, m.p.company, m.p.repository, m.p.dependency, m.p.platforms]

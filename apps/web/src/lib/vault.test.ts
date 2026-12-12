@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Plugin nativo falso: guarda o "cofre" em memória.
-const nativeVault = { value: null as string | null, writes: 0 };
+const nativeVault = { value: null as string | null, writes: 0, clears: 0 };
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true },
   registerPlugin: () => ({
     vaultWrite: async ({ value }: { value: string }) => { nativeVault.value = value; nativeVault.writes += 1; },
-    vaultClear: async () => { nativeVault.value = null; }
+    vaultClear: async () => { nativeVault.value = null; nativeVault.clears += 1; }
   })
 }));
 vi.mock('@capacitor/app', () => ({ App: {} }));
@@ -21,75 +21,81 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => { store.delete(k); }
 });
 
+// Quem vem da versão antiga abre o app com a sessão só no cofre.
+store.set('alfredos.biometria', '1');
+nativeVault.value = '{"access_token":"a","refresh_token":"r"}';
+
 const vault = await import('./vault');
 const SESSION = '{"access_token":"a","refresh_token":"r"}';
+const LOGIN = { email: 'eu@exemplo.com', password: 'senha-de-teste' };
 
-describe('cofre da sessão', () => {
-  beforeEach(async () => {
-    await vault.moveSessionOutOfVault();
-    store.clear();
-    nativeVault.value = null;
-    nativeVault.writes = 0;
-  });
-
-  it('sem digital, a sessão fica no localStorage', () => {
-    vault.authStorage.setItem(vault.SESSION_KEY, SESSION);
-    expect(store.get(vault.SESSION_KEY)).toBe(SESSION);
-    expect(nativeVault.writes).toBe(0);
-  });
-
-  it('ao ativar, a sessão sai do localStorage e vai para o cofre', async () => {
-    store.set(vault.SESSION_KEY, SESSION);
-    await vault.moveSessionToVault();
-    expect(vault.biometricEnabled()).toBe(true);
-    expect(store.has(vault.SESSION_KEY)).toBe(false);
-    expect(nativeVault.value).toBe(SESSION);
-    expect(vault.authStorage.getItem(vault.SESSION_KEY)).toBe(SESSION);
-  });
-
-  it('com digital, renovar a sessão grava no cofre e nunca no localStorage', async () => {
-    store.set(vault.SESSION_KEY, SESSION);
-    await vault.moveSessionToVault();
-    vault.authStorage.setItem(vault.SESSION_KEY, '{"access_token":"b","refresh_token":"s"}');
-    await Promise.resolve();
-    expect(nativeVault.value).toContain('"b"');
-    expect(store.has(vault.SESSION_KEY)).toBe(false);
-  });
-
-  it('sair da conta com digital apaga o cofre', async () => {
-    store.set(vault.SESSION_KEY, SESSION);
-    await vault.moveSessionToVault();
-    vault.authStorage.removeItem(vault.SESSION_KEY);
-    await Promise.resolve();
+describe('migração da versão antiga', () => {
+  it('ao abrir, apaga a sessão antiga do cofre e desliga a marca antiga', () => {
+    expect(store.has('alfredos.biometria')).toBe(false);
     expect(nativeVault.value).toBeNull();
-    expect(vault.authStorage.getItem(vault.SESSION_KEY)).toBeNull();
+    expect(vault.biometricLoginEnabled()).toBe(false);
   });
 
-  it('ao desligar, a sessão volta para o localStorage e o cofre é apagado', async () => {
-    store.set(vault.SESSION_KEY, SESSION);
-    await vault.moveSessionToVault();
-    await vault.moveSessionOutOfVault();
-    expect(vault.biometricEnabled()).toBe(false);
-    expect(store.get(vault.SESSION_KEY)).toBe(SESSION);
-    expect(nativeVault.value).toBeNull();
-  });
-
-  it('não ativa sem sessão', async () => {
-    await expect(vault.moveSessionToVault()).rejects.toThrow();
-    expect(vault.biometricEnabled()).toBe(false);
+  it('só migra uma vez', () => {
+    expect(vault.migrateLegacyVault()).toBe(false);
   });
 });
 
-describe('cofre recusando gravação', () => {
-  it('volta a sessão para o localStorage e desliga a digital', async () => {
-    store.set(vault.SESSION_KEY, SESSION);
-    await vault.moveSessionToVault();
+describe('sessão e cofre do login', () => {
+  beforeEach(async () => {
+    await vault.clearLogin();
+    store.clear();
+    nativeVault.value = null;
+    nativeVault.writes = 0;
+    nativeVault.clears = 0;
+  });
+
+  it('a sessão fica sempre no localStorage, com ou sem digital', async () => {
+    vault.authStorage.setItem(vault.SESSION_KEY, SESSION);
+    expect(store.get(vault.SESSION_KEY)).toBe(SESSION);
+    await vault.saveLogin(LOGIN);
+    vault.authStorage.setItem(vault.SESSION_KEY, '{"access_token":"b","refresh_token":"s"}');
+    expect(store.get(vault.SESSION_KEY)).toContain('"b"');
+    expect(nativeVault.writes).toBe(1);
+  });
+
+  it('renovar ou apagar a sessão não mexe no cofre', async () => {
+    await vault.saveLogin(LOGIN);
+    vault.authStorage.setItem(vault.SESSION_KEY, SESSION);
+    vault.authStorage.removeItem(vault.SESSION_KEY);
+    expect(vault.authStorage.getItem(vault.SESSION_KEY)).toBeNull();
+    expect(nativeVault.value).not.toBeNull();
+    expect(vault.biometricLoginEnabled()).toBe(true);
+  });
+
+  it('ligar a digital guarda o login no cofre, nunca no localStorage', async () => {
+    await vault.saveLogin(LOGIN);
+    expect(vault.biometricLoginEnabled()).toBe(true);
+    expect(vault.parseLogin(nativeVault.value ?? '')).toEqual(LOGIN);
+    expect([...store.values()].some((value) => value.includes(LOGIN.password))).toBe(false);
+  });
+
+  it('desligar apaga o cofre', async () => {
+    await vault.saveLogin(LOGIN);
+    await vault.clearLogin();
+    expect(vault.biometricLoginEnabled()).toBe(false);
+    expect(nativeVault.value).toBeNull();
+  });
+
+  it('se o cofre recusar, a digital continua desligada', async () => {
     const original = vault.Alfredos.vaultWrite;
     vault.Alfredos.vaultWrite = async () => { throw new Error('sem digitais'); };
-    vault.authStorage.setItem(vault.SESSION_KEY, '{"access_token":"c","refresh_token":"t"}');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await expect(vault.saveLogin(LOGIN)).rejects.toThrow();
     vault.Alfredos.vaultWrite = original;
-    expect(vault.biometricEnabled()).toBe(false);
-    expect(store.get(vault.SESSION_KEY)).toContain('"c"');
+    expect(vault.biometricLoginEnabled()).toBe(false);
+  });
+});
+
+describe('leitura do cofre', () => {
+  it('aceita só o formato do login', () => {
+    expect(vault.parseLogin(JSON.stringify(LOGIN))).toEqual(LOGIN);
+    expect(vault.parseLogin(SESSION)).toBeNull();
+    expect(vault.parseLogin('{"email":"a@b.c","password":""}')).toBeNull();
+    expect(vault.parseLogin('não é json')).toBeNull();
   });
 });
