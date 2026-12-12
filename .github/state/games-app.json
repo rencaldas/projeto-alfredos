@@ -19,6 +19,10 @@
     "game:3879": {
       "endsAt": "2026-12-17T23:59:00.000Z",
       "expiredAt": null
+    },
+    "game:3716": {
+      "endsAt": null,
+      "expiredAt": null
     }
   }
 }
