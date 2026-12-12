@@ -68,6 +68,12 @@ describe('visibleMessages', () => {
     expect(ids(view({ category: 'saved' }))).toEqual(['archived-saved']);
   });
 
+  it('filtra Salvos e Arquivadas por Alfredo', () => {
+    expect(ids(view({ category: 'saved', bot: 'news' }))).toEqual(['archived-saved']);
+    expect(ids(view({ category: 'saved', bot: 'job' }))).toEqual([]);
+    expect(ids(view({ category: 'archived', bot: 'game' }))).toEqual([]);
+  });
+
   it('mostra encerradas no Gamer', () => {
     expect(ids(view({ category: 'game' }))).toEqual(['game-ended']);
   });
