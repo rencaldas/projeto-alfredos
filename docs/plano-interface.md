@@ -1,5 +1,7 @@
 # Plano da interface pessoal dos Alfredos
 
+> Plano concluído. O app está no ar e o Telegram foi desligado em 12/12/2026. A seção "Situação atual" descreve o projeto antes da migração e fica como registro.
+
 ## Objetivo e decisão de arquitetura
 
 Substituir o Telegram por uma caixa de entrada privada, agradável de usar no navegador e no Android. Os quatro bots continuam executando no GitHub Actions. No PC, a interface é a PWA hospedada em HTTPS (Cloudflare Pages) e instalada no Chrome/Edge; o celular acessa a mesma versão ou, depois, um APK. As mensagens ficam em um banco na nuvem para que cheguem ao telefone mesmo quando o PC está desligado.
@@ -8,7 +10,7 @@ Substituir o Telegram por uma caixa de entrada privada, agradável de usar no na
 
 **Restrição de custo:** usar apenas planos gratuitos, com meta de **R$ 0/mês** e sem cadastrar cartão nem habilitar cobrança por uso. Usar o subdomínio gratuito do host; domínio próprio é opcional e não faz parte do plano. A aplicação deve monitorar cotas e reduzir retenção/uso se necessário, nunca depender de upgrade automático. Serviços gratuitos não oferecem garantia de disponibilidade contínua.
 
-**Portão de validação:** apresentar e testar o protótipo da interface antes de iniciar o código do produto. Aguardar o retorno do usuário sobre visual e fluxos. Antes de criar projeto, alterar configuração, conectar login ou gravar dados em Supabase ou em outra conta pessoal já autenticada, mostrar exatamente a ação e pedir confirmação do usuário. O protótipo em `prototype/` não usa conta nem dados reais.
+**Portão de validação:** apresentar e testar o protótipo da interface antes de iniciar o código do produto. Aguardar o retorno do usuário sobre visual e fluxos. Antes de criar projeto, alterar configuração, conectar login ou gravar dados em Supabase ou em outra conta pessoal já autenticada, mostrar exatamente a ação e pedir confirmação do usuário. O protótipo estático (já removido do repositório) não usava conta nem dados reais.
 
 ```mermaid
 flowchart LR
@@ -24,7 +26,7 @@ flowchart LR
 
 `localhost` existe apenas dentro do PC. Um telefone não alcança esse endereço do computador pela internet. Publicar uma PWA em HTTPS resolve o acesso remoto sem abrir porta no roteador. Também permite instalar a interface na tela inicial do Android. O APK fica como evolução da mesma base visual, não como condição para ler as mensagens.
 
-## Situação atual que orienta a migração
+## Situação atual que orientou a migração (antes do app)
 
 - `scripts/telegram.mjs` centraliza envio de texto/foto e edição/exclusão de legenda. Todos os quatro scripts importam esse módulo.
 - Os workflows `.github/workflows/alfredo-*.yml` exigem tokens e chat IDs do Telegram, rodam em cron e versionam os arquivos de histórico.

@@ -1,4 +1,4 @@
-// Alfredo Jornalista -> app: converte uma notícia já curada (e enviada ao Telegram)
+// Alfredo Jornalista -> app: converte uma notícia já curada
 // para o contrato de mensagens. Notícias têm prioridade baixa: no celular viram
 // uma notificação silenciosa por rodada (docs/plano-app.md).
 

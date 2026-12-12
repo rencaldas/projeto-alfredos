@@ -2,10 +2,9 @@
 // e mantém o app em dia (publica as ativas, encerra as que acabaram).
 //
 // O estado fica em .github/state/games-app.json e guarda só o que o app já recebeu:
-// { games: { "<source_key>": { endsAt, expiredAt } } }. Ele é separado do histórico do
-// Telegram de propósito: o app recebe todas as ofertas ativas a cada execução (publicar de
-// novo é inofensivo, o banco ignora repetidas), então uma falha do app numa noite é
-// corrigida sozinha na próxima.
+// { games: { "<source_key>": { endsAt, expiredAt } } }. O app recebe todas as ofertas ativas a
+// cada execução (publicar de novo é inofensivo, o banco ignora repetidas), então uma falha do
+// app numa noite é corrigida sozinha na próxima.
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';

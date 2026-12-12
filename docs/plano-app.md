@@ -190,20 +190,18 @@ O Telegram só sai quando o push do app estiver confiável. Antes disso, ele é 
 | 3. Bots publicam no banco | Os quatro bots publicam no banco **e** no Telegram (modo duplo) | 2–4 dias |
 | 4. App Android | Capacitor, navegação de celular, gestos, sessão nativa, biometria, links diretos | 3–4 dias |
 | 5. Notificações | Aparelhos, preferências, fila de envio, função `notify`, canais, ações, horário silencioso | 3–4 dias |
-| 6. Corte do Telegram | Depois de alguns dias de push sem falhas, remover envios e secrets do Telegram | 1 dia |
+| 6. Corte do Telegram | **Feito em 12/12/2026.** Envios, código, históricos e secrets do Telegram saíram; o app é o único canal | 1 dia |
 | 7. Widgets e atalhos | Os três widgets e os atalhos do ícone | 3–5 dias |
 | 8. Extras | Push no PC, sincronizar notificações lidas entre aparelhos, resumo diário opcional | Conforme uso |
 
 Ao fim da etapa 2 já dá para ler tudo no PC e no navegador do celular. A etapa 5 substitui o Telegram, e a etapa 7 traz os widgets.
 
-### Como fazer o corte do Telegram (etapa 6)
+### Como ficou o corte do Telegram (etapa 6)
 
-O corte é uma chave, sem mudar código:
-
-1. Em **Settings > Secrets and variables > Actions > Variables**, criar a variável `TELEGRAM_ENABLED` com o valor `false`. Para voltar ao modo duplo, apagar a variável ou trocar para `true`.
-2. Com a chave desligada, os bots não chamam o Telegram e o app vira o único canal. Uma falha ao publicar no app derruba a execução no Actions, e o item fica na fila para a próxima rodada, em vez de virar só um aviso.
-3. Os históricos do Telegram continuam sendo marcados, para religar sem enxurrada de mensagens antigas.
-4. Depois de alguns dias sem falhas, apagar os secrets do Telegram. Exceção: o Secretário usa o token do bot como chave do HMAC do histórico de vagas. Antes de apagar `ALFREDO_SECRETARIO_BOT_TOKEN`, criar `ALFREDO_SECRETARIO_HASH_KEY` com o mesmo valor; senão o histórico recomeça e vagas antigas voltam.
+1. Os bots não têm mais código do Telegram. O app é o único canal: uma falha ao publicar derruba a execução no Actions, o item fica na fila para a próxima rodada e o celular recebe o aviso de "Saúde dos bots".
+2. Saíram também os arquivos que só serviam ao Telegram: `games-history.json`, `games-messages.json` e `daily-log.json`.
+3. Os secrets do Telegram podem ser apagados. Exceção: o Secretário usa o token do antigo bot como chave do HMAC do histórico de vagas. Antes de apagar `ALFREDO_SECRETARIO_BOT_TOKEN`, criar `ALFREDO_SECRETARIO_HASH_KEY` com o mesmo valor; senão o histórico recomeça e vagas antigas voltam.
+4. O painel mostra "Parado" ao lado de um bot que passou do horário esperado sem rodar, o que cobre o caso de o Actions nem chegar a executar.
 
 ## Critérios de aceite do app
 

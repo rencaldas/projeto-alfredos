@@ -1,6 +1,6 @@
 // Detalhe aberto em formato de matéria: linha fina, ficha, seções curtas e ações no rodapé.
 import type { ReactNode } from 'react';
-import { endsLabel, gameCta, isSale, severityLabel, type Msg, type StateField } from '../lib/model';
+import { alertCount, endsLabel, gameCta, isAlertGroup, isHistoricalLow, isSale, severityLabel, type Msg, type StateField } from '../lib/model';
 import { Icon, useToast } from './ui';
 
 const Facts = ({ rows }: { rows: [string, ReactNode][] }) => (
@@ -70,6 +70,7 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
             ['Preço', p.price],
             ['Preço normal', p.regular_price],
             ['Desconto', p.discount ? `${p.discount}%` : undefined],
+            ['Histórico de preço', isHistoricalLow(m) ? 'Menor preço já visto' : undefined],
             ['Avaliação na Steam', p.rating !== undefined ? `${p.rating}% positivas${p.reviews ? ` (${new Intl.NumberFormat('pt-BR').format(p.reviews)} análises)` : ''}` : undefined],
             ['Metacritic', p.metacritic ? String(p.metacritic) : undefined],
             ['Loja', p.store],
@@ -87,6 +88,35 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
           : <Cta url={p.url} text={gameCta(m)} note="Grátis por tempo limitado" />
       };
     case 'security_alert': {
+      if (isAlertGroup(m)) {
+        return {
+          content: (
+            <>
+              <Facts rows={[['Repositório', p.repository], ['Total', `${alertCount(m)} alertas`]]} />
+              <Section title="Alertas deste repositório">
+                <ul className="alert-list">
+                  {(p.alerts ?? []).map((item: Record<string, string>, index: number) => {
+                    const vuln = item.alert_type !== 'update';
+                    const versions = vuln
+                      ? `${item.installed_version ?? '?'} → ${item.fixed_version || 'ver o alerta'}`
+                      : `${item.installed_version ?? '?'} → ${item.latest_version ?? '?'}`;
+                    return (
+                      <li key={`${item.dependency}-${index}`}>
+                        <span className={`alert-kind ${vuln ? 'vuln' : 'update'}`}>{vuln ? severityLabel(item.severity) : `Atualização ${item.update_type ?? ''}`.trim()}</span>
+                        <strong>{item.dependency}</strong>
+                        <span className="alert-meta">{[item.ecosystem, versions, item.file].filter(Boolean).join(' · ')}</span>
+                        {item.advisory_url && <a href={item.advisory_url} target="_blank" rel="noreferrer">Ver o alerta</a>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Section>
+              {p.recommendation && <Section title="O que fazer"><p>{p.recommendation}</p></Section>}
+            </>
+          ),
+          cta: <Cta url={p.repository_url || p.advisory_url} text={p.repository_url ? 'Abrir o repositório' : 'Ver o alerta mais grave'} />
+        };
+      }
       const vulnerability = p.alert_type !== 'update';
       return {
         content: (
@@ -121,7 +151,7 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
             )}
           </>
         ),
-        cta: <Cta note="Os alertas novos desta auditoria chegam como mensagens separadas." />
+        cta: <Cta note="Os alertas novos desta auditoria chegam em mensagens próprias, uma por repositório." />
       };
     default:
       return {

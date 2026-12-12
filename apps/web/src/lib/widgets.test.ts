@@ -46,6 +46,14 @@ describe('resumo dos widgets', () => {
     expect(buildWidgetSnapshot(alerts, true).items).toHaveLength(3);
   });
 
+  it('sem detalhes, conta os alertas de dentro das mensagens agrupadas', () => {
+    const grupo = toMsg(row({ id: 'sg', bot: 'sentinela', kind: 'security_alert', title: '3 alertas em repo-secreto', payload: { alert_count: 3 } }), NOW);
+    expect(buildWidgetSnapshot([grupo], false).items[0].title).toBe('3 alertas do Sentinela');
+    const s1 = all.find((m) => m.id === 's1')!;
+    expect(buildWidgetSnapshot([grupo, s1], false).items[0].title).toBe('4 alertas do Sentinela');
+    expect(buildWidgetSnapshot([grupo], true).items[0].title).toBe('3 alertas em repo-secreto');
+  });
+
   it('mostra os títulos reais quando liberado nos ajustes', () => {
     const titles = buildWidgetSnapshot(all, true).items.map((i) => i.title);
     expect(titles).toContain('[HIGH] lodash em repo-secreto');

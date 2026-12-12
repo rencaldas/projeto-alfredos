@@ -595,6 +595,17 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .run-state.running::before { background: var(--amber); }
 .run-state.failure { color: var(--red); }
 .run-state.failure::before { background: var(--red); }
+.run-state.stale, .run-state.stuck { color: var(--amber); }
+.run-state.stale::before, .run-state.stuck::before { background: var(--amber); }
+.alert-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.alert-list li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.alert-list strong { font-size: 14px; overflow-wrap: anywhere; }
+.alert-list .alert-meta, .alert-list a { grid-column: 2; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.alert-list a { color: var(--bot-ink, var(--text)); font-weight: 700; }
+.alert-kind { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--amber); }
+.alert-kind.vuln { color: var(--red); }
+.run-state.never { color: var(--muted); }
+.run-state.never::before { background: var(--muted); }
 .login { display: grid; place-items: center; min-height: 100vh; padding: 120px 16px 40px; }
 .login-card { position: relative; display: grid; gap: 14px; width: min(420px, 100%); padding: 30px 28px 28px; border: 1px solid #3d6890; border-radius: 6px; background: linear-gradient(160deg, #182d48 0%, #24507c 100%); color: #f1f7ff; }
 .login-figure { position: absolute; right: 10px; bottom: calc(100% - 46px); width: auto; height: 150px; pointer-events: none; }

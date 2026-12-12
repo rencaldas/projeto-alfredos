@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router';
 import type { ReactNode } from 'react';
 import {
-  BOT_KEYS, LABELS, RUN_LABEL, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, greeting, joinPt, latestRuns,
+  BOT_KEYS, EXPECTED_GAP_HOURS, LABELS, RUN_LABEL, alertCount, botHealth, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, greeting,
+  isAlertGroup, joinPt, latestRuns, needsAttention,
   mediaUrl, phrase, plural, timeLabel, type BotKey, type BotRun, type Msg
 } from '../lib/model';
 import { messagePath, pathFor } from '../lib/routes';
@@ -79,6 +80,9 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
   const data = dashboardData(messages);
   const lastRuns = latestRuns(runs);
   const runText = (run?: BotRun) => (run ? `${dayLabel(new Date(run.started_at))} · ${timeLabel(new Date(run.started_at))}` : 'Ainda sem execução registrada');
+  const health = BOT_KEYS.map((bot) => ({ bot, run: lastRuns.get(bot), state: botHealth(bot, lastRuns.get(bot)) }));
+  const attention = health.filter((item) => needsAttention(item.state)).length;
+  const expected = (bot: BotKey) => (EXPECTED_GAP_HOURS[bot] <= 4 ? 'roda de hora em hora' : bot === 'job' ? 'roda nos dias úteis' : 'roda uma vez por dia');
 
   const week = (
     <section className="dash-section" aria-labelledby="week-title">
@@ -112,7 +116,7 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
                 <DealTag m={m} />
                 <span className="feature-card-copy">
                   <span className="mini-kicker">{cardKicker(m)}</span>
-                  <strong>{m.kind === 'security_alert' ? (m.p.alert_type === 'update' ? 'Atualização recomendada' : 'Dependência vulnerável') : m.title}</strong>
+                  <strong>{m.kind !== 'security_alert' ? m.title : isAlertGroup(m) ? `${alertCount(m)} alertas num repositório` : m.p.alert_type === 'update' ? 'Atualização recomendada' : 'Dependência vulnerável'}</strong>
                   <small>{m.kind === 'news' ? m.summary : cardNote(m)}</small>
                   <span className="card-bot"><Badge bot={m.bot} size="sm" />Alfredo {LABELS[m.bot]}</span>
                 </span>
@@ -141,18 +145,18 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
           {data.shown.length === 0 && <p className="section-empty">Nada na caixa por enquanto.</p>}
         </div>
         <aside className="bot-panel">
-          <h2>Os bots estão ativos</h2>
+          <h2>{attention === 0 ? 'Os bots estão ativos' : attention === 1 ? 'Um bot precisa de atenção' : `${attention} bots precisam de atenção`}</h2>
           <p>Última execução registrada de cada um.</p>
-          {BOT_KEYS.map((bot) => {
-            const run = lastRuns.get(bot);
-            return (
-              <div key={bot} className="agent-status">
-                <Badge bot={bot} />
-                <span><span className="bot-name">Alfredo {LABELS[bot]}</span><span className="bot-last">{runText(run)}</span></span>
-                {run && <span className={`run-state ${run.status}`}>{RUN_LABEL[run.status]}</span>}
-              </div>
-            );
-          })}
+          {health.map(({ bot, run, state }) => (
+            <div key={bot} className="agent-status">
+              <Badge bot={bot} />
+              <span>
+                <span className="bot-name">Alfredo {LABELS[bot]}</span>
+                <span className="bot-last">{runText(run)}{state === 'stale' && ` · ${expected(bot)}`}</span>
+              </span>
+              <span className={`run-state ${state}`}>{RUN_LABEL[state]}</span>
+            </div>
+          ))}
         </aside>
       </section>
     </div>

@@ -1,36 +1,29 @@
 import { loadHistory, markSent, saveHistory, wasSent } from './history.mjs';
-import { optionalEnv, requireEnv, sendTelegramMessage, telegramEnabled } from './telegram.mjs';
+import { boolEnv, optionalEnv, requireEnv } from './env.mjs';
 import { generateStructuredReport } from './gemini.mjs';
 import { searchGupyJobs } from './gupy.mjs';
 import { filterJobs, hashJobId, loadVagasConfig, trimAtSentence, workplaceLabel } from './vagas.mjs';
-import { sleep, withRetry } from './retry.mjs';
+import { sleep } from './retry.mjs';
 import { createInbox } from './app-inbox.mjs';
 import { buildJobMessage } from './secretario-inbox.mjs';
 
 const CONFIG_PATH = 'config/vagas.json';
 const HISTORY_PATH = '.github/state/secretario-vagas-history.json';
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
-const TIMEZONE = 'America/Sao_Paulo';
-const TELEGRAM_SAFE_LIMIT = 3900;
 const SOBRE_VOCE_LIMIT = 1500;
 const DESCRIPTION_CHARS_FOR_SCORING = 1200;
 const DESCRIPTION_CHARS_FOR_TEXTS = 8000;
 const PAUSE_BETWEEN_GEMINI_CALLS_MS = 4000;
 
-const botToken = optionalEnv('ALFREDO_SECRETARIO_BOT_TOKEN', process.env.TELEGRAM_BOT_TOKEN);
-const chatId = optionalEnv('ALFREDO_SECRETARIO_BOT_CHAT_ID', process.env.TELEGRAM_CHAT_ID);
 const geminiApiKey = optionalEnv('ALFREDO_SECRETARIO_GEMINI_API_KEY', process.env.GEMINI_API_KEY);
 const geminiModel = optionalEnv('GEMINI_MODEL', DEFAULT_GEMINI_MODEL);
 const perfil = optionalEnv('ALFREDO_SECRETARIO_PERFIL', '');
 const dryRun = boolEnv('ALFREDO_SECRETARIO_DRY_RUN', false);
-const telegramOn = telegramEnabled();
-// O histórico guarda HMACs dos ids das vagas. A chave sempre foi o token do bot; para poder
-// apagar o token depois do corte do Telegram, ALFREDO_SECRETARIO_HASH_KEY assume com o mesmo valor.
-const hashKey = optionalEnv('ALFREDO_SECRETARIO_HASH_KEY', botToken);
+// O histórico guarda HMACs dos ids das vagas. A chave era o token do antigo bot do Telegram;
+// ALFREDO_SECRETARIO_HASH_KEY assume com o mesmo valor (sem ela, vale o secret antigo).
+const hashKey = optionalEnv('ALFREDO_SECRETARIO_HASH_KEY', optionalEnv('ALFREDO_SECRETARIO_BOT_TOKEN', ''));
 
 if (!hashKey) requireEnv('ALFREDO_SECRETARIO_HASH_KEY');
-if (telegramOn && !botToken) requireEnv('ALFREDO_SECRETARIO_BOT_TOKEN');
-if (telegramOn && !chatId) requireEnv('ALFREDO_SECRETARIO_BOT_CHAT_ID');
 if (!geminiApiKey) requireEnv('ALFREDO_SECRETARIO_GEMINI_API_KEY');
 if (!perfil) requireEnv('ALFREDO_SECRETARIO_PERFIL');
 
@@ -41,11 +34,9 @@ const config = await loadVagasConfig(CONFIG_PATH);
 const history = await loadHistory(HISTORY_PATH);
 const historyKey = (job) => hashJobId(job.id, hashKey);
 
-// Modo duplo: o Telegram segue como canal principal e o app recebe uma cópia de cada vaga
-// enviada; falhas do app só geram aviso anônimo. Com TELEGRAM_ENABLED=false o app é o único
-// canal e falhar nele derruba a execução (ver app-inbox.mjs). No modo teste o app fica de fora.
-if (!dryRun && !telegramOn) console.log('[telegram] desligado (TELEGRAM_ENABLED=false); o app é o único canal.');
-const inbox = createInbox('secretario', dryRun ? { env: {} } : { strict: !telegramOn });
+// O app é o único canal: falhar ao publicar derruba a execução (ver app-inbox.mjs) e a vaga
+// continua na fila. No modo teste nada é enviado nem gravado.
+const inbox = createInbox('secretario', { dryRun });
 await inbox.startRun();
 
 try {
@@ -72,7 +63,6 @@ async function run() {
   );
 
   if (toEvaluate.length === 0) {
-    await sendTelegram(buildIntroMessage({ evaluated: 0, good: [], detailed: [] }));
     return { evaluated: 0, published: 0, skipped: 0 };
   }
 
@@ -88,7 +78,7 @@ async function run() {
   console.log(`[Alfredo Secretário] ${good.length} vaga(s) com nota >= ${notaMinima}. ${detailed.length} receberão textos.`);
 
   // Vagas avaliadas e descartadas não precisam ser avaliadas de novo amanhã.
-  // As boas só entram no histórico depois que forem enviadas ao Telegram.
+  // As boas só entram no histórico depois que forem publicadas no app.
   const goodIds = new Set(good.map((item) => item.job.id));
   for (const job of toEvaluate) {
     if (!goodIds.has(job.id)) {
@@ -96,22 +86,13 @@ async function run() {
     }
   }
 
-  await sendTelegram(buildIntroMessage({ evaluated: toEvaluate.length, good, detailed }));
-
   for (const item of detailed) {
     const texts = await generateTextsSafely(item.job);
-    await sendJobMessages(buildJobSections({ ...item, texts }));
-    // Publica antes de marcar: sem Telegram, uma falha aqui não pode tirar a vaga da fila.
-    await inbox.publish(buildJobMessage({ ...item, texts }, historyKey(item.job)));
-    markSent(history, historyKey(item.job));
+    await deliver(buildJobMessage({ ...item, texts }, historyKey(item.job)), item.job);
   }
-
-  if (extras.length > 0) {
-    await sendTelegram(buildExtrasMessage(extras));
-    for (const item of extras) {
-      await inbox.publish(buildJobMessage(item, historyKey(item.job)));
-      markSent(history, historyKey(item.job));
-    }
+  // As demais boas vão sem textos, para não estourar a cota do Gemini.
+  for (const item of extras) {
+    await deliver(buildJobMessage(item, historyKey(item.job)), item.job);
   }
 
   console.log('[Alfredo Secretário] Execução concluída.');
@@ -272,7 +253,7 @@ async function generateTexts(job) {
   const schema = {
     type: 'OBJECT',
     properties: {
-      // Gerada primeiro (propertyOrdering) para o modelo planejar antes de escrever. Não vai para o Telegram.
+      // Gerada primeiro (propertyOrdering) para o modelo planejar antes de escrever. Não vai para o app.
       analiseDaVaga: {
         type: 'OBJECT',
         properties: {
@@ -302,123 +283,14 @@ async function generateTexts(job) {
   };
 }
 
-// ---------- Telegram ----------
+// ---------- Entrega ----------
 
-function buildIntroMessage({ evaluated, good, detailed }) {
-  const lines = ['🗂️ <b>Alfredo Secretário</b>', `<i>Vagas de ${formatDate(new Date())}</i>`, ''];
-
-  if (evaluated === 0) {
-    lines.push('Nenhuma vaga nova dentro dos filtros hoje.');
-  } else if (good.length === 0) {
-    lines.push(`Avaliei ${evaluated} vaga(s) nova(s), mas nenhuma atingiu a nota mínima de aderência hoje.`);
-  } else {
-    lines.push(
-      `Avaliei ${evaluated} vaga(s) nova(s) e ${good.length} têm boa aderência com o seu perfil.`,
-      `Seguem as ${detailed.length} melhores com os textos prontos. Toque no bloco para copiar.`
-    );
-  }
-
-  return lines.join('\n');
-}
-
-function buildJobSections({ job, nota, motivo, texts }) {
-  const header = [
-    `💼 <b>${escapeHtml(job.title)}</b>`,
-    `🏢 ${escapeHtml(job.company)}`,
-    `📍 ${escapeHtml(workplaceLabel(job))}`,
-    `🧾 ${escapeHtml(job.typeLabel)}${job.publishedAt ? ` · publicada em ${formatDate(new Date(job.publishedAt))}` : ''}`,
-    `⭐ Aderência ${nota}/10: ${escapeHtml(motivo)}`,
-    job.url ? `🔗 <a href="${escapeHtml(job.url)}">Abrir vaga</a>` : ''
-  ]
-    .filter(Boolean)
-    .join('\n');
-
-  if (!texts) {
-    return [`${header}\n\n⚠️ Não consegui gerar os textos desta vaga hoje. Me mande o link para ajustar manualmente.`];
-  }
-
-  const sections = [header];
-
-  if (texts.pontosDeAtencao.length > 0) {
-    sections.push(['⚠️ <b>Antes de enviar</b>', ...texts.pontosDeAtencao.map((item) => `- ${escapeHtml(item)}`)].join('\n'));
-  }
-
-  sections.push(
-    copyBlock('Resumo profissional', texts.resumoProfissional),
-    copyBlock('Áreas de interesse', texts.areasDeInteresse),
-    copyBlock(`Sobre você (${texts.sobreVoce.length} caracteres)`, texts.sobreVoce)
-  );
-
-  return sections;
-}
-
-function buildExtrasMessage(extras) {
-  const lines = ['📌 <b>Outras vagas com boa aderência</b> (sem textos, para não estourar a cota do Gemini):', ''];
-
-  for (const { job, nota } of extras) {
-    const title = `${escapeHtml(job.title)} · ${escapeHtml(job.company)}`;
-    lines.push(job.url ? `- ${nota}/10 <a href="${escapeHtml(job.url)}">${title}</a>` : `- ${nota}/10 ${title}`);
-  }
-
-  return lines.join('\n');
-}
-
-function copyBlock(title, text) {
-  return `<b>${escapeHtml(title)}</b>\n<pre>${escapeHtml(text)}</pre>`;
-}
-
-/**
- * Manda a vaga numa mensagem só quando cabe; senão, uma mensagem por seção,
- * para nunca quebrar um bloco <pre> no meio (o que invalidaria o HTML do Telegram).
- */
-async function sendJobMessages(sections) {
-  const joined = sections.join('\n\n');
-
-  if (joined.length <= TELEGRAM_SAFE_LIMIT) {
-    await sendTelegram(joined);
-    return;
-  }
-
-  for (const section of sections) {
-    await sendTelegram(section);
-  }
-}
-
-async function sendTelegram(text) {
+/** Publica a vaga no app e só então marca no histórico. No modo teste, só mostra no terminal. */
+async function deliver(message, job) {
   if (dryRun) {
-    console.log(`\n----- [modo teste] mensagem do Telegram -----\n${text}\n`);
+    console.log(`\n----- [modo teste] ${message.title} · ${message.payload.company} (${message.payload.score}/10)\n${message.payload.reason}`);
     return;
   }
-  if (!telegramOn) return;
-
-  await withRetry(() => sendTelegramMessage({ botToken, chatId, text }), {
-    retries: 3,
-    baseDelayMs: 2000,
-    maxDelayMs: 15000,
-    // Token inválido, chat errado ou HTML malformado não se resolvem tentando de novo.
-    shouldRetry: (error) => !/unauthorized|forbidden|bad request|chat not found/i.test(error.message),
-    onRetry: ({ error, attempt, delay }) => {
-      console.warn(`[Alfredo Secretário] Telegram: tentativa ${attempt + 1} falhou (${error.message}). Nova tentativa em ${Math.round(delay / 1000)}s.`);
-    }
-  });
-}
-
-// ---------- Utilitários ----------
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function formatDate(date) {
-  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: TIMEZONE }).format(date);
-}
-
-function boolEnv(name, fallback) {
-  const value = optionalEnv(name, '');
-  if (!value) return fallback;
-  return ['1', 'true', 'sim', 'yes'].includes(value.toLowerCase());
+  await inbox.publish(message);
+  markSent(history, historyKey(job));
 }

@@ -40,7 +40,11 @@ export function pushData(message, id) {
     case 'game': {
       const discount = payload.offer === 'discount';
       const body = discount
-        ? [payload.price ? `${payload.price}${payload.discount ? ` (-${payload.discount}%)` : ''}` : 'Em promoção', payload.store ? `na ${payload.store}` : '', payload.rating ? `· ${payload.rating}% positivas` : ''].filter(Boolean).join(' ')
+        ? [
+          payload.price ? `${payload.price}${payload.discount ? ` (-${payload.discount}%)` : ''}` : 'Em promoção',
+          payload.store ? `na ${payload.store}` : '',
+          payload.historical_low ? '· menor preço já visto' : payload.rating ? `· ${payload.rating}% positivas` : ''
+        ].filter(Boolean).join(' ')
         : `${endsText(payload.ends_at)}${payload.store ? ` na ${payload.store}` : ''}`;
       return {
         ...base,
@@ -57,7 +61,9 @@ export function pushData(message, id) {
     case 'security_alert':
       return {
         ...base,
-        title: message.priority === 'high' ? 'Alerta de segurança importante' : 'Novo alerta do Sentinela',
+        title: message.priority === 'high'
+          ? 'Alerta de segurança importante'
+          : payload.alert_count > 1 ? `${payload.alert_count} alertas novos do Sentinela` : 'Novo alerta do Sentinela',
         body: 'Toque para ver o alerta no app.',
         image: ''
       };
@@ -90,6 +96,9 @@ export function previewText(message) {
       return { title: clip(message.title, MAX_TITLE), body: clip(details || message.summary, MAX_BODY) };
     }
     case 'security_alert': {
+      if (payload.alert_count > 1) {
+        return { title: clip(message.title, MAX_TITLE), body: clip(message.summary, MAX_BODY) };
+      }
       const details = [payload.repository, payload.severity && payload.severity !== 'UNKNOWN' ? payload.severity : '', payload.dependency].filter(Boolean).join(' · ');
       return { title: clip(message.title, MAX_TITLE), body: clip(details || message.summary, MAX_BODY) };
     }

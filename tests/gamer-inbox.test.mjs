@@ -121,8 +121,8 @@ test('lista vazia da GamerPower não encerra nada (pode ser falha da API)', asyn
   assert.deepEqual(inbox.calls.expire, []);
 });
 
-test('sem secrets o app fica desligado e o estado não muda', async () => {
-  const inbox = createInbox('gamer', { env: {}, log: silent });
+test('modo teste: o app fica desligado e o estado não muda', async () => {
+  const inbox = createInbox('gamer', { env: {}, log: silent, dryRun: true });
   assert.equal(inbox.enabled, false);
   const state = { filePath: 'x', needsSave: false, games: {} };
   await syncGamesToApp({ inbox, giveaways: [giveaway(1)], state });
@@ -134,26 +134,18 @@ test('sem secrets o app fica desligado e o estado não muda', async () => {
 const env = { ALFREDOS_INGEST_URL: 'https://example.supabase.co/functions/v1/ingest', ALFREDOS_INGEST_SECRET: 'x'.repeat(64), GITHUB_RUN_ID: '42' };
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-test('inbox nunca lança e suspende o app após 2 falhas seguidas', async () => {
+test('falha do app no meio: o que já foi publicado fica no estado e a execução falha', async () => {
   let calls = 0;
-  const lines = [];
   const inbox = createInbox('gamer', {
     env,
     retries: 0,
-    log: { log: (line) => lines.push(line) },
-    fetchImpl: async () => { calls += 1; return reply(503, { error: 'down' }); }
+    log: silent,
+    fetchImpl: async () => { calls += 1; return calls === 1 ? reply(200, { id: 'm1', created: true }) : reply(503, { error: 'down' }); }
   });
+  const state = { filePath: 'x', needsSave: false, games: {} };
 
-  assert.equal(await inbox.publish(buildGameMessage(giveaway(1))), null);
-  assert.equal(await inbox.publish(buildGameMessage(giveaway(2))), null);
-  assert.equal(await inbox.publish(buildGameMessage(giveaway(3))), null);
-  await inbox.finishRun('success');
-
-  assert.equal(calls, 2);
-  assert.equal(inbox.stats.errors, 2);
-  assert.equal(inbox.stats.skipped, 2);
-  assert.ok(lines.some((line) => line.startsWith('::warning::') && line.includes('HTTP 503')));
-  assert.ok(lines.every((line) => !line.includes(env.ALFREDOS_INGEST_SECRET)));
+  await assert.rejects(syncGamesToApp({ inbox, giveaways: [giveaway(1), giveaway(2)], state }), /HTTP 503/);
+  assert.deepEqual(Object.keys(state.games), [buildGameMessage(giveaway(1)).source_key]);
 });
 
 test('inbox: 404 ao encerrar conta como em dia; run registra início e fim', async () => {

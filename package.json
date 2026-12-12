@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Bots do Projeto Alfredos no GitHub Actions, que publicam na caixa de entrada do app (Supabase) e no Telegram.",
+  "description": "Bots do Projeto Alfredos no GitHub Actions, que publicam na caixa de entrada do app (Supabase).",
   "scripts": {
     "alfredo:jornalista": "node scripts/alfredo-jornalista.mjs",
     "alfredo:gamer": "node scripts/alfredo-gamer.mjs",
