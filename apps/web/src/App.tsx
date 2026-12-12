@@ -90,6 +90,11 @@ function useNativeBridge() {
     navigate: (to) => nav.current(to),
     back: () => {
       // Primeiro fecha o cartão aberto, como o Esc no PC.
+      const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
+      if (dialog) {
+        dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+        return true;
+      }
       if (document.querySelector('.showcase.open')) {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         return true;

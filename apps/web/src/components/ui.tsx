@@ -79,3 +79,46 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     </ToastContext.Provider>
   );
 }
+
+// ---------- Confirmação (antes de ações como sair da conta) ----------
+
+interface ConfirmOptions { title: string; message?: string; confirmLabel?: string; cancelLabel?: string }
+const ConfirmContext = createContext<(options: ConfirmOptions) => Promise<boolean>>(async () => false);
+export const useConfirm = () => useContext(ConfirmContext);
+
+export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const resolver = useRef<(value: boolean) => void>(undefined);
+  const [options, setOptions] = useState<ConfirmOptions | null>(null);
+  const ask = useCallback((next: ConfirmOptions) => new Promise<boolean>((resolve) => {
+    resolver.current?.(false);
+    resolver.current = resolve;
+    setOptions(next);
+    requestAnimationFrame(() => dialog.current?.showModal());
+  }), []);
+  const finish = (value: boolean) => {
+    resolver.current?.(value);
+    resolver.current = undefined;
+    dialog.current?.close();
+    setOptions(null);
+  };
+  return (
+    <ConfirmContext.Provider value={ask}>
+      {children}
+      <dialog ref={dialog} className="confirm" aria-labelledby="confirm-title" onCancel={(event) => { event.preventDefault(); finish(false); }}
+        onClick={(event) => { if (event.target === event.currentTarget) finish(false); }}>
+        {options && (
+          <div className="confirm-box">
+            <h2 id="confirm-title">{options.title}</h2>
+            {options.message && <p>{options.message}</p>}
+            <div className="confirm-actions">
+              <button type="button" className="toolbar-btn" autoFocus onClick={() => finish(false)}>{options.cancelLabel ?? 'Cancelar'}</button>
+              <button type="button" className="primary-btn danger" onClick={() => finish(true)}>{options.confirmLabel ?? 'Confirmar'}</button>
+            </div>
+          </div>
+        )}
+      </dialog>
+    </ConfirmContext.Provider>
+  );
+}
+

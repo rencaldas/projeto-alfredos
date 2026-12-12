@@ -106,13 +106,13 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
         <div className="section-head"><h2 id="week-title">Nesta semana</h2><p>Um retrato dos quatro Alfredos nos últimos 7 dias</p></div>
         <div className="week-rail">
           {(['security', 'job', 'game', 'news'] as BotKey[]).map((bot) => (
-            <div key={bot} className={`week-item bot-${bot}`}>
-              <span className="week-label"><Badge bot={bot} size="sm" />{LABELS[bot]}</span>
+            <button key={bot} type="button" className={`week-item bot-${bot}`} onClick={() => navigate(pathFor(bot))}>
+              <span className="week-art" aria-hidden="true"><svg><use href={`#b-${bot}`} /></svg></span>
+              <span className="week-label"><Badge bot={bot} /><span><span className="who">Alfredo</span><strong>{LABELS[bot]}</strong></span></span>
               <strong className="week-value">{data.week[bot].value}</strong>
               <span className="week-title">{data.week[bot].title}</span>
               <span className="week-note">{data.week[bot].note}</span>
-              <span className="week-mark" />
-            </div>
+            </button>
           ))}
         </div>
       </section>
@@ -140,7 +140,7 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
             const run = lastRuns.get(bot);
             return (
               <div key={bot} className="agent-status">
-                <Thumb m={messages.find((m) => m.bot === bot && !m.archived)} bot={bot} />
+                <Badge bot={bot} />
                 <span><span className="bot-name">Alfredo {LABELS[bot]}</span><span className="bot-last">{runText(run)}</span></span>
                 {run && <span className={`run-state ${run.status}`}>{RUN_LABEL[run.status]}</span>}
               </div>

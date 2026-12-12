@@ -189,14 +189,26 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .feature-card .mini-kicker { display: block; color: var(--bot-ink); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
 .feature-card strong { display: block; margin-top: 6px; font: 700 18px/1.22 "Space Grotesk", sans-serif; letter-spacing: -.025em; }
 .feature-card small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.35; }
-.week-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.week-item { min-width: 0; padding: 21px 20px 23px; border-left: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--bot) 11%, transparent), transparent 75%); }
-.week-item:first-child { border-left: 0; }
-.week-item .week-label { display: flex; align-items: center; gap: 8px; color: var(--bot-ink); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.week-item .week-value { display: block; margin: 8px 0 3px; font: 700 38px/1 "Space Grotesk", sans-serif; letter-spacing: -.07em; }
+.week-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.week-item { --card-bg: color-mix(in srgb, var(--bot) 8%, var(--card-base)); position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 18px 18px 20px; border: 1px solid color-mix(in srgb, var(--bot) 38%, transparent); background: var(--card-bg); color: var(--text); text-align: left; transition: transform .2s, border-color .2s; }
+:root[data-theme="dark"] .week-item { --card-bg: color-mix(in srgb, var(--bot) 13%, var(--card-base)); box-shadow: 0 10px 22px -12px #04080ecc; }
+.week-item::before { content: ""; position: absolute; inset: 0; z-index: -2; opacity: .2; mask-image: linear-gradient(90deg, transparent 28%, #000 100%); }
+.week-item.bot-game::before { background: conic-gradient(var(--bot) 25%, transparent 0 50%, var(--bot) 0 75%, transparent 0) 0 0 / 12px 12px; }
+.week-item.bot-news::before { background: repeating-linear-gradient(90deg, transparent 0 22px, var(--card-bg) 22px 28px), repeating-linear-gradient(0deg, var(--bot) 0 1.5px, transparent 1.5px 7px); }
+.week-item.bot-security::before { background: repeating-radial-gradient(circle at 100% 50%, var(--bot) 0 1.5px, transparent 1.5px 11px); }
+.week-item.bot-job::before { background: radial-gradient(var(--bot) 1.3px, transparent 1.8px) 0 0 / 11px 11px; }
+.week-item::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--bot); transform: scaleX(0); transform-origin: left center; transition: transform .25s cubic-bezier(.4,0,.2,1); }
+.week-item:hover { transform: translateY(-2px); border-color: var(--bot); }
+.week-item:hover::after { transform: scaleX(1); }
+.week-art { position: absolute; right: -18px; bottom: -26px; z-index: -1; color: var(--bot); opacity: .18; transform: rotate(-12deg); transition: transform .5s cubic-bezier(.22,1,.36,1), opacity .3s; }
+.week-art svg { width: 120px; height: 120px; stroke-width: 1.3; }
+.week-item:hover .week-art { transform: rotate(-3deg) translate(-8px, -6px); opacity: .28; }
+.week-item .week-label { display: flex; align-items: center; gap: 11px; }
+.week-item .week-label .who { display: block; color: var(--bot-ink); font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.week-item .week-label strong { display: block; font: 700 17px/1.15 "Space Grotesk", sans-serif; letter-spacing: -.03em; }
+.week-item .week-value { display: block; margin: 18px 0 2px; font: 700 46px/1 "Space Grotesk", sans-serif; letter-spacing: -.07em; }
 .week-item .week-title { display: block; font-size: 14px; font-weight: 700; }
-.week-item .week-note { display: block; margin-top: 7px; color: var(--muted); font-size: 12px; line-height: 1.4; }
-.week-item .week-mark { display: block; width: 38px; height: 3px; margin-top: 17px; border-radius: 99px; background: var(--bot); }
+.week-item .week-note { display: inline-block; margin-top: 12px; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--bot) 18%, transparent); color: var(--bot-ink); font-size: 11px; font-weight: 700; line-height: 1.45; }
 .dashboard-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(290px, .75fr); gap: 30px; }
 .dash-panel { min-width: 0; }
 .dash-panel .section-head { margin-bottom: 8px; }
@@ -224,6 +236,7 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .bot-panel p { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
 .agent-status { display: grid; grid-template-columns: 47px minmax(0, 1fr) auto; align-items: center; gap: 11px; min-height: 68px; border-top: 1px solid var(--line); font-size: 13px; }
 .agent-status .stream-thumb { width: 47px; height: 47px; border-radius: 9px; }
+.agent-status .bot-badge { width: 44px; height: 44px; }
 .agent-status .paper-art { transform: rotate(-8deg) scale(.75); }
 .agent-status .bot-name { display: block; font: 700 13px "Space Grotesk", sans-serif; }
 .agent-status .bot-last { display: block; color: var(--muted); font-size: 11px; }
@@ -334,8 +347,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
   .feature-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   .feature-main { min-height: 390px; }
   .week-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .week-item:nth-child(3) { border-left: 0; }
-  .week-item:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
 @media (max-width: 900px) {
   .topbar-inner { padding: 10px 14px; gap: 10px; }
@@ -387,8 +398,12 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
   .brand > span:last-child { display: none; }
   .feature-main { min-height: 292px; padding: 20px; }
   .feature-main strong { font-size: 31px; }
-  .week-item { padding: 18px 11px; }
-  .week-item .week-value { font-size: 32px; }
+  .week-rail { gap: 10px; }
+  .week-item { padding: 14px 12px 16px; }
+  .week-item .week-label .bot-badge { width: 34px; height: 34px; border-radius: 10px; }
+  .week-item .week-label .bot-badge svg { width: 19px; height: 19px; }
+  .week-item .week-label strong { font-size: 15px; }
+  .week-item .week-value { margin-top: 14px; font-size: 36px; }
   .stream-row { grid-template-columns: 54px minmax(0, 1fr); }
   .stream-thumb { width: 54px; height: 54px; }
   .stream-row time { display: none; }
@@ -401,7 +416,7 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 :root[data-theme="dark"] .topbar { background: linear-gradient(180deg, #141d2a, #182333); border-bottom-color: #0e151f; box-shadow: 0 6px 18px -6px #070b12aa; }
 :root[data-theme="dark"] .top-tabs { background: #101824; border-color: #2a3d52; }
 :root[data-theme="dark"] .top-tab::before { background: linear-gradient(90deg, #4ba3e8, #2a5fb4); }
-.bot-tile, .host, .feature-main, .feature-card, .bot-panel, .showcase, .empty { border-radius: 6px; }
+.bot-tile, .week-item, .host, .feature-main, .feature-card, .bot-panel, .showcase, .empty { border-radius: 6px; }
 .top-tabs, .icon-btn, .brand-mark, .sort-control select, .toolbar-btn, .search-wrap input, .bulk-bar, .bulk-bar button, .primary-btn, .feature-cta, .host-actions button, .host-bubble, .copy-block, .copy-head button, .chip, .stream-thumb, .agent-status .stream-thumb, .toast, .select-check { border-radius: 4px; }
 .top-tab, .filter-btn, .bot-tile-copy small, .feature-kicker, .new-tag, .bottom-nav button { border-radius: 3px; }
 .bot-badge, .bot-tile .bot-badge, .showcase-head .bot-badge { border-radius: 8px; }
@@ -550,5 +565,17 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
   .dock-bot:active { transform: scale(.97); }
   .dock-count { position: absolute; top: 6px; right: 8px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--bot); color: #fff; font-size: 11px; line-height: 20px; text-align: center; }
   .content.has-dock { padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)); }
+  .content.has-dock > :is(.dashboard, .inbox, .state-box) { margin-top: 0; }
 }
+
+/* ---------- Confirmação ---------- */
+.confirm { width: min(92vw, 380px); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 24px 60px -20px #000c; }
+.confirm::backdrop { background: #050a12a8; backdrop-filter: blur(3px); }
+.confirm[open] { animation: rise-in .25s cubic-bezier(.22,1,.36,1); }
+.confirm-box { padding: 22px 22px 18px; }
+.confirm-box h2 { margin: 0 0 8px; font: 700 20px "Space Grotesk", sans-serif; letter-spacing: -.03em; }
+.confirm-box p { margin: 0; color: var(--muted); font-size: 14px; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.confirm-actions .toolbar-btn { min-height: 43px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font-weight: 700; }
+.primary-btn.danger { --bot: #e5484d; --bot-deep: #a8122a; }
 
