@@ -1,19 +1,31 @@
 package dev.rencaldas.alfredos;
 
+import android.Manifest;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.os.Build;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentActivity;
+import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import javax.crypto.Cipher;
 
-/** Ponte nativa do app: biometria e cofre da sessão. */
-@CapacitorPlugin(name = "Alfredos")
+/** Ponte nativa do app: biometria, cofre da sessão, widgets e permissão de avisos. */
+@CapacitorPlugin(
+    name = "Alfredos",
+    permissions = { @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) }
+)
 public class AlfredosPlugin extends Plugin {
     private static final int STRONG = BiometricManager.Authenticators.BIOMETRIC_STRONG;
 
@@ -22,6 +34,128 @@ public class AlfredosPlugin extends Plugin {
     @Override
     public void load() {
         vault = new SecureVault(getContext());
+        // Rearma a atualização do GitHub (alarmes somem quando o aparelho reinicia).
+        GitHubRefresh.schedule(getContext());
+    }
+
+    // ---- Widgets ----
+
+    /** Recebe o resumo da caixa (ver src/lib/widgets.ts) e redesenha os widgets. */
+    @PluginMethod
+    public void widgetsUpdate(PluginCall call) {
+        JSObject snapshot = call.getObject("snapshot");
+        if (snapshot == null) {
+            call.reject("Resumo ausente", "invalid");
+            return;
+        }
+        Context context = getContext();
+        WidgetStore.saveSnapshot(context, snapshot.toString());
+        Widgets.refreshInbox(context);
+        JSObject game = snapshot.getJSObject("game");
+        String image = game != null && !game.isNull("image") ? game.optString("image", null) : null;
+        new Thread(() -> {
+            GameWidget.syncCover(context, image);
+            GameWidget.refresh(context);
+        }, "alfredos-cover").start();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void widgetsClear(PluginCall call) {
+        WidgetStore.clearSnapshot(getContext());
+        Widgets.refreshInbox(getContext());
+        call.resolve();
+    }
+
+    private static Class<?> widgetClass(String kind) {
+        if (kind == null) return null;
+        switch (kind) {
+            case "summary": return SummaryWidget.class;
+            case "game": return GameWidget.class;
+            case "inbox": return InboxWidget.class;
+            case "github": return GitHubWidget.class;
+            default: return null;
+        }
+    }
+
+    @PluginMethod
+    public void widgetsStatus(PluginCall call) {
+        Context context = getContext();
+        JSObject placed = new JSObject();
+        for (String kind : new String[] { "summary", "game", "inbox", "github" }) {
+            placed.put(kind, Widgets.ids(context, widgetClass(kind)).length);
+        }
+        JSObject out = new JSObject();
+        out.put("pinSupported", AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported());
+        out.put("placed", placed);
+        call.resolve(out);
+    }
+
+    /** Pede ao launcher para colocar o widget na tela inicial (o Android mostra a confirmação). */
+    @PluginMethod
+    public void widgetsPin(PluginCall call) {
+        Class<?> provider = widgetClass(call.getString("kind"));
+        if (provider == null) {
+            call.reject("Widget desconhecido", "invalid");
+            return;
+        }
+        AppWidgetManager manager = AppWidgetManager.getInstance(getContext());
+        JSObject out = new JSObject();
+        out.put("requested", manager.isRequestPinAppWidgetSupported()
+            && manager.requestPinAppWidget(new ComponentName(getContext(), provider), null, null));
+        call.resolve(out);
+    }
+
+    /** Usuário do GitHub para o widget e se o gráfico também fica na tela de bloqueio. */
+    @PluginMethod
+    public void githubConfig(PluginCall call) {
+        String user = call.getString("username", "").trim();
+        if (!user.isEmpty() && !GitHubContributions.USERNAME.matcher(user).matches()) {
+            call.reject("Usuário do GitHub inválido", "invalid");
+            return;
+        }
+        Context context = getContext();
+        boolean lockScreen = Boolean.TRUE.equals(call.getBoolean("lockScreen", false));
+        boolean changed = !user.equalsIgnoreCase(WidgetStore.githubUser(context)) || lockScreen != WidgetStore.githubLockScreen(context);
+        WidgetStore.setGithub(context, user, lockScreen);
+        GitHubRefresh.schedule(context);
+        GitHubContributions.Data cache = WidgetStore.githubCache(context);
+        if (changed || cache == null || System.currentTimeMillis() - cache.fetchedAt > GitHubWidget.STALE_MS) {
+            new Thread(() -> GitHubRefresh.refreshNow(context), "alfredos-github").start();
+        } else {
+            GitHubWidget.refresh(context);
+            LockScreenCard.update(context);
+        }
+        call.resolve();
+    }
+
+    // ---- Permissão de avisos (Android 13+) ----
+
+    @PluginMethod
+    public void notificationsStatus(PluginCall call) {
+        resolveNotifications(call);
+    }
+
+    @PluginMethod
+    public void notificationsRequest(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED) {
+            resolveNotifications(call);
+            return;
+        }
+        requestPermissionForAlias("notifications", call, "notificationsResult");
+    }
+
+    @PermissionCallback
+    private void notificationsResult(PluginCall call) {
+        resolveNotifications(call);
+        LockScreenCard.update(getContext());
+    }
+
+    private void resolveNotifications(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("granted", LockScreenCard.canNotify(getContext()));
+        out.put("enabled", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
+        call.resolve(out);
     }
 
     @PluginMethod

@@ -7,11 +7,13 @@ import { hideSplash, isNative, listenNative, onAppResume, syncStatusBar } from '
 import { vaultHasSession } from './lib/biometric';
 import { Alfredos, biometricEnabled } from './lib/vault';
 import { categoryFromSlug } from './lib/routes';
+import { clearWidgets, pushWidgets, syncGithubOnce, useWidgetSync } from './lib/widgetSync';
 import type { Category } from './lib/model';
 import { Shell } from './components/Shell';
 import { Dashboard, Host } from './components/Dashboard';
 import { Inbox } from './components/Inbox';
 import { Login } from './components/Login';
+import { Settings } from './components/Settings';
 import { Unlock } from './components/Unlock';
 import { Icon } from './components/ui';
 
@@ -28,7 +30,7 @@ function useTheme(): [Theme, () => void] {
   return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))];
 }
 
-function Screen({ category }: { category: Category | 'message' }) {
+function Screen({ category }: { category: Category | 'message' | 'settings' }) {
   const [theme, toggleTheme] = useTheme();
   const client = useQueryClient();
   const inbox = useInbox();
@@ -39,15 +41,21 @@ function Screen({ category }: { category: Category | 'message' }) {
 
   const openId = category === 'message' && id ? decodeURIComponent(id) : null;
   const openMsg = openId ? inbox.messages.find((m) => m.id === openId) : undefined;
-  const resolved: Category = category === 'message' ? (openMsg?.archived ? 'archived' : 'all') : category;
+  const resolved: Category | 'settings' = category === 'message' ? (openMsg?.archived ? 'archived' : 'all') : category;
+  const inboxReady = !inbox.isPending && !inbox.isError && !isDemo;
+  useWidgetSync(inbox.messages, inboxReady);
 
   const signOut = async () => {
+    clearWidgets();
     await supabase.auth.signOut();
     client.clear();
   };
 
   let content;
-  if (inbox.isPending) {
+  if (resolved === 'settings') {
+    content = <Settings theme={theme} onToggleTheme={toggleTheme} onSignOut={isDemo ? undefined : signOut}
+      onWidgetsChanged={() => { if (inboxReady) pushWidgets(inbox.messages); }} />;
+  } else if (inbox.isPending) {
     content = <div className="empty state-box"><h3>Buscando suas mensagens…</h3></div>;
   } else if (inbox.isError) {
     content = (
@@ -67,8 +75,7 @@ function Screen({ category }: { category: Category | 'message' }) {
   }
 
   return (
-    <Shell category={resolved} messages={inbox.messages} theme={theme} onToggleTheme={toggleTheme}
-      onSignOut={isDemo ? undefined : signOut} host={resolved === 'dashboard' && !isNative && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
+    <Shell category={resolved} messages={inbox.messages} host={resolved === 'dashboard' && !isNative && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
       {content}
     </Shell>
   );
@@ -131,6 +138,7 @@ export function App() {
   useRealtime(Boolean(session) && !isDemo);
   useNativeBridge();
   useEffect(() => { if (session !== undefined && gate !== 'checking') hideSplash(); }, [session, gate]);
+  useEffect(() => { syncGithubOnce(); }, []);
   if (session === undefined || gate === 'checking') return null;
   if (!session && gate === 'locked') {
     return <Unlock mode="session" onUnlocked={() => setGate('open')} onUseEmail={() => { Alfredos.vaultClear().catch(() => {}); setGate('open'); }} />;
@@ -141,7 +149,7 @@ export function App() {
     {relock && (
       <div className="lock-overlay">
         <Unlock mode="confirm" onUnlocked={() => setRelock(false)}
-          onUseEmail={async () => { setRelock(false); await supabase.auth.signOut(); client.clear(); }} />
+          onUseEmail={async () => { setRelock(false); clearWidgets(); await supabase.auth.signOut(); client.clear(); }} />
       </div>
     )}
     <Routes>
@@ -149,6 +157,7 @@ export function App() {
       <Route path="/caixa" element={<InboxRoute />} />
       <Route path="/caixa/:slug" element={<InboxRoute />} />
       <Route path="/m/:id" element={<Screen category="message" />} />
+      <Route path="/ajustes" element={<Screen category="settings" />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </>

@@ -3,6 +3,7 @@
 // criptografada, no cofre do Android, que só abre com a digital (ver SecureVault.java).
 import { registerPlugin } from '@capacitor/core';
 import { isNative } from './native';
+import type { WidgetSnapshot } from './widgets';
 
 export interface AlfredosPlugin {
   biometricStatus(): Promise<{ available: boolean; needsEnrollment: boolean }>;
@@ -11,7 +12,17 @@ export interface AlfredosPlugin {
   vaultRead(options: PromptText): Promise<{ value: string }>;
   vaultClear(): Promise<void>;
   biometricConfirm(options: PromptText): Promise<void>;
+  widgetsUpdate(options: { snapshot: WidgetSnapshot }): Promise<void>;
+  widgetsClear(): Promise<void>;
+  widgetsStatus(): Promise<WidgetsStatus>;
+  widgetsPin(options: { kind: WidgetKind }): Promise<{ requested: boolean }>;
+  githubConfig(options: { username: string; lockScreen: boolean }): Promise<void>;
+  notificationsStatus(): Promise<NotificationsStatus>;
+  notificationsRequest(): Promise<NotificationsStatus>;
 }
+export type WidgetKind = 'summary' | 'game' | 'inbox' | 'github';
+export interface WidgetsStatus { pinSupported: boolean; placed: Record<WidgetKind, number> }
+export interface NotificationsStatus { granted: boolean; enabled: boolean }
 export interface PromptText { title?: string; subtitle?: string; cancel?: string }
 
 export const Alfredos = registerPlugin<AlfredosPlugin>('Alfredos');

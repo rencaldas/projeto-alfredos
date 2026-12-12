@@ -7,7 +7,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 
 export const isNative = Capacitor.isNativePlatform();
 
-/** Converte alfredos://m/{id} (ou alfredos://caixa/gamer) numa rota do app; null se não for nossa. */
+/** Converte alfredos://m/{id} (ou alfredos://caixa/gamer, alfredos://ajustes) numa rota do app; null se não for nossa. */
 export function routeFromDeepLink(url: string): string | null {
   let parsed: URL;
   try {
@@ -17,7 +17,7 @@ export function routeFromDeepLink(url: string): string | null {
   }
   if (parsed.protocol !== 'alfredos:') return null;
   const path = `/${parsed.hostname}${parsed.pathname}`.replace(/\/+$/, '') || '/';
-  if (path === '/' || path === '/caixa' || /^\/caixa\/[a-z-]+$/.test(path) || /^\/m\/[\w-]+$/.test(path)) {
+  if (path === '/' || path === '/caixa' || path === '/ajustes' || /^\/caixa\/[a-z-]+$/.test(path) || /^\/m\/[\w-]+$/.test(path)) {
     return path + parsed.search;
   }
   return null;
