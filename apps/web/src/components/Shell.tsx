@@ -39,7 +39,7 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
       <header className={`topbar${dock ? '' : ' show-bots'}`} id="topbar">
         <div className="topbar-inner">
           <button className="brand" type="button" onClick={() => go('dashboard')} aria-label="alfredos, ir para o painel">
-            <span className="brand-mark" aria-hidden="true"><img className="brand-logo" src="/icon.svg" alt="" /></span><span>alfredos</span>
+            <svg className="brand-logo" aria-hidden="true"><use href="#logo-alfredos" /></svg><span>alfredos</span>
           </button>
           <nav className="top-tabs" aria-label="Principal">
             <button className={`top-tab${tabActive('dashboard') ? ' active' : ''}`} type="button" aria-current={tabActive('dashboard') ? 'page' : undefined} onClick={() => go('dashboard')}>
