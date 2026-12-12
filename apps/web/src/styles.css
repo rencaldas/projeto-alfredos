@@ -80,7 +80,7 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .topbar { position: sticky; top: 0; z-index: 40; padding-top: env(safe-area-inset-top, 0px); background: var(--canvas); border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
 .topbar-inner { width: min(100%, 1440px); margin: 0 auto; padding: 12px 30px; display: flex; align-items: center; gap: 22px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--text); font: 700 20px "Space Grotesk", sans-serif; letter-spacing: -.06em; }
-.brand-logo { width: 50px; height: 33px; stroke: none; color: #12305a; --logo-glint: #1f7fe0; }
+.brand-logo { width: 42px; height: 42px; stroke: none; color: #12305a; --logo-glint: #1f7fe0; }
 :root[data-theme="dark"] .brand-logo { color: #eef3fa; --logo-glint: #4aaeff; }
 .top-tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
 .top-tab { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; transition: color .25s; }
