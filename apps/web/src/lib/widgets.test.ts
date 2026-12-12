@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { toMsg, type InboxRow } from './model';
+import { buildWidgetSnapshot } from './widgets';
+
+const NOW = new Date('2026-12-11T15:00:00-03:00');
+const row = (over: Partial<InboxRow>): InboxRow => ({
+  id: 'm1', bot: 'jornalista', kind: 'news', source_key: 'k', title: 'Título', summary: 'Resumo', payload: {},
+  priority: 'normal', status: 'active', occurred_at: null, published_at: '2026-12-11T12:00:00-03:00',
+  read_at: null, saved_at: null, archived_at: null, ...over
+});
+
+const all = [
+  row({ id: 'n1', title: 'Node 26 sai', published_at: '2026-12-11T10:00:00-03:00' }),
+  row({ id: 'j1', bot: 'secretario', kind: 'job', title: 'Dev React na Acme', payload: { score: 8 }, published_at: '2026-12-11T11:00:00-03:00' }),
+  row({ id: 's1', bot: 'sentinela', kind: 'security_alert', title: '[HIGH] lodash em repo-secreto', published_at: '2026-12-11T12:00:00-03:00' }),
+  row({ id: 'g1', bot: 'gamer', kind: 'game', title: 'Jogo X', payload: { store: 'Epic', url: 'https://store/x', thumbnail: 'https://img/x.jpg', ends_at: '2026-12-14T16:00:00Z' }, published_at: '2026-12-11T09:00:00-03:00' }),
+  row({ id: 'n2', title: 'Lida', read_at: '2026-12-11T13:00:00-03:00' }),
+  row({ id: 'g0', bot: 'gamer', kind: 'game', title: 'Encerrado', payload: { ends_at: '2026-12-10T00:00:00Z' } })
+].map((r) => toMsg(r, NOW));
+
+describe('resumo dos widgets', () => {
+  it('conta só não lidas, ativas e não encerradas', () => {
+    const s = buildWidgetSnapshot(all, false);
+    expect(s.counts).toEqual({ game: 1, news: 1, security: 1, job: 1 });
+    expect(s.total).toBe(4);
+    expect(s.line).toBe('4 novidades: 1 gamer, 1 jornalista, 1 sentinela, 1 secretário.');
+  });
+
+  it('esconde detalhes de vagas e alertas por padrão', () => {
+    const titles = buildWidgetSnapshot(all, false).items.map((i) => i.title);
+    expect(titles).toEqual(['Alerta do Sentinela', 'Nova vaga do Secretário', 'Node 26 sai', 'Jogo X']);
+    expect(titles.join(' ')).not.toContain('repo-secreto');
+  });
+
+  it('mostra os títulos reais quando liberado nos ajustes', () => {
+    const titles = buildWidgetSnapshot(all, true).items.map((i) => i.title);
+    expect(titles).toContain('[HIGH] lodash em repo-secreto');
+    expect(titles).toContain('Dev React na Acme');
+  });
+
+  it('traz o jogo grátis ativo mais recente com loja, capa e prazo', () => {
+    expect(buildWidgetSnapshot(all, false).game).toEqual({
+      id: 'g1', title: 'Jogo X', store: 'Epic', url: 'https://store/x', image: 'https://img/x.jpg', endsAt: '2026-12-14T16:00:00Z'
+    });
+  });
+
+  it('sem novidades, frase de tudo em dia e sem jogo encerrado', () => {
+    const s = buildWidgetSnapshot(all.filter((m) => m.id === 'g0' || m.id === 'n2'), false);
+    expect(s.total).toBe(0);
+    expect(s.line).toBe('Tudo em dia por aqui.');
+    expect(s.game).toBeNull();
+  });
+});

@@ -1,17 +1,15 @@
 // Moldura comum: barra superior, faixa dos Alfredos e navegação inferior (celular).
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Category, type Msg } from '../lib/model';
 import { isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { pathFor } from '../lib/routes';
-import { Badge, Icon, useConfirm, useToast } from './ui';
-import { biometricAvailable, disableBiometric, enableBiometric } from '../lib/biometric';
-import { biometricEnabled } from '../lib/vault';
+import { Badge, Icon, useConfirm } from './ui';
 
 interface ShellProps {
-  category: Category;
+  category: Category | 'settings';
   messages: Msg[];
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
@@ -23,14 +21,14 @@ interface ShellProps {
 export function Shell({ category, messages, theme, onToggleTheme, onSignOut, host, children }: ShellProps) {
   const navigate = useNavigate();
   const confirm = useConfirm();
-  const isBot = (key: Category): key is BotKey => (BOT_KEYS as Category[]).includes(key);
+  const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
   // Clicar no Alfredo já selecionado volta para todas as mensagens.
   const go = (key: Category) => {
     navigate(pathFor(isBot(key) && key === category ? 'all' : key));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const tabActive = (key: Category) => key === category || (key === 'all' && isBot(category));
-  const hideRow = category === 'saved' || category === 'archived';
+  const hideRow = category === 'saved' || category === 'archived' || category === 'settings';
   // No app, os Alfredos ficam sempre embaixo, perto do polegar; na web, sempre na barra de cima.
   const dock = isNative;
   const client = useQueryClient();
@@ -38,16 +36,6 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
     tapFeedback();
     await Promise.all([client.refetchQueries({ queryKey: ['inbox'] }), client.refetchQueries({ queryKey: ['bot_runs'] })]);
   });
-  const toast = useToast();
-  const [bio, setBio] = useState(biometricEnabled);
-  const [bioAvailable, setBioAvailable] = useState(false);
-  useEffect(() => { if (isNative) biometricAvailable().then(setBioAvailable); }, []);
-  const toggleBio = async () => {
-    if (bio) { await disableBiometric(); setBio(false); toast('Digital desligada'); return; }
-    const ok = await enableBiometric();
-    setBio(ok);
-    toast(ok ? 'Digital ativada' : 'Não foi possível ativar a digital');
-  };
   const askSignOut = async () => {
     if (onSignOut && await confirm({ title: 'Sair da conta?', message: 'Você vai precisar entrar de novo com e-mail e senha.', confirmLabel: 'Sair' })) onSignOut();
   };
@@ -89,10 +77,8 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
             <button className="icon-btn" type="button" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}>
               <Icon name={theme === 'dark' ? 'i-sun' : 'i-moon'} />
             </button>
-            {onSignOut && bioAvailable && (
-              <button className={`top-link${bio ? ' active' : ''}`} type="button" aria-pressed={bio} title={bio ? 'Digital ativada' : 'Ativar digital'}
-                aria-label={bio ? 'Desligar entrada com a digital' : 'Ativar entrada com a digital'} onClick={toggleBio}><Icon name="i-fingerprint" /></button>
-            )}
+            <button className={`top-link settings-link${category === 'settings' ? ' active' : ''}`} type="button" aria-label="Ajustes" title="Ajustes"
+              aria-current={category === 'settings' ? 'page' : undefined} onClick={() => navigate('/ajustes')}><Icon name="i-settings" /></button>
             {onSignOut && (
               <button className="top-link signout" type="button" aria-label="Sair" title="Sair" onClick={askSignOut}><Icon name="i-logout" /></button>
             )}

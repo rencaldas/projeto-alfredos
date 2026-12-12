@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#F4F7FC</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_text">#14202F</color>
+    <color name="widget_muted">#5B6B80</color>
+    <color name="widget_line">#DDE5F0</color>
+    <color name="bot_game">#FF4FA8</color>
+    <color name="bot_news">#2F8BFF</color>
+    <color name="bot_security">#FF4D5E</color>
+    <color name="bot_job">#20C27B</color>
+    <color name="bot_brand">#1F7FE0</color>
+</resources>
