@@ -178,6 +178,7 @@ public class AlfredosPlugin extends Plugin {
         JSObject out = new JSObject();
         out.put("enabled", LockWallpaper.enabled(context));
         out.put("position", LockWallpaper.position(context));
+        out.put("weeks", LockWallpaper.weeks(context));
         out.put("hasPhoto", LockWallpaper.hasPhoto(context));
         if (result != null) out.put("result", result);
         return out;
@@ -194,12 +195,13 @@ public class AlfredosPlugin extends Plugin {
         Context context = getContext();
         boolean on = Boolean.TRUE.equals(call.getBoolean("enabled", false));
         String position = LockWallpaper.normalizePosition(call.getString("position", LockWallpaper.position(context)));
+        int weeks = LockWallpaper.normalizeWeeks(call.getInt("weeks", LockWallpaper.weeks(context)));
         boolean was = LockWallpaper.enabled(context);
         if (on && WidgetStore.githubUser(context).isEmpty()) {
             call.reject("Salve o usuário do GitHub primeiro", "no_user");
             return;
         }
-        LockWallpaper.configure(context, on, position);
+        LockWallpaper.configure(context, on, position, weeks);
         GitHubRefresh.schedule(context);
         new Thread(() -> {
             String result;

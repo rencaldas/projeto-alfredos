@@ -8,6 +8,7 @@ import {
 import { useSetState } from '../lib/data';
 import { Badge, CardMedia, DealTag, Icon, useToast } from './ui';
 import { Detail } from './Detail';
+import { swipeEntering } from '../lib/swipeNav';
 
 interface InboxProps {
   category: Category;
@@ -40,7 +41,8 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const [opened, setOpened] = useState<Set<string>>(new Set(initialOpen ? [initialOpen] : []));
   // Mensagens lidas nesta visita ficam em "Novas" até trocar de tela, para o cartão não pular de lugar.
   const [pinned, setPinned] = useState<Set<string>>(new Set(initialOpen ? [initialOpen] : []));
-  const [animate, setAnimate] = useState(true);
+  // Entrando pelo arraste de seção, a tela inteira já anima: os cartões não fazem a cascata por cima.
+  const [animate, setAnimate] = useState(() => !swipeEntering());
   const spacer = useRef<HTMLDivElement>(null);
   // Onde estava o cartão tocado, para ele não sair de baixo do dedo quando o anterior fecha.
   const anchor = useRef<{ id: string; top: number } | null>(null);
@@ -78,8 +80,8 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialOpen]);
 
-  // Ao abrir um cartão, a página não rola até ele: se o cartão aberto antes estava acima e fechou,
-  // compensa a altura que sumiu, e o cartão tocado fica onde estava.
+  // Ao abrir um cartão: primeiro compensa a altura do cartão de cima que fechou (nada "pula"),
+  // depois o fitCard leva o cartão aberto suavemente até logo abaixo da barra superior.
   useLayoutEffect(() => {
     const a = anchor.current;
     anchor.current = null;
@@ -109,6 +111,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     resetSpacer();
     setOpen(id);
     setOpened((prev) => new Set(prev).add(id));
+    fitCard(id);
     const m = byId(id);
     if (m && !m.read) {
       setPinned((prev) => new Set(prev).add(id));
@@ -198,7 +201,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   );
 
   return (
-    <section className="inbox">
+    <section className={`inbox${selectMode ? ' selecting' : ''}`}>
       <div className="inbox-head">
         <h1>{title}</h1>
         <span className="inbox-count">
@@ -206,25 +209,27 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
         </span>
       </div>
       <div className="inbox-tools">
-        <div className="inbox-command-actions">
-          <label className="sort-control">Ordenar
-            <select value={sort} onChange={(e) => setSort(e.target.value as ViewFilter['sort'])} aria-label="Ordenar mensagens">
-              <option value="newest">Mais recentes</option><option value="oldest">Mais antigas</option>
-            </select>
+        {/* Busca e ordem na mesma linha: a ordem é um botão quadrado que alterna recentes/antigas. */}
+        <div className="search-row">
+          <label className="search-wrap">
+            <span className="sr-only">Buscar mensagens</span><Icon name="i-search" />
+            <input type="search" placeholder="Buscar mensagens" autoComplete="off" value={query} onChange={(e) => { setQuery(e.target.value); resetView(); }} />
           </label>
-          <button className="toolbar-btn" type="button" aria-pressed={selectMode} onClick={() => { setSelectMode(!selectMode); resetView(); }}>
-            <Icon name="i-select" />{selectMode ? 'Cancelar seleção' : 'Selecionar'}
+          <button className="sort-btn" type="button" data-sort={sort}
+            aria-label={sort === 'newest' ? 'Ordem: mais recentes primeiro. Tocar para ver as mais antigas primeiro' : 'Ordem: mais antigas primeiro. Tocar para ver as mais recentes primeiro'}
+            title={sort === 'newest' ? 'Mais recentes primeiro' : 'Mais antigas primeiro'}
+            onClick={() => { const next = sort === 'newest' ? 'oldest' : 'newest'; setSort(next); resetView(); toast(next === 'newest' ? 'Mais recentes primeiro' : 'Mais antigas primeiro'); }}>
+            <Icon name="i-sort" />
           </button>
         </div>
         <div className="filter-row" aria-label="Filtros de mensagens">
           {([['all', 'Todas'], ['unread', 'Não lidas'], ['saved', 'Salvas']] as const).map(([key, label]) => (
             <button key={key} className={`filter-btn${filter === key ? ' active' : ''}`} type="button" onClick={() => { setFilter(key); resetView(); }}>{label}</button>
           ))}
+          <button className="toolbar-btn select-btn" type="button" aria-pressed={selectMode} onClick={() => { setSelectMode(!selectMode); resetView(); }}>
+            <Icon name="i-select" />{selectMode ? 'Cancelar' : 'Selecionar'}
+          </button>
         </div>
-        <label className="search-wrap">
-          <span className="sr-only">Buscar mensagens</span><Icon name="i-search" />
-          <input type="search" placeholder="Buscar mensagens" autoComplete="off" value={query} onChange={(e) => { setQuery(e.target.value); resetView(); }} />
-        </label>
       </div>
       {selectMode && (
         <div className="bulk-bar">

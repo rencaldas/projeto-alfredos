@@ -19,7 +19,7 @@ final class LockScreenCard {
     static final String CHANNEL = "lockscreen";
     private static final int NOTIFICATION_ID = 4201;
     private static final int WEEKS_SMALL = 53;
-    private static final int WEEKS_BIG = 26;
+    private static final int WEEKS_BIG = 17;
 
     private LockScreenCard() {}
 
@@ -58,7 +58,7 @@ final class LockScreenCard {
         boolean night = Widgets.isNight(context);
         String total = data != null ? GitHubWidget.totalText(data.total) : "Carregando…";
         String streak = data != null ? GitHubWidget.streakText(data.streak()) : "";
-        // Fechado: o ano inteiro numa faixa. Aberto: os últimos 6 meses, com quadradinhos maiores.
+        // Fechado: o ano inteiro numa faixa da altura toda. Aberto: os últimos 4 meses, com quadradinhos grandes.
         RemoteViews small = new RemoteViews(context.getPackageName(), R.layout.notification_github);
         RemoteViews big = new RemoteViews(context.getPackageName(), R.layout.notification_github_big);
         for (RemoteViews view : new RemoteViews[] { small, big }) {

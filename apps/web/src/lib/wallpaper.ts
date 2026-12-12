@@ -2,7 +2,15 @@
 // O Android desenha e aplica (LockWallpaper.java); aqui só reduzimos a foto de fundo antes de mandar.
 
 export type WallpaperPosition = 'top' | 'middle' | 'bottom';
-export interface WallpaperStatus { enabled: boolean; position: WallpaperPosition; hasPhoto: boolean; result?: string }
+export type WallpaperWeeks = 53 | 26 | 17;
+export interface WallpaperStatus { enabled: boolean; position: WallpaperPosition; weeks: WallpaperWeeks; hasPhoto: boolean; result?: string }
+
+/** Menos semanas, quadradinhos maiores: 4 meses vira um retângulo bem grosso. */
+export const SIZES: { value: WallpaperWeeks; label: string }[] = [
+  { value: 17, label: '4 meses (maior)' },
+  { value: 26, label: '6 meses' },
+  { value: 53, label: 'Ano todo' }
+];
 
 export const POSITIONS: { value: WallpaperPosition; label: string }[] = [
   { value: 'top', label: 'Em cima' },
