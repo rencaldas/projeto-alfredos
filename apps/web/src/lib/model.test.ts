@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  botHealth, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, isSale, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
+  botHealth, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
   unreadCount, visibleMessages,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
@@ -124,6 +124,19 @@ describe('links e imagens', () => {
     expect(directLink(open)).toBe('https://loja/jogo');
     expect(directLink(ended)).toBeNull();
     expect(directLink(news)).toBeNull();
+  });
+
+  it('diz onde a vaga foi anunciada pelo link', () => {
+    const [gupy, github, other, none] = msgs(
+      row({ bot: 'secretario', kind: 'job', payload: { url: 'https://acme.gupy.io/jobs/1' } }),
+      row({ bot: 'secretario', kind: 'job', payload: { url: 'https://github.com/backend-br/vagas/issues/45' } }),
+      row({ bot: 'secretario', kind: 'job', payload: { url: 'https://www.vagas.example/123' } }),
+      row({ bot: 'secretario', kind: 'job', payload: {} })
+    );
+    expect(jobSource(gupy)).toBe('Gupy');
+    expect(jobSource(github)).toBe('GitHub · backend-br/vagas');
+    expect(jobSource(other)).toBe('vagas.example');
+    expect(jobSource(none)).toBeUndefined();
   });
 
   it('escolhe a imagem do cartão por bot', () => {

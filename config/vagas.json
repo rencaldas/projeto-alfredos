@@ -28,7 +28,18 @@
     "cloud"
   ],
   "resultadosPorTermo": 50,
+  "repositoriosGithub": [
+    "backend-br/vagas",
+    "frontendbr/vagas",
+    "datascience-br/vagas",
+    "phpdevbr/vagas",
+    "soujava/vagas-java",
+    "react-brasil/vagas",
+    "dotnetdevbr/vagas",
+    "qa-brasil/vagas"
+  ],
   "diasMaximosDesdePublicacao": 15,
+  "diasMaximosGithub": 45,
   "local": {
     "cidade": "Rio de Janeiro",
     "estado": "Rio de Janeiro",
@@ -59,7 +70,7 @@
     "mid",
     "principal"
   ],
-  "maxVagasParaAvaliar": 60,
+  "maxVagasParaAvaliar": 80,
   "notaMinima": 7,
   "maxVagasComTextos": 5
 }

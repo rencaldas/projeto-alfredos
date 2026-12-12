@@ -151,6 +151,20 @@ export function cardNote(m: Msg, now = new Date()): string {
 
 export const sourceOf = (m: Msg): string => m.p.source || m.p.company || m.p.store || m.p.repository || '';
 
+/** Onde a vaga foi anunciada, pelo endereço do link (o contrato não tem um campo de fonte). */
+export function jobSource(m: Msg): string | undefined {
+  if (m.kind !== 'job' || !m.p.url) return undefined;
+  let url: URL;
+  try { url = new URL(m.p.url); } catch { return undefined; }
+  const host = url.hostname.replace(/^www\./, '');
+  if (host === 'gupy.io' || host.endsWith('.gupy.io')) return 'Gupy';
+  if (host === 'github.com') {
+    const repo = url.pathname.split('/').slice(1, 3).join('/');
+    return repo ? `GitHub · ${repo}` : 'GitHub';
+  }
+  return host;
+}
+
 /** Imagem do cartão: notícia com foto, capa do jogo ou a ilustração do Secretário. Sentinela usa arte própria. */
 export function mediaUrl(m: Msg): string | null {
   if (m.bot === 'security') return null;
