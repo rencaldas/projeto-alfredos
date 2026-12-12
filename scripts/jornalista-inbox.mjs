@@ -35,7 +35,9 @@ export function buildNewsMessage(item) {
       discussion_url: discussion,
       comments: discussion ? count(item.comments) : undefined,
       points: count(item.points),
-      published_at: toIso(item.publishedAt)
+      published_at: toIso(item.publishedAt),
+      // Imagem oficial da matéria (do feed ou da própria página), quando houver.
+      media: item.image ? [{ url: item.image, type: 'image', alt: title }] : undefined
     }
   };
 }

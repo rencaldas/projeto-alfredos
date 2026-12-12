@@ -2,7 +2,7 @@ import { loadHistory, markSent, saveHistory, uniqueUnsent } from './history.mjs'
 import { loadDailyLog, recordActivity, saveDailyLog } from './daily-log.mjs';
 import { optionalEnv, requireEnv, sendTelegramMessage } from './telegram.mjs';
 import { generateStructuredReport } from './gemini.mjs';
-import { collectNews, hasExcludedWord, loadNoticiasConfig } from './noticias.mjs';
+import { collectNews, findArticleImage, hasExcludedWord, loadNoticiasConfig } from './noticias.mjs';
 import { withRetry } from './retry.mjs';
 import { createInbox } from './app-inbox.mjs';
 import { buildNewsMessage } from './jornalista-inbox.mjs';
@@ -94,6 +94,8 @@ async function run() {
   for (const item of selected) {
     await sendTelegram(buildMessage(item));
     markSent(history, item.id);
+    // A imagem só serve ao app: busca na página da matéria quando o feed não trouxe.
+    if (inbox.enabled && !item.image) item.image = await findArticleImage(item.link);
     await inbox.publish(buildNewsMessage(item));
     recordActivity(dailyLog, {
       agent: AGENT_NAME,
