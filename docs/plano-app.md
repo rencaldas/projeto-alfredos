@@ -74,8 +74,9 @@ Comportamento comum a todos os bots:
 
 O aviso que passa pelos servidores do Google (Firebase Cloud Messaging) **não carrega conteúdo**. Ele leva apenas `message_id`, bot, tipo e prioridade, em uma mensagem só de dados.
 
-1. Ao receber, o app busca o conteúdo no Supabase com a sessão do próprio aparelho e monta a notificação localmente.
+1. Ao receber, o app busca o conteúdo na função `device` do Supabase e monta a notificação localmente. A função aceita só o token do aparelho junto com a chave que `register_device` entregou a ele. O banco guarda apenas o hash dessa chave, e ela vale só para mensagens do dono do aparelho.
 2. Sem rede, mostra um texto genérico ("Nova mensagem do Alfredo Secretário").
+3. "Lida" e "Salvar" na notificação usam a mesma função, com a mesma chave.
 
 Assim, textos de vagas e detalhes de repositórios nunca passam pelo Google.
 
