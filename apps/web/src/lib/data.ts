@@ -21,15 +21,20 @@ async function fetchInbox(): Promise<InboxRow[]> {
   return (data ?? []) as InboxRow[];
 }
 
+const RUN_BOTS = ['jornalista', 'gamer', 'sentinela', 'secretario'];
+
+/** Últimas execuções de cada bot. Uma consulta por bot: o Jornalista roda de hora em hora e, numa lista única, empurraria os outros para fora. */
 async function fetchRuns(): Promise<BotRun[]> {
   if (isDemo) return (await import('./demo')).demoRuns();
-  const { data, error } = await supabase
+  const results = await Promise.all(RUN_BOTS.map((bot) => supabase
     .from('bot_runs')
     .select('bot, status, started_at, finished_at, published_count')
+    .eq('bot', bot)
     .order('started_at', { ascending: false })
-    .limit(40);
-  if (error) throw error;
-  return (data ?? []) as BotRun[];
+    .limit(3)));
+  const failed = results.find((result) => result.error);
+  if (failed?.error) throw failed.error;
+  return results.flatMap((result) => (result.data ?? []) as BotRun[]);
 }
 
 export function useInbox() {

@@ -26,10 +26,17 @@ const row = (bot: string, kind: InboxRow['kind'], hours: number, title: string, 
 export function demoRows(): InboxRow[] {
   seq = 0;
   return [
-    row('sentinela', 'security_alert', 1, '[HIGH] exemplo-de-pacote em rencaldas/portfolio-app', 'Versão instalada 2.4.1; corrigida em 2.4.3.', {
+    row('sentinela', 'security_alert', 1, '3 alertas em rencaldas/portfolio-app', '2 vulnerabilidades e 1 atualização. A mais grave: exemplo-de-pacote (HIGH).', {
       alert_type: 'vulnerability', repository: 'rencaldas/portfolio-app', repository_url: 'https://github.com/rencaldas', severity: 'HIGH',
       dependency: 'exemplo-de-pacote', ecosystem: 'npm', installed_version: '2.4.1', fixed_version: '2.4.3', advisory_ids: ['GHSA-xxxx-yyyy'],
-      advisory_url: 'https://osv.dev/', file: 'package-lock.json', recommendation: 'Atualizar exemplo-de-pacote para 2.4.3 ou superior.'
+      advisory_url: 'https://osv.dev/', file: 'package-lock.json',
+      recommendation: 'Atualize primeiro as dependências vulneráveis, da mais grave para a menos grave, e rode os testes do projeto.',
+      alert_count: 3,
+      alerts: [
+        { alert_type: 'vulnerability', severity: 'HIGH', dependency: 'exemplo-de-pacote', ecosystem: 'npm', installed_version: '2.4.1', fixed_version: '2.4.3', advisory_url: 'https://osv.dev/', file: 'package-lock.json' },
+        { alert_type: 'vulnerability', severity: 'MEDIUM', dependency: 'outro-pacote', ecosystem: 'npm', installed_version: '1.0.0', fixed_version: '1.0.4', file: 'package-lock.json' },
+        { alert_type: 'update', dependency: 'vite', ecosystem: 'npm', installed_version: '5.4.0', latest_version: '7.1.0', update_type: 'major', file: 'package.json' }
+      ]
     }, { priority: 'high' }),
     row('secretario', 'job', 2, 'Desenvolvedor Front-end Júnior', 'Boa combinação de React, JavaScript e projetos práticos com o nível pedido.', {
       company: 'Horizonte Digital', location: 'Remoto', work_mode: 'Remoto', contract_type: 'Efetivo', score: 8,
@@ -53,7 +60,7 @@ export function demoRows(): InboxRow[] {
     row('gamer', 'game', 22, 'Hollow Knight', '97% de 187.875 análises positivas na Steam. Nota 87 no Metacritic.', {
       offer: 'discount', store: 'Steam', platforms: 'PC, Steam', url: 'https://store.steampowered.com/app/367520/',
       thumbnail: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/header.jpg', ends_at: null,
-      price: 'R$ 23,49', regular_price: 'R$ 46,99', discount: 50, rating: 97, reviews: 187875, metacritic: 87
+      price: 'R$ 23,49', regular_price: 'R$ 46,99', discount: 50, rating: 97, reviews: 187875, metacritic: 87, historical_low: true
     }),
     row('jornalista', 'news', 26, 'GitHub amplia recursos de segurança para Actions', 'Nova opção ajuda a detectar vazamentos em logs de execução dos workflows.', {
       source: 'GitHub Changelog', category: 'Segurança', score: 8, url: 'https://github.blog/changelog/',
@@ -72,7 +79,7 @@ export function demoRows(): InboxRow[] {
 
 export function demoRuns(): BotRun[] {
   return [
-    { bot: 'jornalista', status: 'success', started_at: ago(3), finished_at: ago(3), published_count: 2 },
+    { bot: 'jornalista', status: 'success', started_at: ago(1), finished_at: ago(1), published_count: 2 },
     { bot: 'gamer', status: 'success', started_at: ago(20), finished_at: ago(20), published_count: 1 },
     { bot: 'sentinela', status: 'success', started_at: ago(1), finished_at: ago(1), published_count: 1 },
     { bot: 'secretario', status: 'success', started_at: ago(2), finished_at: ago(2), published_count: 1 }

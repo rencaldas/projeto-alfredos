@@ -69,7 +69,7 @@ export function toMsg(row: InboxRow, now = new Date()): Msg {
     summary: row.summary ?? '',
     p,
     priority: row.priority,
-    // Hora em que o Alfredo entregou (como no Telegram), não a da fonte.
+    // Hora em que o Alfredo entregou, não a da fonte.
     at: new Date(row.published_at),
     read: Boolean(row.read_at),
     saved: Boolean(row.saved_at),
@@ -102,6 +102,13 @@ export const timeLabel = (date: Date) => new Intl.DateTimeFormat('pt-BR', { hour
 /** Promoção de jogo pago (o padrão é jogo grátis). */
 export const isSale = (m: Msg) => m.kind === 'game' && m.p.offer === 'discount';
 
+/** Promoção no menor preço que o jogo já teve (segundo o CheapShark). */
+export const isHistoricalLow = (m: Msg) => isSale(m) && m.p.historical_low === true;
+
+/** Quantos alertas uma mensagem do Sentinela carrega: o grupo de um repositório ou um alerta só. */
+export const alertCount = (m: Msg) => (m.kind === 'security_alert' && Number.isInteger(m.p.alert_count) && m.p.alert_count > 1 ? m.p.alert_count : 1);
+export const isAlertGroup = (m: Msg) => alertCount(m) > 1;
+
 /** "Grátis na Epic" ou "R$ 23,49 na Steam": o rótulo do botão principal de um jogo. */
 export const gameCta = (m: Msg) => (isSale(m) ? `Ver oferta${m.p.store ? ` na ${m.p.store}` : ''}` : `Resgatar${m.p.store ? ` na ${m.p.store}` : ''}`);
 
@@ -118,9 +125,12 @@ export const severityLabel = (value?: string) => SEVERITY_PT[String(value ?? '')
 export function cardKicker(m: Msg): string {
   switch (m.kind) {
     case 'news': return m.p.category || 'Notícia';
-    case 'game': return m.expired ? 'Encerrado' : isSale(m) ? 'Promoção' : 'Disponível';
+    case 'game': return m.expired ? 'Encerrado' : isHistoricalLow(m) ? 'Menor preço já visto' : isSale(m) ? 'Promoção' : 'Disponível';
     case 'job': return `Aderência ${m.p.score ?? '?'}/10`;
-    case 'security_alert': return m.p.alert_type === 'update' ? `Atualização ${m.p.update_type ?? ''}`.trim() : `Severidade ${severityLabel(m.p.severity).toLowerCase()}`;
+    case 'security_alert': {
+      const kicker = m.p.alert_type === 'update' ? `Atualização ${m.p.update_type ?? ''}`.trim() : `Severidade ${severityLabel(m.p.severity).toLowerCase()}`;
+      return isAlertGroup(m) ? `${alertCount(m)} alertas · ${kicker.toLowerCase()}` : kicker;
+    }
     default: return 'Relatório';
   }
 }
@@ -131,7 +141,9 @@ export function cardNote(m: Msg, now = new Date()): string {
     case 'game': return isSale(m)
       ? [m.p.regular_price ? `De ${m.p.regular_price}` : '', m.p.rating ? `${m.p.rating}% positivas` : ''].filter(Boolean).join(' · ')
       : [m.p.platforms, endsLabel(m, now)].filter(Boolean).join(' · ');
-    case 'security_alert': return `${m.p.repository} · ${m.p.alert_type === 'update' ? 'atualização recomendada' : 'vulnerabilidade'}`;
+    case 'security_alert': return isAlertGroup(m)
+      ? `${m.p.repository} · ${alertCount(m)} alertas`
+      : `${m.p.repository} · ${m.p.alert_type === 'update' ? 'atualização recomendada' : 'vulnerabilidade'}`;
     case 'security_report': return `${m.p.repositories ?? 0} repositórios verificados`;
     default: return m.summary;
   }
@@ -209,7 +221,7 @@ export function dashboardData(all: Msg[], now = new Date()) {
 
   const week = active.filter((m) => now.valueOf() - m.at.valueOf() <= WEEK_MS);
   const report = active.find((m) => m.kind === 'security_report');
-  const alerts = week.filter((m) => m.kind === 'security_alert');
+  const alerts = week.filter((m) => m.kind === 'security_alert').reduce((total, m) => total + alertCount(m), 0);
   const jobs = week.filter((m) => m.kind === 'job');
   const games = active.filter((m) => m.kind === 'game');
   const newsWeek = week.filter((m) => m.kind === 'news');
@@ -220,7 +232,7 @@ export function dashboardData(all: Msg[], now = new Date()) {
     side: side.slice(0, 4),
     unread: shown.filter((m) => !m.read),
     week: {
-      security: { value: alerts.length, title: alerts.length === 1 ? 'alerta novo' : 'alertas novos', note: `${report?.p.repositories ?? 0} repositórios na última auditoria` },
+      security: { value: alerts, title: alerts === 1 ? 'alerta novo' : 'alertas novos', note: `${report?.p.repositories ?? 0} repositórios na última auditoria` },
       job: { value: jobs.length, title: jobs.length === 1 ? 'vaga selecionada' : 'vagas selecionadas', note: `Melhor aderência: ${Math.max(0, ...jobs.map((m) => m.p.score ?? 0))}/10` },
       game: { value: games.filter((m) => !m.expired).length, title: games.filter((m) => !m.expired).length === 1 ? 'jogo disponível' : 'jogos disponíveis', note: `${plural(games.filter((m) => m.expired).length, 'oferta encerrada', 'ofertas encerradas')} no histórico` },
       news: { value: newsWeek.length, title: newsWeek.length === 1 ? 'pauta relevante' : 'pautas relevantes', note: plural(new Set(newsWeek.map((m) => m.p.source)).size, 'fonte', 'fontes diferentes') }
@@ -235,7 +247,7 @@ export function greeting(now = new Date()) {
 
 export function phrase(m: Msg): string {
   switch (m.kind) {
-    case 'security_alert': return `um alerta de segurança no ${m.p.repository}`;
+    case 'security_alert': return isAlertGroup(m) ? `${alertCount(m)} alertas de segurança no ${m.p.repository}` : `um alerta de segurança no ${m.p.repository}`;
     case 'security_report': return 'o relatório de segurança';
     case 'job': return `uma vaga de ${m.title} com aderência ${m.p.score}/10`;
     case 'game': return isSale(m) ? `${m.title} por ${m.p.price}${m.p.store ? ` na ${m.p.store}` : ''}` : `${m.title} grátis${m.p.store ? ` na ${m.p.store}` : ''}`;
@@ -254,4 +266,28 @@ export function latestRuns(runs: BotRun[]) {
   return byBot;
 }
 
-export const RUN_LABEL: Record<BotRun['status'], string> = { running: 'Rodando', success: 'Concluído', failure: 'Falhou' };
+export type BotHealth = BotRun['status'] | 'stale' | 'stuck' | 'never';
+
+export const RUN_LABEL: Record<BotHealth, string> = {
+  running: 'Rodando', success: 'Concluído', failure: 'Falhou', stale: 'Parado', stuck: 'Travado', never: 'Sem execução'
+};
+
+/**
+ * Maior intervalo normal entre duas execuções de cada bot, em horas, com folga para atrasos do
+ * GitHub Actions: Jornalista de hora em hora, Gamer e Sentinela uma vez por dia e Secretário nos
+ * dias úteis (de sexta a segunda passam 72 horas).
+ */
+export const EXPECTED_GAP_HOURS: Record<BotKey, number> = { news: 4, game: 30, security: 30, job: 80 };
+const STUCK_HOURS = 2;
+
+/** Situação do bot: a da última execução, ou "Parado" se passou do horário sem rodar e "Travado" se ficou rodando demais. */
+export function botHealth(bot: BotKey, run: BotRun | undefined, now = new Date()): BotHealth {
+  if (!run) return 'never';
+  const hours = (now.valueOf() - Date.parse(run.started_at)) / 3_600_000;
+  if (run.status === 'running' && hours > STUCK_HOURS) return 'stuck';
+  if (hours > EXPECTED_GAP_HOURS[bot]) return 'stale';
+  return run.status;
+}
+
+/** Saúdes que pedem atenção no painel. */
+export const needsAttention = (health: BotHealth) => health === 'failure' || health === 'stale' || health === 'stuck' || health === 'never';

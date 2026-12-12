@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, isSale, joinPt, latestRuns, mediaUrl, phrase, shelves, toMsg, unreadCount, visibleMessages,
+  botHealth, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, isSale, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
+  unreadCount, visibleMessages,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
 
@@ -189,5 +190,65 @@ describe('promoções de jogos', () => {
     expect(gameCta(free)).toBe('Resgatar na Epic Games Store');
     expect(phrase(sale)).toBe('Hollow Knight por R$ 23,49 na Steam');
     expect(phrase(free)).toBe('Jogo grátis na Epic Games Store');
+  });
+});
+
+describe('menor preço já visto', () => {
+  it('troca o rótulo da promoção', () => {
+    const low = toMsg(row({
+      bot: 'gamer', kind: 'game', title: 'Undertale',
+      payload: { offer: 'discount', store: 'Steam', url: 'https://example.com/', price: 'R$ 7,39', discount: 80, historical_low: true }
+    }), NOW);
+    expect(cardKicker(low)).toBe('Menor preço já visto');
+  });
+});
+
+describe('alertas agrupados do Sentinela', () => {
+  const group = row({
+    id: 'g1', bot: 'sentinela', kind: 'security_alert', title: '3 alertas em rencaldas/app', priority: 'high',
+    payload: { alert_type: 'vulnerability', severity: 'HIGH', repository: 'rencaldas/app', dependency: 'a', alert_count: 3, alerts: [] }
+  });
+  const single = row({
+    id: 's1', bot: 'sentinela', kind: 'security_alert', title: 'Atualização de b',
+    payload: { alert_type: 'update', update_type: 'major', repository: 'rencaldas/outro', dependency: 'b' }
+  });
+
+  it('mostra quantos alertas o grupo tem', () => {
+    const [g, s] = msgs(group, single);
+    expect(cardKicker(g)).toBe('3 alertas · severidade alta');
+    expect(cardNote(g)).toBe('rencaldas/app · 3 alertas');
+    expect(phrase(g)).toBe('3 alertas de segurança no rencaldas/app');
+    expect(cardKicker(s)).toBe('Atualização major');
+  });
+
+  it('conta todos os alertas do grupo na semana', () => {
+    expect(dashboardData(msgs(group, single), NOW).week.security).toMatchObject({ value: 4, title: 'alertas novos' });
+  });
+});
+
+describe('saúde dos bots', () => {
+  const run = (hoursAgo: number, status: 'running' | 'success' | 'failure' = 'success') => ({
+    bot: 'x', status, started_at: new Date(NOW.valueOf() - hoursAgo * 3_600_000).toISOString(), finished_at: null, published_count: 0
+  });
+
+  it('mostra "Parado" quando passa do horário esperado', () => {
+    expect(botHealth('news', run(1), NOW)).toBe('success');
+    expect(botHealth('news', run(3), NOW)).toBe('success');
+    expect(botHealth('news', run(5), NOW)).toBe('stale');
+    expect(botHealth('game', run(20), NOW)).toBe('success');
+    expect(botHealth('game', run(31), NOW)).toBe('stale');
+    // O Secretário não roda no fim de semana: de sexta a segunda ainda está em dia.
+    expect(botHealth('job', run(72), NOW)).toBe('success');
+    expect(botHealth('job', run(90), NOW)).toBe('stale');
+  });
+
+  it('separa falha, execução travada e bot que nunca rodou', () => {
+    expect(botHealth('game', run(1, 'failure'), NOW)).toBe('failure');
+    expect(botHealth('game', run(0.5, 'running'), NOW)).toBe('running');
+    expect(botHealth('game', run(3, 'running'), NOW)).toBe('stuck');
+    expect(botHealth('game', undefined, NOW)).toBe('never');
+    expect(['failure', 'stale', 'stuck', 'never'].every((state) => needsAttention(state as never))).toBe(true);
+    expect(needsAttention('success')).toBe(false);
+    expect(needsAttention('running')).toBe(false);
   });
 });
