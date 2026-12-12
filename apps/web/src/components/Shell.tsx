@@ -1,45 +1,49 @@
 // Moldura comum: barra superior, faixa dos Alfredos e navegação inferior (celular).
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Category, type Msg } from '../lib/model';
-import { isNative } from '../lib/native';
+import { isNative, tapFeedback } from '../lib/native';
+import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { pathFor } from '../lib/routes';
-import { Badge, Icon, useConfirm } from './ui';
+import { Badge, Icon } from './ui';
 
 interface ShellProps {
-  category: Category;
+  category: Category | 'settings';
   messages: Msg[];
-  theme: 'dark' | 'light';
-  onToggleTheme: () => void;
-  onSignOut?: () => void;
   host?: ReactNode;
   children: ReactNode;
 }
 
-export function Shell({ category, messages, theme, onToggleTheme, onSignOut, host, children }: ShellProps) {
+export function Shell({ category, messages, host, children }: ShellProps) {
   const navigate = useNavigate();
-  const confirm = useConfirm();
-  const isBot = (key: Category): key is BotKey => (BOT_KEYS as Category[]).includes(key);
+  const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
   // Clicar no Alfredo já selecionado volta para todas as mensagens.
   const go = (key: Category) => {
     navigate(pathFor(isBot(key) && key === category ? 'all' : key));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const tabActive = (key: Category) => key === category || (key === 'all' && isBot(category));
-  const hideRow = category === 'saved' || category === 'archived';
+  const hideRow = category === 'saved' || category === 'archived' || category === 'settings';
   // No app, os Alfredos ficam sempre embaixo, perto do polegar; na web, sempre na barra de cima.
   const dock = isNative;
-  const askSignOut = async () => {
-    if (onSignOut && await confirm({ title: 'Sair da conta?', message: 'Você vai precisar entrar de novo com e-mail e senha.', confirmLabel: 'Sair' })) onSignOut();
-  };
+  const client = useQueryClient();
+  const { pull, busy } = usePullToRefresh(async () => {
+    tapFeedback();
+    await Promise.all([client.refetchQueries({ queryKey: ['inbox'] }), client.refetchQueries({ queryKey: ['bot_runs'] })]);
+  });
 
   return (
     <>
       <a className="skip" href="#main">Pular para o conteúdo</a>
+      <div className={`pull-refresh${busy ? ' busy' : ''}${pull >= PULL_AT ? ' ready' : ''}`} hidden={!pull && !busy} aria-hidden={!busy}
+        role="status" aria-label={busy ? 'Atualizando mensagens' : undefined} style={{ '--pull': `${pull}px` } as CSSProperties}>
+        <span className="pull-spinner" />
+      </div>
       <header className={`topbar${dock ? '' : ' show-bots'}`} id="topbar">
         <div className="topbar-inner">
           <button className="brand" type="button" onClick={() => go('dashboard')} aria-label="alfredos, ir para o painel">
-            <span className="brand-mark" aria-hidden="true"><img className="brand-logo" src="/icon.svg" alt="" /></span><span>alfredos</span>
+            <svg className="brand-logo" aria-hidden="true"><use href="#logo-alfredos" /></svg><span>alfredos</span>
           </button>
           <nav className="top-tabs" aria-label="Principal">
             <button className={`top-tab${tabActive('dashboard') ? ' active' : ''}`} type="button" aria-current={tabActive('dashboard') ? 'page' : undefined} onClick={() => go('dashboard')}>
@@ -63,12 +67,8 @@ export function Shell({ category, messages, theme, onToggleTheme, onSignOut, hos
           <div className="top-actions">
             <button className={`top-link${category === 'saved' ? ' active' : ''}`} type="button" aria-label="Salvos" title="Salvos" onClick={() => go('saved')}><Icon name="saved" /></button>
             <button className={`top-link${category === 'archived' ? ' active' : ''}`} type="button" aria-label="Arquivadas" title="Arquivadas" onClick={() => go('archived')}><Icon name="archived" /></button>
-            <button className="icon-btn" type="button" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}>
-              <Icon name={theme === 'dark' ? 'i-sun' : 'i-moon'} />
-            </button>
-            {onSignOut && (
-              <button className="top-link signout" type="button" aria-label="Sair" title="Sair" onClick={askSignOut}><Icon name="i-logout" /></button>
-            )}
+            <button className={`top-link settings-link${category === 'settings' ? ' active' : ''}`} type="button" aria-label="Ajustes" title="Ajustes"
+              aria-current={category === 'settings' ? 'page' : undefined} onClick={() => navigate('/ajustes')}><Icon name="i-settings" /></button>
           </div>
         </div>
       </header>

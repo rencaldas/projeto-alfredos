@@ -61,28 +61,38 @@ export function DealTag({ m }: { m: Msg }) {
 
 // ---------- Aviso rápido (toast) ----------
 
-const ToastContext = createContext<(text: string) => void>(() => {});
+export interface ToastAction { label: string; run: () => void }
+const ToastContext = createContext<(text: string, action?: ToastAction) => void>(() => {});
 export const useToast = () => useContext(ToastContext);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [text, setText] = useState('');
+  const [toast, setToast] = useState<{ text: string; action?: ToastAction } | null>(null);
   const timer = useRef<number>(undefined);
-  const show = useCallback((value: string) => {
-    setText(value);
+  const show = useCallback((text: string, action?: ToastAction) => {
+    setToast({ text, action });
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setText(''), 2400);
+    // Com "Desfazer", o aviso fica mais tempo na tela para dar tempo de tocar.
+    timer.current = window.setTimeout(() => setToast(null), action ? 5000 : 2400);
   }, []);
+  const runAction = () => {
+    toast?.action?.run();
+    window.clearTimeout(timer.current);
+    setToast(null);
+  };
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div className="toast" role="status" aria-live="polite" hidden={!text}>{text}</div>
+      <div className={`toast${toast?.action ? ' has-action' : ''}`} role="status" aria-live="polite" hidden={!toast}>
+        <span>{toast?.text}</span>
+        {toast?.action && <button type="button" className="toast-action" onClick={runAction}>{toast.action.label}</button>}
+      </div>
     </ToastContext.Provider>
   );
 }
 
 // ---------- Confirmação (antes de ações como sair da conta) ----------
 
-interface ConfirmOptions { title: string; message?: string; confirmLabel?: string; cancelLabel?: string }
+interface ConfirmOptions { title: string; message?: string; confirmLabel?: string; cancelLabel?: string; tone?: 'danger' | 'primary' }
 const ConfirmContext = createContext<(options: ConfirmOptions) => Promise<boolean>>(async () => false);
 export const useConfirm = () => useContext(ConfirmContext);
 
@@ -113,7 +123,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             {options.message && <p>{options.message}</p>}
             <div className="confirm-actions">
               <button type="button" className="toolbar-btn" autoFocus onClick={() => finish(false)}>{options.cancelLabel ?? 'Cancelar'}</button>
-              <button type="button" className="primary-btn danger" onClick={() => finish(true)}>{options.confirmLabel ?? 'Confirmar'}</button>
+              <button type="button" className={`primary-btn${options.tone === 'primary' ? '' : ' danger'}`} onClick={() => finish(true)}>{options.confirmLabel ?? 'Confirmar'}</button>
             </div>
           </div>
         )}
