@@ -1,7 +1,7 @@
 # App web dos Alfredos
 
 Caixa de entrada privada dos bots. Lê do Supabase (`inbox`, `bot_runs`) com login de e-mail e senha.
-O mesmo código vira PWA (publicada no Cloudflare Pages e instalada no PC) e, na etapa 4, o app Android.
+O mesmo código vira PWA (publicada no Cloudflare Pages e instalada no PC) e o app Android, com notificações, widgets e entrada pela digital.
 
 ## Comandos
 
@@ -24,6 +24,8 @@ A pasta `android/` é o projeto Android que empacota esta interface (ID `dev.ren
 3. O APK de teste sai em `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 Crie `android/local.properties` com `sdk.dir=` apontando para o SDK (o arquivo não vai para o Git).
+O push precisa do `android/app/google-services.json` do Firebase, que também não vai para o Git. O código nativo fica em `android/app/src/main/java/dev/rencaldas/alfredos/`: `PushService` (notificações, ações, horário silencioso), `SecureVault` (sessão no Keystore com a digital), os widgets (`SummaryWidget`, `InboxWidget`, `GameWidget`, `GitHubWidget`) e o gráfico do GitHub na tela de bloqueio (`LockScreenCard`, `LockWallpaper`). Os testes nativos rodam com `gradlew.bat testDebugUnitTest`.
+
 No app, os links `alfredos://m/{id}` abrem a mensagem, o botão voltar fecha o cartão aberto e depois volta de tela, e o backup do Android fica desligado para a sessão não sair do aparelho.
 
 ## Configuração
