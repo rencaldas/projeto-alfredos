@@ -78,12 +78,54 @@ export function filterJobs(jobs, config, now = new Date()) {
   const excludedTypes = new Set(config.tiposExcluidos ?? []);
   const excludedWords = config.palavrasExcluidasNoTitulo ?? [];
 
-  return dedupeById(jobs)
+  const maxAge = (job) => (jobOrigin(job) === 'github' ? config.diasMaximosGithub : undefined) ?? config.diasMaximosDesdePublicacao ?? 7;
+
+  const kept = dedupeById(jobs)
     .filter((job) => !excludedTypes.has(job.type))
-    .filter((job) => !hasExcludedTitleWord(job.title, excludedWords))
+    // Etiquetas de nível ("Pleno", "Sênior") das vagas do GitHub valem como palavras do título.
+    .filter((job) => !hasExcludedTitleWord(job.title, excludedWords) && !(job.labels ?? []).some((label) => hasExcludedTitleWord(label, excludedWords)))
     .filter((job) => matchesLocation(job, config.local))
-    .filter((job) => isRecent(job, config.diasMaximosDesdePublicacao ?? 7, now))
+    .filter((job) => isRecent(job, maxAge(job), now))
     .sort((a, b) => timestamp(b.publishedAt) - timestamp(a.publishedAt));
+  return dedupeSamePost(kept);
+}
+
+/**
+ * A mesma vaga publicada em dois repositórios do GitHub fica uma vez só (a mais recente, já que
+ * a lista chega ordenada). Na Gupy, títulos iguais da mesma empresa podem ser vagas diferentes.
+ */
+function dedupeSamePost(jobs) {
+  const seen = new Set();
+  return jobs.filter((job) => {
+    if (jobOrigin(job) !== 'github') return true;
+    const key = `${normalizeText(job.company)}|${normalizeText(job.title)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Fonte da vaga pelo prefixo do id ("gupy:123", "github:backend-br/vagas#45"). */
+export const jobOrigin = (job) => String(job.id).split(':')[0];
+
+/**
+ * Escolhe até `max` vagas alternando entre as fontes, na ordem em que já vieram (mais recentes
+ * primeiro). Sem isso, as centenas de resultados da Gupy ocupariam todas as vagas da avaliação.
+ */
+export function pickBalanced(jobs, max) {
+  const queues = new Map();
+  for (const job of jobs) {
+    const origin = jobOrigin(job);
+    if (!queues.has(origin)) queues.set(origin, []);
+    queues.get(origin).push(job);
+  }
+  const picked = [];
+  while (picked.length < max && [...queues.values()].some((queue) => queue.length)) {
+    for (const queue of queues.values()) {
+      if (queue.length && picked.length < max) picked.push(queue.shift());
+    }
+  }
+  return picked;
 }
 
 /**
