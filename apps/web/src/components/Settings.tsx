@@ -6,7 +6,7 @@ import {
   githubLockScreen, githubUser, isGithubUser, normalizeGithubUser, setGithubLockScreen, setGithubUser, setWidgetDetails, widgetDetails
 } from '../lib/prefs';
 import { supabase } from '../lib/supabase';
-import { enablePush, openNotificationSettings, registerPush } from '../lib/push';
+import { enablePush, openNotificationSettings, quietLabel, registerPush, type QuietHours } from '../lib/push';
 import { POSITIONS, SIZES, shrinkPhoto, wallpaperMessage, type WallpaperPosition, type WallpaperStatus, type WallpaperWeeks } from '../lib/wallpaper';
 import { Alfredos, biometricLoginEnabled, type WidgetKind, type WidgetsStatus } from '../lib/vault';
 import { Icon, useConfirm, useToast } from './ui';
@@ -19,6 +19,7 @@ const WIDGETS: { kind: WidgetKind; name: string; text: string }[] = [
 ];
 
 const PIN_BY_HAND = 'Segure um espaço vazio da tela inicial e escolha Widgets › Alfredos.';
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
 function Switch({ label, hint, on, onToggle }: { label: string; hint?: string; on: boolean; onToggle: () => void }) {
   return (
@@ -53,6 +54,8 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
   const [savedUser, setSavedUser] = useState(githubUser);
   const [lock, setLock] = useState(githubLockScreen);
   const [push, setPush] = useState<boolean | null>(null);
+  const [quiet, setQuiet] = useState<QuietHours | null>(null);
+  const [battery, setBattery] = useState<boolean | null>(null);
   const [wall, setWall] = useState<WallpaperStatus | null>(null);
   const [wallBusy, setWallBusy] = useState(false);
 
@@ -62,6 +65,8 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
       Alfredos.widgetsStatus().then(setStatus).catch(() => setStatus(null));
       Alfredos.notificationsStatus().then((s) => setPush(s.granted)).catch(() => setPush(false));
       Alfredos.lockWallpaperStatus().then(setWall).catch(() => setWall(null));
+      Alfredos.quietHours().then(setQuiet).catch(() => setQuiet(null));
+      Alfredos.batteryStatus().then((s) => setBattery(s.unrestricted)).catch(() => setBattery(null));
     };
     biometricAvailable().then(setBioAvailable);
     refresh();
@@ -123,6 +128,15 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
     const { granted } = await Alfredos.notificationsRequest().catch(() => ({ granted: false }));
     if (!granted) { toast('Permita os avisos do Alfredos nas configurações do Android'); return; }
     if (await applyGithub(savedUser, true)) toast('Gráfico na tela de bloqueio');
+  };
+
+  const changeQuiet = async (change: Partial<QuietHours>, text: string) => {
+    try {
+      setQuiet(await Alfredos.setQuietHours(change));
+      toast(text);
+    } catch {
+      toast('Não foi possível salvar');
+    }
   };
 
   // Papel de parede: o Android leva alguns segundos para desenhar e aplicar.
@@ -218,6 +232,40 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
             )}
             <button className="settings-btn" type="button" onClick={openNotificationSettings}>Escolher o que avisa</button>
           </div>
+          {quiet && (
+            <>
+              <Switch label={`Horário silencioso (${quietLabel(quiet)})`} on={quiet.enabled}
+                onToggle={() => changeQuiet({ enabled: !quiet.enabled }, quiet.enabled ? 'Horário silencioso desligado' : `Silêncio das ${quietLabel(quiet)}`)}
+                hint="Nesse horário os avisos chegam sem som nem vibração. Eles continuam na lista de notificações." />
+              {quiet.enabled && (
+                <div className="quiet-hours">
+                  <label>Das
+                    <select value={quiet.start} onChange={(e) => changeQuiet({ start: Number(e.target.value) }, 'Horário salvo')}>
+                      {HOURS.map((h) => <option key={h} value={h}>{h}h</option>)}
+                    </select>
+                  </label>
+                  <label>às
+                    <select value={quiet.end} onChange={(e) => changeQuiet({ end: Number(e.target.value) }, 'Horário salvo')}>
+                      {HOURS.map((h) => <option key={h} value={h}>{h}h</option>)}
+                    </select>
+                  </label>
+                </div>
+              )}
+              {quiet.enabled && (
+                <Switch label="Alerta importante do Sentinela toca mesmo assim" on={quiet.sentinel}
+                  onToggle={() => changeQuiet({ sentinel: !quiet.sentinel }, quiet.sentinel ? 'Alertas também ficam em silêncio' : 'Alertas importantes furam o silêncio')}
+                  hint="Vale só para vulnerabilidade de severidade alta. Os outros avisos seguem o silêncio." />
+              )}
+            </>
+          )}
+          {battery === false && (
+            <div className="settings-battery">
+              <p className="settings-hint settings-hint-flat">O Android está economizando bateria com o Alfredos, e isso pode atrasar os avisos. No Samsung, confira também se o app não está em "Apps em suspensão".</p>
+              <button className="settings-btn" type="button" onClick={async () => {
+                await Alfredos.batteryRequest().catch(() => toast('Abra Configurações › Apps › Alfredos › Bateria e escolha "Sem restrições"'));
+              }}>Não atrasar os avisos</button>
+            </div>
+          )}
         </section>
       )}
 

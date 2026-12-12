@@ -42,7 +42,9 @@ export function pushData(message, id) {
         ...base,
         title: clip(message.title, MAX_TITLE),
         body: clip(`${endsText(payload.ends_at)}${payload.store ? ` na ${payload.store}` : ''}`, MAX_BODY),
-        image: httpsUrl(payload.thumbnail)
+        image: httpsUrl(payload.thumbnail),
+        // Link público da oferta, para o botão "Resgatar" da notificação.
+        url: httpsUrl(payload.url)
       };
     case 'job':
       return { ...base, title: 'Nova vaga do Secretário', body: 'Toque para ver a vaga e os textos prontos.', image: '' };
@@ -55,6 +57,38 @@ export function pushData(message, id) {
       };
     default:
       return null;
+  }
+}
+
+const BOT_NAMES = { jornalista: 'Jornalista', gamer: 'Gamer', sentinela: 'Sentinela', secretario: 'Secretário' };
+
+/** Aviso do canal "Saúde dos bots" quando uma execução falha. Não leva detalhe do erro. */
+export function failureData(bot) {
+  const name = BOT_NAMES[bot];
+  if (!name) return null;
+  return {
+    message_id: '', bot, kind: 'bot_failure', priority: 'normal',
+    title: `O Alfredo ${name} falhou`, body: 'A última execução deu erro. Toque para abrir o painel.', image: ''
+  };
+}
+
+/**
+ * Texto completo de vaga ou alerta, entregue direto ao aparelho pela função `device` (HTTPS, sem
+ * passar pelo Google). O celular mostra isso desbloqueado; bloqueado, fica o texto genérico.
+ */
+export function previewText(message) {
+  const payload = message.payload ?? {};
+  switch (message.kind) {
+    case 'job': {
+      const details = [payload.company, payload.score !== undefined ? `aderência ${payload.score}/10` : '', payload.work_mode].filter(Boolean).join(' · ');
+      return { title: clip(message.title, MAX_TITLE), body: clip(details || message.summary, MAX_BODY) };
+    }
+    case 'security_alert': {
+      const details = [payload.repository, payload.severity && payload.severity !== 'UNKNOWN' ? payload.severity : '', payload.dependency].filter(Boolean).join(' · ');
+      return { title: clip(message.title, MAX_TITLE), body: clip(details || message.summary, MAX_BODY) };
+    }
+    default:
+      return { title: clip(message.title, MAX_TITLE), body: clip(message.summary, MAX_BODY) };
   }
 }
 

@@ -5,3 +5,7 @@ project_id = "alfredos"
 # A autenticação é a assinatura HMAC conferida dentro da função.
 [functions.ingest]
 verify_jwt = false
+
+# O app Android chama direto da notificação, sem sessão: autentica com token + chave do aparelho.
+[functions.device]
+verify_jwt = false

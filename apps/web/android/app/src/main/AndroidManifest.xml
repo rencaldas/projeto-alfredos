@@ -32,6 +32,9 @@
                 <data android:scheme="alfredos" />
             </intent-filter>
 
+            <!-- Atalhos ao segurar o ícone: Não lidas, Jogos grátis e Vagas. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+
         </activity>
 
         <provider
@@ -101,6 +104,10 @@
         <receiver
             android:name=".GitHubRefresh"
             android:exported="false" />
+        <!-- Botões "Lida" e "Salvar" das notificações. -->
+        <receiver
+            android:name=".NotificationActionReceiver"
+            android:exported="false" />
         <!-- Push do Firebase: recebe só dados e monta a notificação no aparelho. -->
         <service
             android:name=".PushService"
@@ -118,4 +125,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Papel de parede da tela de bloqueio com o gráfico do GitHub (permissão comum, sem pergunta). -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Pedir para sair da economia de bateria, que atrasa os avisos (o usuário confirma numa janela do Android). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 </manifest>

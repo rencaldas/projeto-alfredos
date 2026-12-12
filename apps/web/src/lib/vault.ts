@@ -5,6 +5,7 @@
 // com a digital e serve para entrar de novo sem digitar a senha (ver SecureVault.java).
 import { registerPlugin } from '@capacitor/core';
 import { isNative } from './native';
+import type { QuietHours } from './push';
 import type { WallpaperPosition, WallpaperStatus, WallpaperWeeks } from './wallpaper';
 import type { WidgetSnapshot } from './widgets';
 
@@ -24,6 +25,11 @@ export interface AlfredosPlugin {
   notificationsRequest(): Promise<NotificationsStatus>;
   pushToken(): Promise<{ token: string }>;
   notificationSettings(): Promise<void>;
+  pushKey(options: { key: string; url?: string; token?: string }): Promise<void>;
+  quietHours(): Promise<QuietHours>;
+  setQuietHours(options: Partial<QuietHours>): Promise<QuietHours>;
+  batteryStatus(): Promise<{ unrestricted: boolean }>;
+  batteryRequest(): Promise<void>;
   lockWallpaperStatus(): Promise<WallpaperStatus>;
   lockWallpaper(options: { enabled: boolean; position: WallpaperPosition; weeks: WallpaperWeeks }): Promise<WallpaperStatus>;
   lockWallpaperPhoto(options: { data?: string }): Promise<WallpaperStatus>;

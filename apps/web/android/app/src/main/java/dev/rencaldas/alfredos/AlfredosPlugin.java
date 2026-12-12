@@ -6,6 +6,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.provider.Settings;
+import android.os.PowerManager;
+import android.net.Uri;
 import android.util.Base64;
 import android.os.Build;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
@@ -43,6 +45,88 @@ public class AlfredosPlugin extends Plugin {
         GitHubRefresh.schedule(getContext());
         // Os canais de cada Alfredo já aparecem nos ajustes do Android antes do primeiro aviso.
         PushService.ensureChannels(getContext());
+        PushService.clearNewsSummary(getContext());
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        // Abriu o app: o resumo "N notícias novas" recomeça a contar.
+        PushService.clearNewsSummary(getContext());
+    }
+
+    /** Chave deste aparelho (vinda de register_device): ações da notificação e texto completo de vagas e alertas. */
+    @PluginMethod
+    public void pushKey(PluginCall call) {
+        String key = call.getString("key", "");
+        String url = call.getString("url", "");
+        String token = call.getString("token", "");
+        if (key.isEmpty()) {
+            PushPrefs.clearDevice(getContext());
+            call.resolve();
+            return;
+        }
+        if (!key.matches("^[0-9a-f]{64}$") || !url.startsWith("https://") || token.length() < 20) {
+            call.reject("Chave do aparelho inválida", "invalid");
+            return;
+        }
+        PushPrefs.setDevice(getContext(), key, url, token);
+        call.resolve();
+    }
+
+    private JSObject quietStatus() {
+        Context context = getContext();
+        JSObject out = new JSObject();
+        out.put("enabled", PushPrefs.quietEnabled(context));
+        out.put("start", PushPrefs.quietStart(context));
+        out.put("end", PushPrefs.quietEnd(context));
+        out.put("sentinel", PushPrefs.sentinelBreaksQuiet(context));
+        return out;
+    }
+
+    @PluginMethod
+    public void quietHours(PluginCall call) {
+        call.resolve(quietStatus());
+    }
+
+    /** Horário silencioso: liga/desliga, horas de início e fim e se o alerta alto do Sentinela fura. */
+    @PluginMethod
+    public void setQuietHours(PluginCall call) {
+        Context context = getContext();
+        PushPrefs.setQuiet(context,
+            Boolean.TRUE.equals(call.getBoolean("enabled", PushPrefs.quietEnabled(context))),
+            call.getInt("start", PushPrefs.quietStart(context)),
+            call.getInt("end", PushPrefs.quietEnd(context)),
+            Boolean.TRUE.equals(call.getBoolean("sentinel", PushPrefs.sentinelBreaksQuiet(context))));
+        call.resolve(quietStatus());
+    }
+
+    /** Se o Android pode atrasar os avisos para economizar bateria (Samsung costuma fazer isso). */
+    @PluginMethod
+    public void batteryStatus(PluginCall call) {
+        PowerManager power = getContext().getSystemService(PowerManager.class);
+        JSObject out = new JSObject();
+        out.put("unrestricted", power != null && power.isIgnoringBatteryOptimizations(getContext().getPackageName()));
+        call.resolve(out);
+    }
+
+    /** Abre a pergunta do Android para tirar o Alfredos da economia de bateria. */
+    @PluginMethod
+    public void batteryRequest(PluginCall call) {
+        Context context = getContext();
+        Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.getPackageName()));
+        try {
+            getActivity().startActivity(intent);
+        } catch (Exception error) {
+            // Aparelho sem essa tela: abre a lista geral de otimização de bateria.
+            try {
+                getActivity().startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Exception ignored) {
+                call.reject("Abra Configurações › Apps › Alfredos › Bateria", "unavailable");
+                return;
+            }
+        }
+        call.resolve();
     }
 
     // ---- Push ----

@@ -674,6 +674,10 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .settings-hint-flat { margin: 0; line-height: 1.5; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .wall-options { display: grid; gap: 10px; }
+.quiet-hours { display: flex; gap: 10px; }
+.quiet-hours label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.quiet-hours select { height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--canvas); color: var(--text); font: inherit; font-weight: 700; }
+.settings-battery { display: grid; gap: 8px; justify-items: start; }
 .wall-positions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .wall-positions .settings-btn { white-space: normal; }
 .wall-positions .settings-btn.active { border-color: var(--blue-text); background: color-mix(in srgb, var(--blue-text) 16%, var(--surface)); }

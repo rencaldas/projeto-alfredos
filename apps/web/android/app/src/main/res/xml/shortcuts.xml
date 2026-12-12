@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atalhos ao segurar o ícone do app: abrem direto a lista certa (links alfredos://, ver native.ts). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="nao_lidas"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_unread"
+        android:shortcutShortLabel="@string/shortcut_unread_short"
+        android:shortcutLongLabel="@string/shortcut_unread_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="alfredos://caixa?filtro=nao-lidas"
+            android:targetClass="dev.rencaldas.alfredos.MainActivity"
+            android:targetPackage="dev.rencaldas.alfredos" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="jogos"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_game"
+        android:shortcutShortLabel="@string/shortcut_game_short"
+        android:shortcutLongLabel="@string/shortcut_game_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="alfredos://caixa/gamer"
+            android:targetClass="dev.rencaldas.alfredos.MainActivity"
+            android:targetPackage="dev.rencaldas.alfredos" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="vagas"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_job"
+        android:shortcutShortLabel="@string/shortcut_job_short"
+        android:shortcutLongLabel="@string/shortcut_job_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="alfredos://caixa/secretario"
+            android:targetClass="dev.rencaldas.alfredos.MainActivity"
+            android:targetPackage="dev.rencaldas.alfredos" />
+    </shortcut>
+</shortcuts>
