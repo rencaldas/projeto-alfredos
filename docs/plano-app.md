@@ -58,7 +58,7 @@ As opções de aviso refletem os canais de notificação do Android, então muda
 | --- | --- | --- | --- | --- | --- |
 | Sentinela | "Alertas de segurança" | Alta (aparece por cima da tela) | Título do alerta e repositório | Ver alerta · Lida | "Alerta de segurança" sem repositório |
 | Secretário | "Vagas" | Normal | Cargo, empresa e aderência | Abrir vaga · Salvar | "Nova vaga do Secretário" |
-| Gamer | "Jogos grátis" | Normal | Capa grande, nome e prazo | Resgatar · Lida | Conteúdo completo (público) |
+| Gamer | "Jogos grátis" | Normal | Capa grande, nome e prazo (grátis da Epic, Steam e GOG) ou preço em R$, desconto e avaliação (promoções boas da Steam) | Resgatar ou Ver oferta · Lida | Conteúdo completo (público) |
 | Jornalista | "Notícias" | Baixa, sem som | Uma notificação por execução: "5 notícias novas", com as manchetes em lista | Ler resumos | Conteúdo completo (público) |
 | Todos | "Saúde dos bots" | Baixa | Falha de execução de um bot | Ver detalhes | Genérico |
 

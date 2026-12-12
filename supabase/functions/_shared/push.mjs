@@ -37,15 +37,21 @@ export function pushData(message, id) {
       const image = Array.isArray(payload.media) ? payload.media.find((item) => item?.type !== 'video') : null;
       return { ...base, title: clip(message.title, MAX_TITLE), body: clip(message.summary, MAX_BODY), image: httpsUrl(image?.url) };
     }
-    case 'game':
+    case 'game': {
+      const discount = payload.offer === 'discount';
+      const body = discount
+        ? [payload.price ? `${payload.price}${payload.discount ? ` (-${payload.discount}%)` : ''}` : 'Em promoção', payload.store ? `na ${payload.store}` : '', payload.rating ? `· ${payload.rating}% positivas` : ''].filter(Boolean).join(' ')
+        : `${endsText(payload.ends_at)}${payload.store ? ` na ${payload.store}` : ''}`;
       return {
         ...base,
         title: clip(message.title, MAX_TITLE),
-        body: clip(`${endsText(payload.ends_at)}${payload.store ? ` na ${payload.store}` : ''}`, MAX_BODY),
+        body: clip(body, MAX_BODY),
         image: httpsUrl(payload.thumbnail),
-        // Link público da oferta, para o botão "Resgatar" da notificação.
-        url: httpsUrl(payload.url)
+        // Link público da oferta, para o botão "Resgatar" (ou "Ver oferta") da notificação.
+        url: httpsUrl(payload.url),
+        offer: discount ? 'discount' : 'free'
       };
+    }
     case 'job':
       return { ...base, title: 'Nova vaga do Secretário', body: 'Toque para ver a vaga e os textos prontos.', image: '' };
     case 'security_alert':

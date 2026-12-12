@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  dashboardData, dayLabel, directLink, joinPt, latestRuns, mediaUrl, shelves, toMsg, unreadCount, visibleMessages,
+  cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, isSale, joinPt, latestRuns, mediaUrl, phrase, shelves, toMsg, unreadCount, visibleMessages,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
 
@@ -170,5 +170,24 @@ describe('texto', () => {
     expect(joinPt(['a', 'b', 'c'])).toBe('a, b e c');
     expect(joinPt(['a'])).toBe('a');
     expect(joinPt([])).toBe('');
+  });
+});
+
+describe('promoções de jogos', () => {
+  const sale = toMsg(row({
+    bot: 'gamer', kind: 'game', title: 'Hollow Knight',
+    payload: { offer: 'discount', store: 'Steam', url: 'https://example.com/', price: 'R$ 23,49', regular_price: 'R$ 46,99', discount: 50, rating: 97 }
+  }), NOW);
+  const free = toMsg(row({ bot: 'gamer', kind: 'game', title: 'Jogo', payload: { store: 'Epic Games Store', url: 'https://example.com/', platforms: 'PC' } }), NOW);
+
+  it('diferencia promoção de jogo grátis no cartão e no botão', () => {
+    expect(isSale(sale)).toBe(true);
+    expect(isSale(free)).toBe(false);
+    expect(cardKicker(sale)).toBe('Promoção');
+    expect(cardNote(sale)).toBe('De R$ 46,99 · 97% positivas');
+    expect(gameCta(sale)).toBe('Ver oferta na Steam');
+    expect(gameCta(free)).toBe('Resgatar na Epic Games Store');
+    expect(phrase(sale)).toBe('Hollow Knight por R$ 23,49 na Steam');
+    expect(phrase(free)).toBe('Jogo grátis na Epic Games Store');
   });
 });

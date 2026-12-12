@@ -187,11 +187,19 @@ export const PAYLOADS = Object.freeze({
   }, { required: true }),
 
   game: object({
+    // "free" (padrão): jogo grátis. "discount": promoção boa de um jogo pago.
+    offer: oneOf(['free', 'discount']),
     store: text(60),
     platforms: text(200),
     url: url({ required: true }),
     thumbnail: url(),
-    ends_at: isoDate({ nullable: true })
+    ends_at: isoDate({ nullable: true }),
+    price: text(40),
+    regular_price: text(40),
+    discount: integer(1, 100),
+    rating: integer(0, 100),
+    reviews: count(),
+    metacritic: integer(0, 100)
   }, { required: true }),
 
   job: object({
