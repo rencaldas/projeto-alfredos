@@ -116,4 +116,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Avisos dos Alfredos e cartão do GitHub na tela de bloqueio (Android 13+ pede ao usuário). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Papel de parede da tela de bloqueio com o gráfico do GitHub (permissão comum, sem pergunta). -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
 </manifest>

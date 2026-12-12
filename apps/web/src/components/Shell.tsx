@@ -1,12 +1,12 @@
 // Moldura comum: barra superior, faixa dos Alfredos e navegação inferior (celular).
-import type { CSSProperties, ReactNode } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Category, type Msg } from '../lib/model';
 import { isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { listPath, pathFor } from '../lib/routes';
-import { useSwipeNav } from '../lib/swipeNav';
+import { takeEnter, usePageSwipe } from '../lib/swipeNav';
 import { Badge, Icon } from './ui';
 
 interface ShellProps {
@@ -46,11 +46,20 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
     await Promise.all([client.refetchQueries({ queryKey: ['inbox'] }), client.refetchQueries({ queryKey: ['bot_runs'] })]);
   });
 
-  // Arrastar o dedo pela barra passa para o botão vizinho, na direção do dedo.
-  const tabSwipe = useSwipeNav(TABS.findIndex(tabActive), TABS.length, (index) => { tapFeedback(); go(TABS[index]); });
-  // Nos Alfredos, antes do primeiro fica "nenhum" (todas as mensagens).
-  const botSwipe = useSwipeNav(currentBot ? BOT_KEYS.indexOf(currentBot) + 1 : 0, BOT_KEYS.length + 1,
-    (index) => { tapFeedback(); showBot(index === 0 ? null : BOT_KEYS[index - 1]); });
+  // Arrastar o dedo para o lado na própria tela troca de seção, na ordem da barra de baixo.
+  const main = useRef<HTMLElement>(null);
+  usePageSwipe(main, TABS.findIndex(tabActive), TABS.length, (index) => { tapFeedback(); go(TABS[index]); });
+  // A seção nova entra pelo lado de onde o dedo a trouxe.
+  useLayoutEffect(() => {
+    const enter = takeEnter();
+    const el = main.current;
+    if (!enter || !el) return;
+    el.classList.remove('enter-from-right', 'enter-from-left');
+    void el.offsetWidth;
+    el.classList.add(`enter-${enter}`);
+    const t = window.setTimeout(() => el.classList.remove(`enter-${enter}`), 320);
+    return () => window.clearTimeout(t);
+  }, [category]);
 
   return (
     <>
@@ -93,7 +102,7 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
         </div>
       </header>
 
-      <main className={`content${dock ? ' has-dock' : ''}`} id="main">
+      <main ref={main} className={`content${dock ? ' has-dock' : ''}`} id="main">
         {host}
         <nav className="bot-row" aria-label="Alfredos" hidden={!showBots || isNative}>
           {BOT_KEYS.map((key) => {
@@ -119,7 +128,7 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
 
       <div className="bottom-stack">
       {dock && (
-        <nav className="bot-dock" aria-label="Alfredos" {...botSwipe}>
+        <nav className="bot-dock" aria-label="Alfredos">
           {BOT_KEYS.map((key) => {
             const unread = unreadCount(messages, key);
             return (
@@ -131,7 +140,7 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
           })}
         </nav>
       )}
-      <nav className="bottom-nav" aria-label="Navegação" {...tabSwipe}>
+      <nav className="bottom-nav" aria-label="Navegação">
         {TABS.map((key) => (
           <button key={key} type="button" className={tabActive(key) ? 'active' : ''} aria-current={tabActive(key) ? 'page' : undefined} onClick={() => go(key)}>
             <Icon name={key} /><span>{key === 'archived' ? 'Arquivo' : LABELS[key]}</span>

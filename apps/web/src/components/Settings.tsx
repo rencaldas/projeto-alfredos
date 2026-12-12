@@ -1,5 +1,5 @@
 // Ajustes do aparelho: widgets, GitHub na tela de bloqueio, digital, tema e conta.
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { biometricAvailable, disableBiometricLogin, enableBiometricLogin } from '../lib/biometric';
 import { isNative, onAppResume } from '../lib/native';
 import {
@@ -7,6 +7,7 @@ import {
 } from '../lib/prefs';
 import { supabase } from '../lib/supabase';
 import { enablePush, openNotificationSettings, registerPush } from '../lib/push';
+import { POSITIONS, shrinkPhoto, wallpaperMessage, type WallpaperPosition, type WallpaperStatus } from '../lib/wallpaper';
 import { Alfredos, biometricLoginEnabled, type WidgetKind, type WidgetsStatus } from '../lib/vault';
 import { Icon, useConfirm, useToast } from './ui';
 
@@ -52,12 +53,15 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
   const [savedUser, setSavedUser] = useState(githubUser);
   const [lock, setLock] = useState(githubLockScreen);
   const [push, setPush] = useState<boolean | null>(null);
+  const [wall, setWall] = useState<WallpaperStatus | null>(null);
+  const [wallBusy, setWallBusy] = useState(false);
 
   useEffect(() => {
     if (!isNative) return;
     const refresh = () => {
       Alfredos.widgetsStatus().then(setStatus).catch(() => setStatus(null));
       Alfredos.notificationsStatus().then((s) => setPush(s.granted)).catch(() => setPush(false));
+      Alfredos.lockWallpaperStatus().then(setWall).catch(() => setWall(null));
     };
     biometricAvailable().then(setBioAvailable);
     refresh();
@@ -119,6 +123,37 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
     const { granted } = await Alfredos.notificationsRequest().catch(() => ({ granted: false }));
     if (!granted) { toast('Permita os avisos do Alfredos nas configurações do Android'); return; }
     if (await applyGithub(savedUser, true)) toast('Gráfico na tela de bloqueio');
+  };
+
+  // Papel de parede: o Android leva alguns segundos para desenhar e aplicar.
+  const runWall = async (task: () => Promise<WallpaperStatus>, failure: string) => {
+    setWallBusy(true);
+    try {
+      const next = await task();
+      setWall(next);
+      toast(wallpaperMessage(next.result));
+    } catch (error) {
+      toast((error as { code?: string })?.code === 'no_user' ? 'Salve o usuário do GitHub primeiro' : failure);
+    } finally {
+      setWallBusy(false);
+    }
+  };
+  const toggleWall = () => {
+    if (wallBusy) return;
+    runWall(() => Alfredos.lockWallpaper({ enabled: !wall?.enabled, position: wall?.position ?? 'bottom' }), 'Não foi possível trocar o papel de parede');
+  };
+  const moveWall = (position: WallpaperPosition) => {
+    if (wallBusy || position === wall?.position) return;
+    runWall(() => Alfredos.lockWallpaper({ enabled: true, position }), 'Não foi possível mudar a altura');
+  };
+  const pickPhoto = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || wallBusy) return;
+    runWall(async () => Alfredos.lockWallpaperPhoto({ data: await shrinkPhoto(file) }), 'Não foi possível usar essa foto');
+  };
+  const clearPhoto = () => {
+    if (!wallBusy) runWall(() => Alfredos.lockWallpaperPhoto({}), 'Não foi possível tirar a foto');
   };
 
   const toggleBio = async () => {
@@ -215,7 +250,31 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
             <button className="primary-btn" type="submit" disabled={typed === savedUser}>Salvar</button>
           </form>
           <Switch label="Mostrar na tela de bloqueio" on={lock} onToggle={toggleLock}
-            hint="Um cartão fixo e silencioso com o gráfico, visível com o celular bloqueado. Widgets na própria tela de bloqueio só existem em alguns aparelhos." />
+            hint="Um cartão fixo e silencioso com o gráfico, junto das notificações. Depende de o celular mostrar notificações silenciosas com o conteúdo na tela de bloqueio." />
+          {wall && (
+            <>
+              <Switch label="Gráfico no papel de parede da tela de bloqueio" on={wall.enabled} onToggle={toggleWall}
+                hint="Funciona em qualquer Android, Samsung incluído: o app desenha o gráfico num papel de parede só da tela de bloqueio e redesenha quando ele muda. Ao desligar, o Android tira esse papel de parede da tela de bloqueio." />
+              {wall.enabled && (
+                <div className="wall-options" aria-busy={wallBusy}>
+                  <div className="wall-positions" role="radiogroup" aria-label="Altura do gráfico">
+                    {POSITIONS.map((p) => (
+                      <button key={p.value} type="button" role="radio" aria-checked={wall.position === p.value} disabled={wallBusy}
+                        className={`settings-btn${wall.position === p.value ? ' active' : ''}`} onClick={() => moveWall(p.value)}>{p.label}</button>
+                    ))}
+                  </div>
+                  <div className="settings-actions">
+                    <label className={`settings-btn wall-photo${wallBusy ? ' disabled' : ''}`}>
+                      {wall.hasPhoto ? 'Trocar a foto de fundo' : 'Usar uma foto de fundo'}
+                      <input type="file" accept="image/*" hidden disabled={wallBusy} onChange={pickPhoto} />
+                    </label>
+                    {wall.hasPhoto && <button className="settings-btn" type="button" disabled={wallBusy} onClick={clearPhoto}>Voltar ao fundo do app</button>}
+                  </div>
+                  {wallBusy && <p className="settings-hint settings-hint-flat">Desenhando o papel de parede…</p>}
+                </div>
+              )}
+            </>
+          )}
         </section>
       )}
 

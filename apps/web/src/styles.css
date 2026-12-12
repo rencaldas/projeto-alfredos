@@ -576,8 +576,14 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 
 /* ---------- App Android ---------- */
 .bot-dock { display: none; }
-/* As barras de baixo aceitam arrastar para o lado (ver swipeNav.ts). */
-.bot-dock, .bottom-nav { touch-action: pan-y; }
+/* Arrastar para o lado na tela troca de seção (ver swipeNav.ts): o navegador fica só com a rolagem vertical. */
+html.native .content { touch-action: pan-y pinch-zoom; }
+@media (pointer: coarse) { .content { touch-action: pan-y pinch-zoom; } html, body { overflow-x: clip; } }
+.content.enter-from-right { animation: page-from-right .3s cubic-bezier(.22,1,.36,1); }
+.content.enter-from-left { animation: page-from-left .3s cubic-bezier(.22,1,.36,1); }
+@keyframes page-from-right { from { transform: translateX(42px); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes page-from-left { from { transform: translateX(-42px); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .content.enter-from-right, .content.enter-from-left { animation: none; } }
 /* Quem segura a posição da página ao abrir um cartão é o Inbox, não o navegador. */
 .inbox { overflow-anchor: none; }
 @media (max-width: 900px) {
@@ -613,20 +619,7 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .toast-action:active { background: #ffffff1f; }
 html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 
-.showcase-head { touch-action: pan-y; }
 @media (pointer: coarse) { html { overscroll-behavior-y: contain; } }
-.swipe-hint { position: absolute; inset: 0; z-index: 0; display: none; align-items: center; justify-content: space-between; padding: 0 26px; color: #fff; font-weight: 800; font-size: 14px; }
-.swipe-hint > span { display: flex; align-items: center; gap: 8px; opacity: .75; transition: opacity .15s, transform .15s; }
-.swipe-hint svg { width: 22px; height: 22px; stroke-width: 2.2; }
-.showcase.swiping { transform: none; }
-.showcase.swiping .swipe-hint { display: flex; }
-.showcase.swiping .showcase-head { z-index: 1; background: var(--card-bg); }
-.showcase[data-swipe="right"] .swipe-hint { background: #1f7fe0; }
-.showcase[data-swipe="left"] .swipe-hint { background: #5d6b7e; }
-.showcase[data-swipe="right"] .swipe-archive, .showcase[data-swipe="left"] .swipe-read { visibility: hidden; }
-.showcase.swipe-armed .swipe-hint > span { opacity: 1; transform: scale(1.12); }
-.showcase.swipe-armed[data-swipe="left"] .swipe-hint { background: #3f4c5e; }
-.showcase.swipe-armed[data-swipe="right"] .swipe-hint { background: #0f6bd0; }
 
 .pull-refresh { position: fixed; z-index: 45; top: calc(env(safe-area-inset-top, 0px) + 58px); left: 50%; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); box-shadow: 0 8px 20px -10px #000a; transform: translate(-50%, calc(var(--pull) - 44px)); opacity: min(1, calc(var(--pull) / 40px)); pointer-events: none; }
 .pull-refresh[hidden] { display: none; }
@@ -650,6 +643,11 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .settings-hint { margin: -8px 0 0; color: var(--muted); font-size: 13px; }
 .settings-hint-flat { margin: 0; line-height: 1.5; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.wall-options { display: grid; gap: 10px; }
+.wall-positions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.wall-positions .settings-btn.active { border-color: var(--blue-text); background: color-mix(in srgb, var(--blue-text) 16%, var(--surface)); }
+.wall-photo { display: inline-flex; align-items: center; cursor: pointer; }
+.wall-photo.disabled, .wall-options .settings-btn:disabled { opacity: .55; }
 .widget-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .widget-list li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-soft); }
 .widget-copy, .setting-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }

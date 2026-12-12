@@ -6,6 +6,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.provider.Settings;
+import android.util.Base64;
 import android.os.Build;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import androidx.biometric.BiometricManager;
@@ -168,6 +169,71 @@ public class AlfredosPlugin extends Plugin {
             LockScreenCard.update(context);
         }
         call.resolve();
+    }
+
+    // ---- Gráfico do GitHub no papel de parede da tela de bloqueio ----
+
+    private JSObject wallpaperStatus(String result) {
+        Context context = getContext();
+        JSObject out = new JSObject();
+        out.put("enabled", LockWallpaper.enabled(context));
+        out.put("position", LockWallpaper.position(context));
+        out.put("hasPhoto", LockWallpaper.hasPhoto(context));
+        if (result != null) out.put("result", result);
+        return out;
+    }
+
+    @PluginMethod
+    public void lockWallpaperStatus(PluginCall call) {
+        call.resolve(wallpaperStatus(null));
+    }
+
+    /** Liga ou desliga e escolhe a altura do gráfico (top, middle ou bottom). */
+    @PluginMethod
+    public void lockWallpaper(PluginCall call) {
+        Context context = getContext();
+        boolean on = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        String position = LockWallpaper.normalizePosition(call.getString("position", LockWallpaper.position(context)));
+        boolean was = LockWallpaper.enabled(context);
+        if (on && WidgetStore.githubUser(context).isEmpty()) {
+            call.reject("Salve o usuário do GitHub primeiro", "no_user");
+            return;
+        }
+        LockWallpaper.configure(context, on, position);
+        GitHubRefresh.schedule(context);
+        new Thread(() -> {
+            String result;
+            if (on) {
+                if (WidgetStore.githubCache(context) == null) {
+                    try {
+                        WidgetStore.setGithubCache(context, GitHubContributions.fetch(WidgetStore.githubUser(context)));
+                    } catch (Exception error) {
+                        // Sem rede: aplica quando a próxima atualização trouxer o gráfico.
+                    }
+                }
+                result = LockWallpaper.update(context, true);
+            } else {
+                if (was) LockWallpaper.remove(context);
+                result = "off";
+            }
+            call.resolve(wallpaperStatus(result));
+        }, "alfredos-wallpaper").start();
+    }
+
+    /** Foto de fundo, já reduzida pelo app, em base64; sem {@code data}, volta ao fundo do app. */
+    @PluginMethod
+    public void lockWallpaperPhoto(PluginCall call) {
+        Context context = getContext();
+        String data = call.getString("data", null);
+        new Thread(() -> {
+            try {
+                LockWallpaper.setPhoto(context, data == null || data.isEmpty() ? null : Base64.decode(data, Base64.DEFAULT));
+            } catch (Exception error) {
+                call.reject("Não foi possível usar essa foto", "invalid");
+                return;
+            }
+            call.resolve(wallpaperStatus(LockWallpaper.update(context, true)));
+        }, "alfredos-wallpaper").start();
     }
 
     // ---- Permissão de avisos (Android 13+) ----

@@ -1,44 +1,126 @@
-// Arrastar o dedo para o lado numa barra de botões passa para o botão vizinho.
-import { useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+// Arrastar o dedo para o lado na própria tela passa de seção (Painel, Mensagens, Salvos, Arquivo),
+// como páginas lado a lado: dedo para a esquerda traz a próxima, para a direita volta à anterior.
+import { useEffect, useRef, type RefObject } from 'react';
 
-/** Distância mínima (px) para o arraste valer. */
-export const SWIPE_NAV_AT = 36;
+/** Distância mínima (px) para o arraste trocar de seção. */
+export const PAGE_SWIPE_AT = 72;
+/** Arraste curto mas rápido (px/ms) também vale. */
+export const PAGE_SWIPE_FLICK = 0.45;
+/** Começar colado na borda é o gesto de voltar do Android, não troca de seção. */
+export const EDGE_GUARD = 24;
 
 /**
- * Para onde o arraste leva, seguindo o dedo: para a direita, o próximo botão; para a esquerda,
- * o anterior. null quando não vale (curto, mais vertical que horizontal, ou já na ponta).
+ * Para qual seção o arraste leva, ou null quando não vale: curto e lento, mais vertical que
+ * horizontal, fora de uma seção (Ajustes) ou já na ponta.
  */
-export function swipeTarget(current: number, count: number, dx: number, dy: number): number | null {
-  if (Math.abs(dx) < SWIPE_NAV_AT || Math.abs(dx) < Math.abs(dy) * 1.5) return null;
-  const from = current < 0 ? (dx > 0 ? -1 : count) : current;
-  const next = from + (dx > 0 ? 1 : -1);
+export function pageSwipeTarget(current: number, count: number, dx: number, dy: number, ms = Infinity): number | null {
+  if (current < 0 || Math.abs(dx) < Math.abs(dy) * 1.3) return null;
+  const fast = Math.abs(dx) >= 30 && Math.abs(dx) / Math.max(ms, 1) >= PAGE_SWIPE_FLICK;
+  if (Math.abs(dx) < PAGE_SWIPE_AT && !fast) return null;
+  const next = current + (dx < 0 ? 1 : -1);
   return next >= 0 && next < count ? next : null;
 }
 
-export function useSwipeNav(current: number, count: number, onGo: (index: number) => void) {
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const swallow = useRef(false);
+/** Onde o arraste não troca de seção: campos, texto para copiar e faixas que rolam para o lado. */
+function blocked(target: EventTarget | null, root: HTMLElement): boolean {
+  if (!(target instanceof Element)) return true;
+  if (target.closest('input, textarea, select, [contenteditable="true"], pre, .copy-block, .no-page-swipe, dialog')) return true;
+  for (let node: Element | null = target; node && node !== root; node = node.parentElement) {
+    if (node.scrollWidth > node.clientWidth + 2) {
+      const overflow = getComputedStyle(node).overflowX;
+      if (overflow === 'auto' || overflow === 'scroll') return true;
+    }
+  }
+  return Boolean(window.getSelection()?.toString());
+}
 
-  return {
-    onPointerDown(event: ReactPointerEvent<HTMLElement>) {
-      start.current = event.pointerType === 'touch' ? { x: event.clientX, y: event.clientY } : null;
-    },
-    onPointerUp(event: ReactPointerEvent<HTMLElement>) {
-      const s = start.current;
-      start.current = null;
-      if (!s) return;
-      const target = swipeTarget(current, count, event.clientX - s.x, event.clientY - s.y);
-      if (target === null) return;
-      // O toque que terminou o arraste não pode valer também como clique no botão.
-      swallow.current = true;
-      window.setTimeout(() => { swallow.current = false; }, 120);
+// Direção da última troca, para a seção nova entrar pelo lado certo.
+let pendingEnter: 'from-right' | 'from-left' | null = null;
+export const takeEnter = () => { const value = pendingEnter; pendingEnter = null; return value; };
+
+interface Drag { x: number; y: number; t: number; dx: number; dy: number; horizontal: boolean | null }
+
+/**
+ * Liga o gesto ao elemento: a tela acompanha o dedo e, ao soltar, troca de seção ou volta ao lugar.
+ * Só toque; mouse e caneta seguem como estão.
+ */
+export function usePageSwipe(ref: RefObject<HTMLElement | null>, current: number, count: number, onGo: (index: number) => void) {
+  // Os valores mudam a cada tela; os ouvintes ficam os mesmos e leem sempre o atual.
+  const latest = useRef({ current, count, onGo });
+  latest.current = { current, count, onGo };
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    let drag: Drag | null = null;
+    let swallowUntil = 0;
+
+    const reset = (animate: boolean) => {
+      root.style.transition = animate ? 'transform .22s cubic-bezier(.22,1,.36,1), opacity .22s' : '';
+      root.style.transform = '';
+      root.style.opacity = '';
+      if (animate) window.setTimeout(() => { root.style.transition = ''; }, 240);
+    };
+
+    const onStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      const width = window.innerWidth;
+      if (event.touches.length !== 1 || latest.current.current < 0 || touch.clientX < EDGE_GUARD || touch.clientX > width - EDGE_GUARD
+        || blocked(event.target, root)) { drag = null; return; }
+      drag = { x: touch.clientX, y: touch.clientY, t: event.timeStamp, dx: 0, dy: 0, horizontal: null };
+    };
+
+    const onMove = (event: TouchEvent) => {
+      if (!drag) return;
+      const touch = event.touches[0];
+      drag.dx = touch.clientX - drag.x;
+      drag.dy = touch.clientY - drag.y;
+      if (drag.horizontal === null) {
+        if (Math.abs(drag.dx) < 10 && Math.abs(drag.dy) < 10) return;
+        // A rolagem vertical tem prioridade: só vira troca de seção quando o movimento é claramente de lado.
+        drag.horizontal = Math.abs(drag.dx) > Math.abs(drag.dy) * 1.3;
+        if (!drag.horizontal) { drag = null; return; }
+      }
+      const { current: index, count: total } = latest.current;
+      const edge = (drag.dx > 0 && index === 0) || (drag.dx < 0 && index === total - 1);
+      // Na ponta a tela resiste, para mostrar que não há seção daquele lado.
+      const shift = drag.dx * (edge ? 0.15 : 0.45);
+      root.style.transition = '';
+      root.style.transform = `translateX(${shift}px)`;
+      root.style.opacity = String(1 - Math.min(Math.abs(shift) / window.innerWidth, 0.35));
+    };
+
+    const onEnd = (event: TouchEvent) => {
+      const d = drag;
+      drag = null;
+      if (!d?.horizontal) return;
+      // O toque que terminou o arraste não pode abrir o cartão que estava embaixo do dedo.
+      swallowUntil = event.timeStamp + 350;
+      const { current: index, count: total, onGo } = latest.current;
+      const target = event.type === 'touchend' ? pageSwipeTarget(index, total, d.dx, d.dy, event.timeStamp - d.t) : null;
+      if (target === null) { reset(true); return; }
+      pendingEnter = target > index ? 'from-right' : 'from-left';
+      reset(false);
       onGo(target);
-    },
-    onPointerCancel() { start.current = null; },
-    onClickCapture(event: ReactMouseEvent<HTMLElement>) {
-      if (!swallow.current) return;
+    };
+
+    const onClick = (event: MouseEvent) => {
+      if (event.timeStamp > swallowUntil) return;
       event.preventDefault();
       event.stopPropagation();
-    }
-  };
+    };
+
+    root.addEventListener('touchstart', onStart, { passive: true });
+    root.addEventListener('touchmove', onMove, { passive: true });
+    root.addEventListener('touchend', onEnd);
+    root.addEventListener('touchcancel', onEnd);
+    root.addEventListener('click', onClick, true);
+    return () => {
+      root.removeEventListener('touchstart', onStart);
+      root.removeEventListener('touchmove', onMove);
+      root.removeEventListener('touchend', onEnd);
+      root.removeEventListener('touchcancel', onEnd);
+      root.removeEventListener('click', onClick, true);
+    };
+  }, [ref]);
 }
