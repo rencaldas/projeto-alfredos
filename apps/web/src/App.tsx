@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { isDemo, useBotRuns, useInbox, useRealtime, useSession } from './lib/data';
 import { supabase } from './lib/supabase';
 import { hideSplash, isNative, listenNative, syncStatusBar } from './lib/native';
-import { categoryFromSlug } from './lib/routes';
+import { botFromSlug, categoryFromSlug } from './lib/routes';
 import { clearWidgets, pushWidgets, syncGithubOnce, useWidgetSync } from './lib/widgetSync';
 import type { Category } from './lib/model';
 import { Shell } from './components/Shell';
@@ -39,6 +39,7 @@ function Screen({ category }: { category: Category | 'message' | 'settings' }) {
   const openId = category === 'message' && id ? decodeURIComponent(id) : null;
   const openMsg = openId ? inbox.messages.find((m) => m.id === openId) : undefined;
   const resolved: Category | 'settings' = category === 'message' ? (openMsg?.archived ? 'archived' : 'all') : category;
+  const listBot = resolved === 'saved' || resolved === 'archived' ? botFromSlug(search.get('alfredo')) : null;
   const inboxReady = !inbox.isPending && !inbox.isError && !isDemo;
   useWidgetSync(inbox.messages, inboxReady);
 
@@ -66,13 +67,13 @@ function Screen({ category }: { category: Category | 'message' | 'settings' }) {
     content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} />;
   } else {
     content = (
-      <Inbox key={location.pathname + location.search} category={resolved} messages={inbox.messages}
+      <Inbox key={location.pathname + location.search} category={resolved} bot={listBot} messages={inbox.messages}
         initialFilter={search.get('filtro') === 'nao-lidas' ? 'unread' : 'all'} initialOpen={openMsg ? openMsg.id : null} />
     );
   }
 
   return (
-    <Shell category={resolved} messages={inbox.messages} host={resolved === 'dashboard' && !isNative && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
+    <Shell category={resolved} activeBot={listBot} messages={inbox.messages} host={resolved === 'dashboard' && !isNative && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
       {content}
     </Shell>
   );

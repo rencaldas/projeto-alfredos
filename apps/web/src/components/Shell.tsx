@@ -5,33 +5,52 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Category, type Msg } from '../lib/model';
 import { isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
-import { pathFor } from '../lib/routes';
+import { listPath, pathFor } from '../lib/routes';
+import { useSwipeNav } from '../lib/swipeNav';
 import { Badge, Icon } from './ui';
 
 interface ShellProps {
   category: Category | 'settings';
+  /** Alfredo usado como filtro dentro de Salvos ou Arquivo. */
+  activeBot?: BotKey | null;
   messages: Msg[];
   host?: ReactNode;
   children: ReactNode;
 }
 
-export function Shell({ category, messages, host, children }: ShellProps) {
+const TABS: Category[] = ['dashboard', 'all', 'saved', 'archived'];
+const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
+
+export function Shell({ category, activeBot = null, messages, host, children }: ShellProps) {
   const navigate = useNavigate();
-  const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
-  // Clicar no Alfredo já selecionado volta para todas as mensagens.
-  const go = (key: Category) => {
-    navigate(pathFor(isBot(key) && key === category ? 'all' : key));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const inList = category === 'saved' || category === 'archived';
+  // Os Alfredos só aparecem onde filtram alguma coisa: Mensagens, Salvos e Arquivo.
+  const showBots = category === 'all' || inList || isBot(category);
+  const currentBot = isBot(category) ? category : inList ? activeBot : null;
+
+  const top = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  const go = (key: Category) => { navigate(pathFor(key)); top(); };
+  // Tocar no Alfredo já escolhido tira o filtro. Em Salvos e Arquivo, o Alfredo filtra a lista sem sair dela.
+  const showBot = (bot: BotKey | null) => {
+    if (inList) navigate(listPath(category as 'saved' | 'archived', bot), { replace: true });
+    else navigate(pathFor(bot ?? 'all'));
+    top();
   };
+  const pickBot = (bot: BotKey) => showBot(bot === currentBot ? null : bot);
   const tabActive = (key: Category) => key === category || (key === 'all' && isBot(category));
-  const hideRow = category === 'saved' || category === 'archived' || category === 'settings';
-  // No app, os Alfredos ficam sempre embaixo, perto do polegar; na web, sempre na barra de cima.
-  const dock = isNative;
+  // No app, os Alfredos ficam embaixo, perto do polegar; na web, na barra de cima.
+  const dock = isNative && showBots;
   const client = useQueryClient();
   const { pull, busy } = usePullToRefresh(async () => {
     tapFeedback();
     await Promise.all([client.refetchQueries({ queryKey: ['inbox'] }), client.refetchQueries({ queryKey: ['bot_runs'] })]);
   });
+
+  // Arrastar o dedo pela barra passa para o botão vizinho, na direção do dedo.
+  const tabSwipe = useSwipeNav(TABS.findIndex(tabActive), TABS.length, (index) => { tapFeedback(); go(TABS[index]); });
+  // Nos Alfredos, antes do primeiro fica "nenhum" (todas as mensagens).
+  const botSwipe = useSwipeNav(currentBot ? BOT_KEYS.indexOf(currentBot) + 1 : 0, BOT_KEYS.length + 1,
+    (index) => { tapFeedback(); showBot(index === 0 ? null : BOT_KEYS[index - 1]); });
 
   return (
     <>
@@ -40,7 +59,7 @@ export function Shell({ category, messages, host, children }: ShellProps) {
         role="status" aria-label={busy ? 'Atualizando mensagens' : undefined} style={{ '--pull': `${pull}px` } as CSSProperties}>
         <span className="pull-spinner" />
       </div>
-      <header className={`topbar${dock ? '' : ' show-bots'}`} id="topbar">
+      <header className={`topbar${!isNative && showBots ? ' show-bots' : ''}`} id="topbar">
         <div className="topbar-inner">
           <button className="brand" type="button" onClick={() => go('dashboard')} aria-label="alfredos, ir para o painel">
             <svg className="brand-logo" aria-hidden="true"><use href="#logo-alfredos" /></svg><span>alfredos</span>
@@ -57,7 +76,7 @@ export function Shell({ category, messages, host, children }: ShellProps) {
             {BOT_KEYS.map((key) => {
               const unread = unreadCount(messages, key);
               return (
-                <button key={key} type="button" className={`nav-bot bot-${key}${category === key ? ' active' : ''}`} title={`Alfredo ${LABELS[key]}`} onClick={() => go(key)}>
+                <button key={key} type="button" className={`nav-bot bot-${key}${currentBot === key ? ' active' : ''}`} title={`Alfredo ${LABELS[key]}`} onClick={() => pickBot(key)}>
                   <Badge bot={key} /><span className="nav-bot-name">{LABELS[key]}</span>
                   <span className="nav-bot-count" hidden={!unread}>{unread}</span>
                 </button>
@@ -75,12 +94,12 @@ export function Shell({ category, messages, host, children }: ShellProps) {
 
       <main className={`content${dock ? ' has-dock' : ''}`} id="main">
         {host}
-        <nav className="bot-row" aria-label="Alfredos" hidden={hideRow || dock}>
+        <nav className="bot-row" aria-label="Alfredos" hidden={!showBots || isNative}>
           {BOT_KEYS.map((key) => {
             const pool = messages.filter((m) => !m.archived && m.bot === key);
             const unread = unreadCount(messages, key);
             return (
-              <button key={key} type="button" className={`bot-tile bot-${key}${category === key ? ' active' : ''}`} aria-current={category === key ? 'page' : undefined} onClick={() => go(key)}>
+              <button key={key} type="button" className={`bot-tile bot-${key}${currentBot === key ? ' active' : ''}`} aria-current={currentBot === key ? 'page' : undefined} onClick={() => pickBot(key)}>
                 <span className="bot-tile-art" aria-hidden="true"><svg><use href={`#b-${key}`} /></svg></span>
                 <Badge bot={key} />
                 <span className="bot-tile-copy">
@@ -99,11 +118,11 @@ export function Shell({ category, messages, host, children }: ShellProps) {
 
       <div className="bottom-stack">
       {dock && (
-        <nav className="bot-dock" aria-label="Alfredos">
+        <nav className="bot-dock" aria-label="Alfredos" {...botSwipe}>
           {BOT_KEYS.map((key) => {
             const unread = unreadCount(messages, key);
             return (
-              <button key={key} type="button" className={`dock-bot bot-${key}${category === key ? ' active' : ''}`} aria-current={category === key ? 'page' : undefined} onClick={() => go(key)}>
+              <button key={key} type="button" className={`dock-bot bot-${key}${currentBot === key ? ' active' : ''}`} aria-current={currentBot === key ? 'page' : undefined} onClick={() => pickBot(key)}>
                 <Badge bot={key} /><span>{LABELS[key]}</span>
                 <span className="dock-count" hidden={!unread}>{unread}</span>
               </button>
@@ -111,8 +130,8 @@ export function Shell({ category, messages, host, children }: ShellProps) {
           })}
         </nav>
       )}
-      <nav className="bottom-nav" aria-label="Navegação">
-        {(['dashboard', 'all', 'saved', 'archived'] as Category[]).map((key) => (
+      <nav className="bottom-nav" aria-label="Navegação" {...tabSwipe}>
+        {TABS.map((key) => (
           <button key={key} type="button" className={tabActive(key) ? 'active' : ''} aria-current={tabActive(key) ? 'page' : undefined} onClick={() => go(key)}>
             <Icon name={key} /><span>{key === 'archived' ? 'Arquivo' : LABELS[key]}</span>
           </button>
