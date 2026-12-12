@@ -161,29 +161,56 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const allVisibleChosen = visible.length > 0 && visible.every((m) => chosen.has(m.id));
   let index = 0;
 
+  // Jogo não tem detalhe: o cartão leva direto para a página da oferta (Epic, Steam, GOG...).
+  const openOffer = (m: Msg) => {
+    if (m.read) return;
+    setPinned((prev) => new Set(prev).add(m.id));
+    setState.mutate({ ids: [m.id], field: 'read', value: true });
+  };
+
   const card = (m: Msg) => {
     const isOpen = open === m.id && !selectMode;
     const isNew = !m.read;
     const i = index++;
+    const offer = m.kind === 'game' && !selectMode ? m.p.url ?? null : null;
+    const head = (
+      <>
+        <CardMedia m={m} />
+        <DealTag m={m} />
+        {selectMode && <span className="select-check"><Icon name="i-check" /></span>}
+        <span className="showcase-copy">
+          <span className="showcase-kicker">{isNew && <span className="new-tag">Nova</span>}{cardKicker(m)}</span>
+          <span className="showcase-title">{m.title}</span>
+          <span className="showcase-summary">{m.summary}</span>
+          <span className="showcase-meta">
+            <span>{dayLabel(m.at)} · {timeLabel(m.at)}</span><span>{sourceOf(m)}</span>
+            {m.saved && <span className="saved-flag"><Icon name="saved" />Salva</span>}
+          </span>
+          {/* O Alfredo pequeno no rodapé, como nos cartões do painel. */}
+          <span className="showcase-bot"><Badge bot={m.bot} size="sm" />Alfredo {LABELS[m.bot]}</span>
+        </span>
+      </>
+    );
+    if (offer) {
+      return (
+        <article key={m.id} data-card={m.id}
+          className={['showcase', 'is-link', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', m.expired && 'expired', !animate && 'still'].filter(Boolean).join(' ')}
+          style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
+          <a className="showcase-head" href={offer} target="_blank" rel="noopener noreferrer" onClick={() => openOffer(m)}
+            aria-label={`${m.title}: abrir a oferta${m.p.store ? ` na ${m.p.store}` : ''}`}>
+            {head}
+            <span className="showcase-chevron" aria-hidden="true"><Icon name="i-external" /></span>
+          </a>
+        </article>
+      );
+    }
     return (
       <article key={m.id} data-card={m.id}
         className={['showcase', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', isOpen && 'open', chosen.has(m.id) && 'chosen', m.expired && 'expired', !animate && 'still', snapId === m.id && 'snap'].filter(Boolean).join(' ')}
         style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
         <button type="button" className="showcase-head" onClick={() => toggleCard(m.id)} aria-expanded={isOpen}
           aria-pressed={selectMode ? chosen.has(m.id) : undefined} aria-label={`${selectMode ? 'Selecionar' : isOpen ? 'Fechar' : 'Abrir'}: ${m.title}`}>
-          <CardMedia m={m} />
-          <DealTag m={m} />
-          {selectMode && <span className="select-check"><Icon name="i-check" /></span>}
-          <Badge bot={m.bot} />
-          <span className="showcase-copy">
-            <span className="showcase-kicker">{isNew && <span className="new-tag">Nova</span>}{cardKicker(m)}</span>
-            <span className="showcase-title">{m.title}</span>
-            <span className="showcase-summary">{m.summary}</span>
-            <span className="showcase-meta">
-              <span>{dayLabel(m.at)} · {timeLabel(m.at)}</span><span>{sourceOf(m)}</span>
-              {m.saved && <span className="saved-flag"><Icon name="saved" />Salva</span>}
-            </span>
-          </span>
+          {head}
           {!selectMode && <span className="showcase-chevron" aria-hidden="true"><Icon name="i-chevron" /></span>}
         </button>
         <div className="showcase-body">

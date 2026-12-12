@@ -326,6 +326,10 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .showcase-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 12px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .showcase-meta .saved-flag { display: inline-flex; align-items: center; gap: 4px; color: var(--bot-ink); }
 .showcase-meta svg { width: 13px; height: 13px; }
+.showcase-bot { display: flex; align-items: center; gap: 7px; margin-top: 10px; color: var(--text); font-size: 12px; font-weight: 700; }
+.showcase-bot .bot-badge.sm { width: 22px; height: 22px; }
+a.showcase-head { color: var(--text); text-decoration: none; }
+.showcase.is-link .showcase-chevron svg { width: 15px; height: 15px; }
 .showcase-chevron { position: absolute; right: 18px; bottom: 18px; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #ffffff40; border-radius: 50%; background: #041024d9; color: #fff; transition: transform .45s cubic-bezier(.22,1,.36,1), background .2s; }
 .showcase-head:hover .showcase-chevron { background: var(--bot); }
 .showcase.open .showcase-chevron { transform: rotate(180deg); background: var(--bot); }
@@ -407,8 +411,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
   .showcase-head { min-height: 170px; gap: 13px; padding: 18px 54px 18px 18px; }
   .inbox.selecting .showcase-head { padding-left: 52px; }
   .select-check { left: 14px; }
-  .showcase-head .bot-badge { width: 40px; height: 40px; border-radius: 12px; }
-  .showcase-head .bot-badge svg { width: 21px; height: 21px; }
   .showcase-head .card-media, .showcase.open .showcase-head .card-media { width: 52%; }
   .showcase-copy { max-width: 72%; }
   .showcase.open .showcase-head { min-height: 112px; }
@@ -426,7 +428,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
   .stream-row { grid-template-columns: 54px minmax(0, 1fr); }
   .stream-thumb { width: 54px; height: 54px; }
   .stream-row time { display: none; }
-  .showcase-head .bot-badge { display: none; }
   .showcase-copy { max-width: 80%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
@@ -438,7 +439,7 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .bot-tile, .week-item, .host, .feature-main, .feature-card, .bot-panel, .showcase, .empty { border-radius: 6px; }
 .top-tabs, .icon-btn, .sort-btn, .toolbar-btn, .search-wrap input, .bulk-bar, .bulk-bar button, .primary-btn, .feature-cta, .host-actions button, .host-bubble, .copy-block, .copy-head button, .chip, .stream-thumb, .agent-status .stream-thumb, .toast, .select-check { border-radius: 4px; }
 .top-tab, .filter-btn, .bot-tile-copy small, .feature-kicker, .new-tag, .bottom-nav button { border-radius: 3px; }
-.bot-badge, .bot-tile .bot-badge, .showcase-head .bot-badge { border-radius: 8px; }
+.bot-badge, .bot-tile .bot-badge { border-radius: 8px; }
 .nav-bot .bot-badge { border-radius: 7px; }
 .bot-badge.sm { border-radius: 4px; }
 .host { border-color: #3d6890; background: linear-gradient(120deg, #182d48 0%, #24507c 58%, #1a3858 100%); }
