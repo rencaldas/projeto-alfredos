@@ -99,12 +99,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .nav-bots { display: none; align-items: center; gap: 7px; padding-left: 18px; border-left: 1px solid var(--line); }
 .topbar.show-bots .nav-bots { display: flex; }
 .nav-bot { position: relative; padding: 0; border: 0; border-radius: 12px; background: none; }
-.topbar.show-bots .nav-bot { animation: drop-in .4s cubic-bezier(.22,1,.36,1) both; }
-.topbar.show-bots .nav-bot:nth-child(2) { animation-delay: .04s; }
-.topbar.show-bots .nav-bot:nth-child(3) { animation-delay: .08s; }
-.topbar.show-bots .nav-bot:nth-child(4) { animation-delay: .12s; }
-.topbar.show-bots .nav-bot:nth-child(5) { animation-delay: .16s; }
-@keyframes drop-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 .nav-bot .bot-badge { width: 36px; height: 36px; border-radius: 11px; transition: transform .2s; }
 .nav-bot .bot-badge svg { width: 20px; height: 20px; }
 .nav-bot:hover .bot-badge { transform: translateY(-2px); }
