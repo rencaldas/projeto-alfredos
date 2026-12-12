@@ -649,6 +649,7 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .settings-card h2 { margin: 0; font: 700 18px/1.2 "Space Grotesk", sans-serif; letter-spacing: -.03em; }
 .settings-hint { margin: -8px 0 0; color: var(--muted); font-size: 13px; }
 .settings-hint-flat { margin: 0; line-height: 1.5; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .widget-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .widget-list li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-soft); }
 .widget-copy, .setting-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }

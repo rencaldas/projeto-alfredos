@@ -101,6 +101,14 @@
         <receiver
             android:name=".GitHubRefresh"
             android:exported="false" />
+        <!-- Push do Firebase: recebe só dados e monta a notificação no aparelho. -->
+        <service
+            android:name=".PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
     </application>
 
     <!-- Permissions -->

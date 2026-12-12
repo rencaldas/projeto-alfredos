@@ -7,6 +7,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { handleIngest } from '../_shared/ingest-core.mjs';
 import { MAX_BODY_BYTES } from '../_shared/contract.mjs';
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from '../_shared/signature.mjs';
+import { pushData, urgentPush } from '../_shared/push.mjs';
+import { createFcmClient, parseServiceAccount } from '../_shared/fcm.mjs';
 
 const secret = Deno.env.get('ALFREDOS_INGEST_SECRET') ?? '';
 const ownerId = Deno.env.get('ALFREDOS_OWNER_ID') ?? '';
@@ -16,6 +18,36 @@ const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const supabase = createClient(supabaseUrl, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false }
 });
+
+// Push (etapa 5). Sem o secret FCM_SERVICE_ACCOUNT, as mensagens continuam sendo gravadas e só não avisam.
+const fcmAccount = parseServiceAccount(Deno.env.get('FCM_SERVICE_ACCOUNT') ?? '');
+const fcm = fcmAccount ? createFcmClient(fcmAccount) : null;
+
+/** Avisa os aparelhos do dono sobre uma mensagem nova. Nunca lança erro: falha de push não desfaz a gravação. */
+async function pushNew(owner: string, message: Record<string, unknown>, id: string) {
+  const data = pushData(message as { bot: string; kind: string; title: string }, id);
+  if (!fcm || !data) return;
+  try {
+    const { data: devices, error } = await supabase.from('devices').select('token').eq('user_id', owner).is('disabled_at', null).limit(20);
+    if (error) throw error;
+    let sent = 0;
+    for (const { token } of devices ?? []) {
+      const result = await fcm.send(token, data, { urgent: urgentPush(data) });
+      if (result.ok) { sent += 1; continue; }
+      if (result.unregistered) await supabase.from('devices').delete().eq('token', token);
+      console.log(JSON.stringify({ event: 'push_failed', status: result.status, removed: result.unregistered }));
+    }
+    console.log(JSON.stringify({ event: 'push', bot: data.bot, kind: data.kind, devices: devices?.length ?? 0, sent }));
+  } catch (error) {
+    console.error(JSON.stringify({ event: 'push_error', name: (error as Error)?.name ?? 'Error' }));
+  }
+}
+
+/** Mantém a função viva até o push terminar, depois de já ter respondido ao bot. */
+function inBackground(task: Promise<unknown>) {
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  if (runtime) runtime.waitUntil(task);
+}
 
 function first<T>(data: T[] | T | null): T | null {
   return Array.isArray(data) ? (data[0] ?? null) : data;
@@ -37,6 +69,7 @@ const db = {
     });
     if (error) throw error;
     const row = first(data) as { message_id: string; created: boolean };
+    if (row.created) inBackground(pushNew(owner, message, row.message_id));
     return { id: row.message_id, created: row.created };
   },
   async expire(owner: string, bot: string, sourceKey: string) {
