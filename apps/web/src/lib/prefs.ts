@@ -1,0 +1,23 @@
+// Preferências do aparelho (ficam só neste navegador/celular, não vão para o Supabase).
+const WIDGET_DETAILS = 'alfredos.widgets.detalhes';
+const GITHUB_USER = 'alfredos.github.usuario';
+const GITHUB_LOCK = 'alfredos.github.bloqueio';
+
+export const DEFAULT_GITHUB_USER = 'rencaldas';
+
+const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* modo privado */ } };
+
+/** Widgets mostram títulos de vagas e alertas? Desligado por padrão: quem pega o celular não vê. */
+export const widgetDetails = () => read(WIDGET_DETAILS) === '1';
+export const setWidgetDetails = (on: boolean) => write(WIDGET_DETAILS, on ? '1' : '0');
+
+export const githubUser = () => read(GITHUB_USER) ?? DEFAULT_GITHUB_USER;
+export const setGithubUser = (user: string) => write(GITHUB_USER, user);
+
+export const githubLockScreen = () => read(GITHUB_LOCK) === '1';
+export const setGithubLockScreen = (on: boolean) => write(GITHUB_LOCK, on ? '1' : '0');
+
+/** Mesma regra de nomes do GitHub (e do lado nativo): letras, números e hífens, sem começar com hífen. */
+export const normalizeGithubUser = (value: string) => value.trim().replace(/^@/, '');
+export const isGithubUser = (value: string) => value === '' || /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(value);

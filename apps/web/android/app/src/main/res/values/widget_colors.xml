@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widgets sempre no tema escuro do app (mesmas cores do modo escuro em src/styles.css). -->
+<resources>
+    <color name="widget_bg">#1B2636</color>
+    <color name="widget_surface">#243449</color>
+    <color name="widget_text">#E8EEF5</color>
+    <color name="widget_muted">#A9B9CB</color>
+    <color name="widget_line">#33495F</color>
+    <color name="bot_game">#FF4FA8</color>
+    <color name="bot_news">#2F8BFF</color>
+    <color name="bot_security">#FF4D5E</color>
+    <color name="bot_job">#20C27B</color>
+    <color name="bot_brand">#1F7FE0</color>
+</resources>

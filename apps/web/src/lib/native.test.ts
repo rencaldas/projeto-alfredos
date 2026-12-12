@@ -12,6 +12,10 @@ describe('routeFromDeepLink', () => {
     expect(routeFromDeepLink('alfredos://caixa/')).toBe('/caixa');
   });
 
+  it('abre os ajustes (widget do GitHub sem usuário)', () => {
+    expect(routeFromDeepLink('alfredos://ajustes')).toBe('/ajustes');
+  });
+
   it('ignora links de outros esquemas e rotas desconhecidas', () => {
     expect(routeFromDeepLink('https://alfredos-caixa.pages.dev/m/1')).toBeNull();
     expect(routeFromDeepLink('alfredos://ajustes/apagar-tudo')).toBeNull();
