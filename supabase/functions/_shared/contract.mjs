@@ -54,6 +54,19 @@ function integer(min, max, { required = false } = {}) {
   return validator;
 }
 
+function bool() {
+  const validator = (value, path, errors) => {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== 'boolean') {
+      errors.push(`${path}: deve ser true ou false`);
+      return undefined;
+    }
+    return value;
+  };
+  validator.required = false;
+  return validator;
+}
+
 function oneOf(values, { required = false } = {}) {
   const validator = (value, path, errors) => {
     if (value === undefined || value === null) {
@@ -199,7 +212,9 @@ export const PAYLOADS = Object.freeze({
     discount: integer(1, 100),
     rating: integer(0, 100),
     reviews: count(),
-    metacritic: integer(0, 100)
+    metacritic: integer(0, 100),
+    // Preço igual ou abaixo do menor já registrado pelo CheapShark (em dólar, em qualquer loja).
+    historical_low: bool()
   }, { required: true }),
 
   job: object({
@@ -233,7 +248,21 @@ export const PAYLOADS = Object.freeze({
     advisory_ids: list(text(80, { required: true }), 10),
     advisory_url: url(),
     file: text(300),
-    recommendation: text(600)
+    recommendation: text(600),
+    // Grupo: vários alertas do mesmo repositório numa mensagem só. Os campos acima são os do mais grave.
+    alert_count: integer(1, 1000),
+    alerts: list(object({
+      alert_type: oneOf(['vulnerability', 'update'], { required: true }),
+      severity: oneOf(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN']),
+      dependency: text(200, { required: true }),
+      ecosystem: text(60),
+      installed_version: text(100),
+      fixed_version: text(100),
+      latest_version: text(100),
+      update_type: text(20),
+      advisory_url: url(),
+      file: text(300)
+    }), 25)
   }, { required: true }),
 
   security_report: object({

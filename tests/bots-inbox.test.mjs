@@ -5,7 +5,8 @@ import { validateMessage } from '../supabase/functions/_shared/contract.mjs';
 import { sourceKeyFor } from '../scripts/app-inbox.mjs';
 import { buildNewsMessage } from '../scripts/jornalista-inbox.mjs';
 import { buildJobMessage } from '../scripts/secretario-inbox.mjs';
-import { buildAlertMessage, buildReportMessage } from '../scripts/sentinela-inbox.mjs';
+import { buildAlertMessage, buildAlertMessages, buildReportMessage } from '../scripts/sentinela-inbox.mjs';
+import { previewText, pushData } from '../supabase/functions/_shared/push.mjs';
 
 const assertValid = (message) => {
   const result = validateMessage(message);
@@ -149,4 +150,37 @@ test('Sentinela: alerta de vulnerabilidade crítica e de atualização', () => {
   assert.equal(update.payload.severity, undefined);
   assert.equal(update.payload.installed_version, 'desconhecida');
   assert.equal(update.title, 'Atualização major de react em rencaldas/portfolio-app');
+});
+
+test('Sentinela: alertas do mesmo repositório chegam numa mensagem só', () => {
+  const alert = (key, repository, extra = {}) => ({
+    key: key.repeat(64), type: 'update', repository, dependency: `pacote-${key}`, ecosystem: 'npm',
+    installed: '1.0.0', latest: '3.0.0', updateKind: 'major', file: 'package.json', ...extra
+  });
+  const messages = buildAlertMessages([
+    alert('a', 'rencaldas/app', { type: 'vulnerability', critical: true, severity: 'CRITICAL', fixed: '1.0.1', advisoryIds: ['GHSA-xxxx'] }),
+    alert('b', 'rencaldas/app'),
+    alert('c', 'rencaldas/app', { type: 'vulnerability', severity: 'MEDIUM' }),
+    alert('d', 'rencaldas/outro')
+  ]);
+
+  assert.equal(messages.length, 2);
+  const group = assertValid(messages[0]);
+  assert.equal(group.title, '3 alertas em rencaldas/app');
+  assert.equal(group.summary, '2 vulnerabilidades e 1 atualização. A mais grave: pacote-a (CRITICAL).');
+  assert.equal(group.priority, 'high');
+  assert.equal(group.payload.dependency, 'pacote-a');
+  assert.equal(group.payload.alert_count, 3);
+  assert.deepEqual(group.payload.alerts.map((item) => item.dependency), ['pacote-a', 'pacote-b', 'pacote-c']);
+  assert.match(group.source_key, /^alerts:[0-9a-f]{40}$/);
+  assert.doesNotMatch(group.source_key, /rencaldas/);
+
+  // Repositório com um alerta só continua como antes.
+  const single = assertValid(messages[1]);
+  assert.equal(single.source_key, `alert:${'d'.repeat(64)}`);
+  assert.equal(single.payload.alert_count, undefined);
+
+  // O aviso que passa pelo Google não revela o repositório; o texto completo vai pela função device.
+  assert.equal(pushData({ ...group, priority: 'normal' }, 'id').title, '3 alertas novos do Sentinela');
+  assert.equal(previewText(group).body, group.summary);
 });

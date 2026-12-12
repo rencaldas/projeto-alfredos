@@ -1,11 +1,16 @@
-// Alfredo Sentinela -> app: um relatório por execução e um alerta por achado inédito.
+// Alfredo Sentinela -> app: um relatório por execução e uma mensagem por repositório com
+// achados inéditos (um alerta sozinho ou o grupo de alertas daquele repositório).
 // O bot entrega os dados já calculados (severidade, versão que corrige etc.) e a chave
 // com o mesmo hash do histórico, para que os logs públicos não revelem repositórios.
+
+import { createHash } from 'node:crypto';
 
 import { clip } from './app-inbox.mjs';
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN'];
 const count = (value) => (Number.isInteger(value) && value >= 0 ? Math.min(value, 1_000_000) : 0);
+const MAX_GROUP = 25;
+const PRIORITY_RANK = { high: 0, normal: 1, low: 2 };
 
 /**
  * @param {object} summary saída de buildSummary do bot
@@ -92,6 +97,68 @@ export function buildAlertMessage(alert) {
       advisory_url: vulnerability && advisoryIds[0] ? `https://osv.dev/vulnerability/${encodeURIComponent(advisoryIds[0])}` : undefined,
       file: clip(alert.file, 300),
       recommendation
+    }
+  };
+}
+
+/**
+ * Uma mensagem por repositório: o alerta sozinho quando é o único, ou um grupo com todos os
+ * alertas daquele repositório. Os alertas chegam do bot já ordenados do mais grave ao menos grave.
+ */
+export function buildAlertMessages(alerts) {
+  const byRepository = new Map();
+  for (const alert of alerts) {
+    const list = byRepository.get(alert.repository) ?? [];
+    list.push(alert);
+    byRepository.set(alert.repository, list);
+  }
+  return [...byRepository.values()]
+    .map((group) => (group.length === 1 ? buildAlertMessage(group[0]) : buildAlertGroupMessage(group)))
+    .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
+}
+
+/** Vários alertas do mesmo repositório numa mensagem só. O mais grave fica nos campos principais. */
+export function buildAlertGroupMessage(alerts) {
+  const messages = alerts.slice(0, MAX_GROUP).map(buildAlertMessage);
+  const main = messages.toSorted((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority])[0];
+  const vulnerabilities = messages.filter((message) => message.payload.alert_type === 'vulnerability').length;
+  const updates = messages.length - vulnerabilities;
+  const repository = main.payload.repository;
+  const parts = [
+    vulnerabilities ? `${vulnerabilities} ${vulnerabilities === 1 ? 'vulnerabilidade' : 'vulnerabilidades'}` : '',
+    updates ? `${updates} ${updates === 1 ? 'atualização' : 'atualizações'}` : ''
+  ].filter(Boolean);
+  const worst = main.payload.alert_type === 'vulnerability'
+    ? ` A mais grave: ${main.payload.dependency} (${main.payload.severity}).`
+    : '';
+  const keys = alerts.map((alert) => alert.key).toSorted().join('|');
+
+  return {
+    schema_version: 1,
+    bot: 'sentinela',
+    kind: 'security_alert',
+    source_key: `alerts:${createHash('sha256').update(keys).digest('hex').slice(0, 40)}`,
+    title: clip(`${messages.length} alertas em ${repository}`, 300),
+    summary: clip(`${parts.join(' e ')}.${worst}`, 2000),
+    priority: main.priority,
+    payload: {
+      ...main.payload,
+      recommendation: vulnerabilities
+        ? 'Atualize primeiro as dependências vulneráveis, da mais grave para a menos grave, e rode os testes do projeto.'
+        : 'Planeje as atualizações e valide os testes do projeto.',
+      alert_count: messages.length,
+      alerts: messages.map(({ payload }) => ({
+        alert_type: payload.alert_type,
+        severity: payload.severity,
+        dependency: payload.dependency,
+        ecosystem: payload.ecosystem,
+        installed_version: payload.installed_version,
+        fixed_version: payload.fixed_version,
+        latest_version: payload.latest_version,
+        update_type: payload.update_type,
+        advisory_url: payload.advisory_url,
+        file: payload.file
+      }))
     }
   };
 }

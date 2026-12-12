@@ -1,9 +1,12 @@
 // Alfredo Gamer: promoções boas de jogos famosos na Steam, além dos jogos grátis.
 //
-// 1. O CheapShark (API pública, sem chave) lista as promoções da Steam com a avaliação dos jogadores.
+// 1. O CheapShark (API pública, sem chave) lista as promoções da Steam com a avaliação dos jogadores,
+//    em três ordenações (mais análises, melhor negócio e maior Metacritic) para achar os jogos bons.
 //    Só passam jogos com muitas análises, avaliação alta e desconto grande.
-// 2. A API da loja Steam confirma o preço e o desconto em reais (cc=br).
-// 3. Cada promoção vira uma mensagem `game` com offer = "discount". Quando o desconto acaba ou o
+// 2. O CheapShark diz também o menor preço que o jogo já teve; promoção no menor preço já visto
+//    ganha o selo e passa na frente.
+// 3. A API da loja Steam confirma o preço e o desconto em reais (cc=br).
+// 4. Cada promoção vira uma mensagem `game` com offer = "discount". Quando o desconto acaba ou o
 //    preço muda, a mensagem é encerrada (e o preço novo, se ainda for promoção, vira outra mensagem).
 //
 // O estado fica em .github/state/game-deals.json: { deals: { "<source_key>": { appid, final, publishedAt, expiredAt } } }.
@@ -13,7 +16,10 @@ import { dirname } from 'node:path';
 
 import { clip, sourceKeyFor } from './app-inbox.mjs';
 
-export const CHEAPSHARK_URL = 'https://www.cheapshark.com/api/1.0/deals?storeID=1&onSale=1&steamRating=80&sortBy=Reviews&pageSize=60';
+const CHEAPSHARK_DEALS = 'https://www.cheapshark.com/api/1.0/deals?storeID=1&onSale=1&steamRating=80&pageSize=60&sortBy=';
+export const CHEAPSHARK_URLS = ['Reviews', 'Deal%20Rating', 'Metacritic'].map((sort) => CHEAPSHARK_DEALS + sort);
+const CHEAPSHARK_GAMES = 'https://www.cheapshark.com/api/1.0/games?ids=';
+const GAMES_BATCH = 25;
 const STEAM_PRICES_URL = 'https://store.steampowered.com/api/appdetails';
 const USER_AGENT = 'Projeto Alfredo GitHub Actions Gamer Bot';
 const PRICE_BATCH = 50;
@@ -58,6 +64,8 @@ export function pickCandidates(deals, rules = DEFAULT_RULES) {
       reviews: whole(deal?.steamRatingCount),
       metacritic: whole(deal?.metacriticScore) || undefined,
       dealId: typeof deal?.dealID === 'string' && /^[A-Za-z0-9%._-]{8,200}$/.test(deal.dealID) ? deal.dealID : '',
+      gameId: /^\d{1,12}$/.test(String(deal?.gameID ?? '')) ? String(deal.gameID) : '',
+      salePrice: Number(deal?.salePrice) || 0,
       savings: Number(deal?.savings) || 0
     }))
     .filter((deal) => /^\d{1,10}$/.test(deal.appid) && deal.title && deal.dealId)
@@ -86,18 +94,36 @@ export function parseSteamPrices(payload) {
 
 export const dealSourceKey = (appid, finalCents) => sourceKeyFor('deal', `steam-${appid}-${finalCents}`);
 
+/**
+ * Resposta de /games?ids= -> ids (do CheapShark) cujo preço de agora, em dólar, é o menor já visto.
+ * @param {Record<string, { cheapestPriceEver?: { price?: string } }>} payload
+ * @param {{ gameId: string, salePrice: number }[]} candidates
+ */
+export function historicalLows(payload, candidates) {
+  const lows = new Set();
+  for (const candidate of candidates) {
+    const lowest = Number(payload?.[candidate.gameId]?.cheapestPriceEver?.price);
+    if (candidate.salePrice > 0 && Number.isFinite(lowest) && candidate.salePrice <= lowest + 0.005) lows.add(candidate.gameId);
+  }
+  return lows;
+}
+
+/** Ordem de publicação: menor preço já visto primeiro, depois os jogos com mais análises. */
+export const byInterest = (a, b) => Number(Boolean(b.historicalLow)) - Number(Boolean(a.historicalLow)) || b.reviews - a.reviews;
+
 const reviewsText = (count) => new Intl.NumberFormat('pt-BR').format(count);
 
 /** Promoção confirmada -> mensagem do contrato. O link passa pelo CheapShark, como a API dele pede. */
 export function buildDealMessage(candidate, price) {
   const metacritic = candidate.metacritic ? ` Nota ${candidate.metacritic} no Metacritic.` : '';
+  const lowest = candidate.historicalLow ? 'Menor preço já visto. ' : '';
   return {
     schema_version: 1,
     bot: 'gamer',
     kind: 'game',
     source_key: dealSourceKey(candidate.appid, price.final),
     title: clip(candidate.title, 300),
-    summary: clip(`${candidate.rating}% de ${reviewsText(candidate.reviews)} análises positivas na Steam.${metacritic}`, 2000) ?? '',
+    summary: clip(`${lowest}${candidate.rating}% de ${reviewsText(candidate.reviews)} análises positivas na Steam.${metacritic}`, 2000) ?? '',
     priority: 'normal',
     payload: {
       offer: 'discount',
@@ -111,7 +137,8 @@ export function buildDealMessage(candidate, price) {
       discount: Math.min(100, Math.max(1, price.discount)),
       rating: candidate.rating,
       reviews: candidate.reviews,
-      metacritic: candidate.metacritic
+      metacritic: candidate.metacritic,
+      historical_low: candidate.historicalLow || undefined
     }
   };
 }
@@ -120,6 +147,36 @@ export async function fetchJson(url, { fetchImpl = fetch } = {}) {
   const response = await fetchImpl(url, { headers: { 'user-agent': USER_AGENT, accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new Error(`${new URL(url).hostname} respondeu ${response.status}`);
   return response.json();
+}
+
+/** Promoções das três ordenações do CheapShark. Uma ordenação fora do ar não impede as outras. */
+async function cheapSharkDeals(getJson) {
+  const deals = [];
+  let failure;
+  for (const url of CHEAPSHARK_URLS) {
+    try {
+      const page = await getJson(url);
+      if (Array.isArray(page)) deals.push(...page);
+    } catch (error) {
+      failure = error;
+    }
+  }
+  if (!deals.length && failure) throw failure;
+  return deals;
+}
+
+/** Marca os candidatos no menor preço já visto. Sem resposta do CheapShark, segue sem o selo. */
+async function markHistoricalLows(candidates, getJson) {
+  const withId = candidates.filter((candidate) => candidate.gameId);
+  for (let start = 0; start < withId.length; start += GAMES_BATCH) {
+    const batch = withId.slice(start, start + GAMES_BATCH);
+    try {
+      const lows = historicalLows(await getJson(CHEAPSHARK_GAMES + batch.map((candidate) => candidate.gameId).join(',')), batch);
+      for (const candidate of batch) candidate.historicalLow = lows.has(candidate.gameId);
+    } catch {
+      // O selo é um extra: a promoção continua valendo sem ele.
+    }
+  }
 }
 
 async function steamPrices(appids, getJson) {
@@ -151,16 +208,18 @@ export async function saveDealsState(state) {
 
 /**
  * Encerra as promoções publicadas que acabaram (ou mudaram de preço) e publica até `maxItems` novas.
- * Só roda com o app ligado: promoções não vão para o Telegram.
  */
 export async function syncDeals({ inbox, state, rules = DEFAULT_RULES, getJson = fetchJson, now = new Date() }) {
   const summary = { evaluated: 0, published: 0, expired: 0, skipped: 0 };
   if (!inbox.enabled) return summary;
 
-  const candidates = pickCandidates(await getJson(CHEAPSHARK_URL), rules);
+  const candidates = pickCandidates(await cheapSharkDeals(getJson), rules);
   summary.evaluated = candidates.length;
+  const shortlist = candidates.slice(0, MAX_LOOKUPS);
+  await markHistoricalLows(shortlist, getJson);
+  shortlist.sort(byInterest);
   const active = Object.entries(state.deals).filter(([, entry]) => !entry.expiredAt);
-  const appids = [...new Set([...candidates.slice(0, MAX_LOOKUPS).map((deal) => deal.appid), ...active.map(([, entry]) => entry.appid)])];
+  const appids = [...new Set([...shortlist.map((deal) => deal.appid), ...active.map(([, entry]) => entry.appid)])];
   const prices = appids.length ? await steamPrices(appids, getJson) : new Map();
 
   for (const [key, entry] of active) {
@@ -175,7 +234,7 @@ export async function syncDeals({ inbox, state, rules = DEFAULT_RULES, getJson =
   }
 
   let added = 0;
-  for (const candidate of candidates) {
+  for (const candidate of shortlist) {
     if (added >= rules.maxItems) break;
     const price = prices.get(candidate.appid);
     if (!price || price.currency !== 'BRL' || price.discount < rules.minDiscount || !price.finalText) continue;
