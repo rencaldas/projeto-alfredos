@@ -59,7 +59,8 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
         role="status" aria-label={busy ? 'Atualizando mensagens' : undefined} style={{ '--pull': `${pull}px` } as CSSProperties}>
         <span className="pull-spinner" />
       </div>
-      <header className={`topbar${!isNative && showBots ? ' show-bots' : ''}`} id="topbar">
+      {/* Na web, os quatro Alfredos ficam sempre na barra de cima, com ícone e nome. */}
+      <header className={`topbar${isNative ? '' : ' show-bots'}`} id="topbar">
         <div className="topbar-inner">
           <button className="brand" type="button" onClick={() => go('dashboard')} aria-label="alfredos, ir para o painel">
             <svg className="brand-logo" aria-hidden="true"><use href="#logo-alfredos" /></svg><span>alfredos</span>

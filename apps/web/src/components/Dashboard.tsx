@@ -6,6 +6,7 @@ import {
 } from '../lib/model';
 import { messagePath, pathFor } from '../lib/routes';
 import { useSetState } from '../lib/data';
+import { isNative } from '../lib/native';
 import { BotArtwork, Badge, CardMedia, DealTag, Icon, SentinelArt, Thumb } from './ui';
 
 /** Jogo disponível abre a loja (e conta como lido); o resto abre o detalhe no app. */
@@ -79,8 +80,27 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
   const lastRuns = latestRuns(runs);
   const runText = (run?: BotRun) => (run ? `${dayLabel(new Date(run.started_at))} · ${timeLabel(new Date(run.started_at))}` : 'Ainda sem execução registrada');
 
+  const week = (
+    <section className="dash-section" aria-labelledby="week-title">
+      <div className="section-head"><h2 id="week-title">Nesta semana</h2><p>Um retrato dos quatro Alfredos nos últimos 7 dias</p></div>
+      <div className="week-rail">
+        {(['security', 'job', 'game', 'news'] as BotKey[]).map((bot) => (
+          <button key={bot} type="button" className={`week-item bot-${bot}`} onClick={() => navigate(pathFor(bot))}>
+            <span className="week-art" aria-hidden="true"><svg><use href={`#b-${bot}`} /></svg></span>
+            <span className="week-label"><Badge bot={bot} /><span><span className="who">Alfredo</span><strong>{LABELS[bot]}</strong></span></span>
+            <strong className="week-value">{data.week[bot].value}</strong>
+            <span className="week-title">{data.week[bot].title}</span>
+            <span className="week-note">{data.week[bot].note}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+
   return (
     <div className="dashboard">
+      {/* Na web, o retrato dos quatro Alfredos vem logo abaixo do "Eu sou o Alfredo". */}
+      {!isNative && week}
       <section className="dash-section" aria-labelledby="focus-title">
         <div className="section-head"><h2 id="focus-title">Em foco</h2><p>O que vale abrir primeiro</p></div>
         <div className="feature-grid">
@@ -102,20 +122,7 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
         </div>
       </section>
 
-      <section className="dash-section" aria-labelledby="week-title">
-        <div className="section-head"><h2 id="week-title">Nesta semana</h2><p>Um retrato dos quatro Alfredos nos últimos 7 dias</p></div>
-        <div className="week-rail">
-          {(['security', 'job', 'game', 'news'] as BotKey[]).map((bot) => (
-            <button key={bot} type="button" className={`week-item bot-${bot}`} onClick={() => navigate(pathFor(bot))}>
-              <span className="week-art" aria-hidden="true"><svg><use href={`#b-${bot}`} /></svg></span>
-              <span className="week-label"><Badge bot={bot} /><span><span className="who">Alfredo</span><strong>{LABELS[bot]}</strong></span></span>
-              <strong className="week-value">{data.week[bot].value}</strong>
-              <span className="week-title">{data.week[bot].title}</span>
-              <span className="week-note">{data.week[bot].note}</span>
-            </button>
-          ))}
-        </div>
-      </section>
+      {isNative && week}
 
       <section className="dash-section dashboard-columns" aria-label="Atividade e funcionamento dos bots">
         <div className="dash-panel">

@@ -388,7 +388,6 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
   .bot-tile-count { top: 8px; right: 8px; min-width: 20px; height: 20px; padding: 0 6px; font-size: 11px; }
   .bot-tile-copy em { display: none; }
   .bot-tile-copy strong { font-size: 16px; }
-  .topbar.show-bots .brand { display: none; }
   .feature-stack { grid-template-columns: 1fr; }
   .feature-card.bot-news, .feature-card.bot-game { grid-column: auto; }
   .host { min-height: 0; margin-top: 82px; padding: 20px 18px; }
@@ -467,9 +466,18 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .nav-bot.active .bot-badge { outline: 0; }
 .nav-bot-count { position: static; min-width: 18px; height: 18px; box-shadow: none; background: var(--bot); color: #fff; }
 @media (max-width: 1240px) {
-  .nav-bot { padding: 3px; }
-  .nav-bot-name { display: none; }
-  .nav-bot-count { position: absolute; top: -6px; right: -6px; box-shadow: 0 0 0 2px var(--canvas); }
+  /* Sem espaço numa linha só: os Alfredos descem para uma segunda linha e mantêm o nome. */
+  .topbar-inner { flex-wrap: wrap; row-gap: 10px; }
+  .topbar.show-bots .nav-bots { order: 10; flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-left: 0; border-left: 0; }
+  .nav-bot { min-width: 0; }
+  .nav-bot-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 620px) {
+  /* Celular: ícone em cima e nome embaixo, para os quatro caberem lado a lado. */
+  .topbar.show-bots .nav-bots { gap: 6px; }
+  .nav-bot { flex-direction: column; justify-content: center; gap: 4px; min-height: 58px; padding: 6px 2px; font-size: 11px; }
+  .nav-bot-name { max-width: 100%; }
+  .nav-bot-count { position: absolute; top: 3px; right: 6px; }
 }
 @media (max-width: 620px) {
   .feature-card strong { font-size: 19px; }
