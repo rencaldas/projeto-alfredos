@@ -28,14 +28,6 @@ const WORKPLACE_MAP = {
   presential: 'presencial'
 };
 
-/**
- * Busca vagas no portal público da Gupy (portal.gupy.io) para um termo, usando o mesmo
- * endpoint da página de busca do portal. `filters` aceita os filtros do próprio portal
- * (ex.: { state: 'Rio de Janeiro' } ou { workplaceType: 'remote' }).
- *
- * A API não é oficial nem documentada: se o formato da resposta mudar,
- * o erro abaixo mostra as chaves recebidas para facilitar o ajuste do parser.
- */
 export async function searchGupyJobs({ term, limit, filters = {}, timeoutMs = DEFAULT_TIMEOUT_MS }) {
   const url = new URL(GUPY_JOBS_URL);
   url.searchParams.set('jobName', term);

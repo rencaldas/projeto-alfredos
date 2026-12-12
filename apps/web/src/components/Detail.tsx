@@ -1,6 +1,5 @@
-// Detalhe aberto em formato de matéria: linha fina, ficha, seções curtas e ações no rodapé.
 import type { ReactNode } from 'react';
-import { alertCount, endsLabel, gameCta, isAlertGroup, isHistoricalLow, isSale, severityLabel, type Msg, type StateField } from '../lib/model';
+import { alertCount, endsLabel, gameCta, isAlertGroup, isHistoricalLow, isSale, jobSource, severityLabel, type Msg, type StateField } from '../lib/model';
 import { Icon, useToast } from './ui';
 
 const Facts = ({ rows }: { rows: [string, ReactNode][] }) => (
@@ -157,7 +156,7 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
       return {
         content: (
           <>
-            <Facts rows={[['Empresa', p.company], ['Modelo', p.work_mode], ['Local', p.location], ['Contrato', p.contract_type], ['Aderência', p.score !== undefined ? `${p.score}/10` : undefined]]} />
+            <Facts rows={[['Empresa', p.company], ['Modelo', p.work_mode], ['Local', p.location], ['Contrato', p.contract_type], ['Aderência', p.score !== undefined ? `${p.score}/10` : undefined], ['Anunciada em', jobSource(m)]]} />
             {p.reason && <Section title="Por que combina com você"><p>{p.reason}</p></Section>}
             {p.attention_points?.length > 0 && (
               <Section title="Antes de enviar"><ul className="read-more">{p.attention_points.map((item: string) => <li key={item}>{item}</li>)}</ul></Section>

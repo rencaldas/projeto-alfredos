@@ -20,7 +20,6 @@ import java.time.OffsetDateTime;
 import java.util.Locale;
 import org.json.JSONObject;
 
-/** Jogo grátis da vez: capa, prazo e botão para resgatar na loja. */
 public class GameWidget extends AppWidgetProvider {
     private static final int COVER_MAX_WIDTH = 720;
     private static final int COVER_MAX_BYTES = 6 * 1024 * 1024;
@@ -97,10 +96,8 @@ public class GameWidget extends AppWidgetProvider {
         return BitmapFactory.decodeFile(file.getAbsolutePath());
     }
 
-    /** Baixa a capa quando o jogo muda. Roda fora da thread principal. */
     static synchronized void syncCover(Context context, String url) {
         if (url == null || !url.startsWith("https://")) {
-            //noinspection ResultOfMethodCallIgnored
             WidgetStore.coverFile(context).delete();
             WidgetStore.setCoverUrl(context, null);
             return;
@@ -121,20 +118,17 @@ public class GameWidget extends AppWidgetProvider {
                 int height = Math.round(bitmap.getHeight() * (COVER_MAX_WIDTH / (float) bitmap.getWidth()));
                 bitmap = Bitmap.createScaledBitmap(bitmap, COVER_MAX_WIDTH, height, true);
             }
-            // Grava ao lado e troca de uma vez: se o app morrer no meio, não sobra capa pela metade.
             File partial = new File(target.getParentFile(), target.getName() + ".part");
             boolean written;
             try (FileOutputStream out = new FileOutputStream(partial)) {
                 written = bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out);
             }
             if (!written || partial.length() == 0 || !partial.renameTo(target)) {
-                //noinspection ResultOfMethodCallIgnored
                 partial.delete();
                 return;
             }
             WidgetStore.setCoverUrl(context, url);
         } catch (Exception error) {
-            // Sem capa: o widget mostra o fundo do tema.
         }
     }
 

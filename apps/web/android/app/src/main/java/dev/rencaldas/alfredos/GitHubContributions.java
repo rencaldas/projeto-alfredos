@@ -22,10 +22,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/**
- * Gráfico de contribuições do GitHub, lido da página pública do perfil (sem token).
- * Só usa o que qualquer visitante vê em github.com/{usuário}.
- */
 final class GitHubContributions {
     static final Pattern USERNAME = Pattern.compile("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$");
     private static final int MAX_BYTES = 3 * 1024 * 1024;
@@ -85,7 +81,6 @@ final class GitHubContributions {
             return new Data(json.getString("user"), days, json.getInt("total"), json.getLong("fetchedAt"));
         }
 
-        /** Dias seguidos com contribuição; hoje sem nada ainda não quebra a sequência. */
         int streak() {
             int end = days.size() - 1;
             if (end >= 0 && !days.get(end).active()) end--;
@@ -165,7 +160,6 @@ final class GitHubContributions {
         }
     }
 
-    /** Desenha as últimas {@code weeks} semanas, colunas de domingo a sábado, como no GitHub. */
     static Bitmap render(Data data, int weeks, boolean dark) {
         final int cell = 22;
         final int gap = 5;

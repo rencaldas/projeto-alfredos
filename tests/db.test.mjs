@@ -1,5 +1,3 @@
-// Testa a migração da caixa de entrada num Postgres real (PGlite), simulando
-// os papéis do Supabase: anon, authenticated (com auth.uid()) e service_role.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
@@ -8,7 +6,6 @@ import { PGlite } from '@electric-sql/pglite';
 const USER_A = '00000000-0000-4000-8000-00000000000a';
 const USER_B = '00000000-0000-4000-8000-00000000000b';
 
-// O mínimo do ambiente Supabase de que a migração depende.
 const SUPABASE_STUB = `
   create role anon nologin;
   create role authenticated nologin;
@@ -37,7 +34,6 @@ async function freshDatabase() {
   return db;
 }
 
-/** Executa como um papel do Supabase; `user` define auth.uid(). */
 async function as(db, role, user, fn) {
   await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub', '${user ?? ''}', false);`);
   try {

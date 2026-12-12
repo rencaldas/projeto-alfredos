@@ -1,7 +1,5 @@
-// Puxar para atualizar (só em telas de toque): arrastar para baixo a partir do topo da página.
 import { useEffect, useRef, useState } from 'react';
 
-/** Distância (px, já amortecida) que dispara a atualização. */
 export const PULL_AT = 64;
 const PULL_MAX = 104;
 
@@ -30,7 +28,6 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>, enabled = tr
       if (!tracking) return;
       const dx = event.touches[0].clientX - startX;
       const dy = event.touches[0].clientY - startY;
-      // Movimento horizontal (deslizar cartão) ou página rolada: não é puxar.
       if ((distance === 0 && Math.abs(dx) > Math.abs(dy)) || window.scrollY > 0) {
         tracking = false;
         if (distance) setPull(0);
@@ -46,7 +43,6 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>, enabled = tr
       working = true;
       setBusy(true);
       setPull(PULL_AT);
-      // Um mínimo de tempo na tela, para o giro não piscar quando a rede responde rápido.
       Promise.allSettled([refresh.current(), new Promise((resolve) => window.setTimeout(resolve, 650))]).finally(() => {
         working = false;
         setBusy(false);

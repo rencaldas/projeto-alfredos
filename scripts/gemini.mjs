@@ -6,11 +6,6 @@ const DEFAULT_TIMEOUT_MS = 90000;
 const DEFAULT_MAX_RETRIES = 4;
 const DEFAULT_RETRY_AFTER_MS = 20000;
 
-/**
- * Chama a API oficial do Gemini (generateContent) pedindo saida estruturada em JSON
- * (responseMimeType + responseSchema), com retry/backoff e tratamento de 429 (rate limit).
- * Retorna o objeto ja parseado (JSON.parse do texto retornado pelo modelo).
- */
 export async function generateStructuredReport({
   apiKey,
   model = DEFAULT_MODEL,

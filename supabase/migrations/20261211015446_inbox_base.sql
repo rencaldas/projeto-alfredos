@@ -1,14 +1,8 @@
--- Caixa de entrada dos Alfredos: mensagens, estado por usuário e execuções dos bots.
--- Regras: só o dono lê suas mensagens; usuários nunca criam ou editam conteúdo;
--- a gravação acontece apenas pela função `ingest` (service_role).
-
 create type public.bot_name as enum ('jornalista', 'gamer', 'sentinela', 'secretario');
 create type public.message_kind as enum ('news', 'game', 'job', 'security_alert', 'security_report');
 create type public.message_priority as enum ('high', 'normal', 'low');
 create type public.message_status as enum ('active', 'expired');
 create type public.run_status as enum ('running', 'success', 'failure');
-
--- ---------- Tabelas ----------
 
 create table public.messages (
   id uuid primary key default gen_random_uuid(),
@@ -60,8 +54,6 @@ create table public.bot_runs (
 
 create index bot_runs_owner_bot_started_idx on public.bot_runs (owner_id, bot, started_at desc);
 
--- ---------- updated_at automático ----------
-
 create function public.touch_updated_at()
 returns trigger
 language plpgsql
@@ -81,8 +73,6 @@ create trigger message_state_touch before update on public.message_state
   for each row execute function public.touch_updated_at();
 create trigger bot_runs_touch before update on public.bot_runs
   for each row execute function public.touch_updated_at();
-
--- ---------- Row Level Security ----------
 
 alter table public.messages enable row level security;
 alter table public.message_state enable row level security;
@@ -116,14 +106,10 @@ create policy "dono lê as execuções dos seus bots" on public.bot_runs
   for select to authenticated
   using (owner_id = (select auth.uid()));
 
--- Defesa em profundidade: além da RLS, tira privilégios que ninguém do lado do app precisa.
 revoke all on public.messages, public.message_state, public.bot_runs from anon;
 revoke insert, update, delete, truncate, references, trigger on public.messages, public.bot_runs from authenticated;
 revoke truncate, references, trigger on public.message_state from authenticated;
 
--- ---------- Leitura da caixa de entrada ----------
-
--- security_invoker: a visão respeita a RLS de quem consulta.
 create view public.inbox with (security_invoker = true) as
 select
   m.id,
@@ -147,8 +133,6 @@ left join public.message_state s
 revoke all on public.inbox from anon;
 revoke insert, update, delete, truncate, references, trigger on public.inbox from authenticated;
 grant select on public.inbox to authenticated;
-
--- ---------- Ações do app: lida, salva, arquivada (uma ou várias) ----------
 
 create function public.set_message_state(p_message_ids uuid[], p_field text, p_value boolean)
 returns integer
@@ -191,8 +175,6 @@ $$;
 
 revoke execute on function public.set_message_state(uuid[], text, boolean) from public, anon;
 grant execute on function public.set_message_state(uuid[], text, boolean) to authenticated;
-
--- ---------- Gravação pela função ingest (somente service_role) ----------
 
 create function public.ingest_message(
   p_owner uuid,

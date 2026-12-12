@@ -9,11 +9,6 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 
-/**
- * Chama a função `device` do Supabase com o token e a chave deste aparelho (ver register_device).
- * Bloqueia: chamar fora da thread principal. Sem chave ou sem rede, devolve null e quem chamou segue
- * com o texto genérico ou deixa a notificação como está.
- */
 final class DeviceApi {
     private static final int TIMEOUT_MS = 6000;
     private static final int MAX_RESPONSE = 32 * 1024;

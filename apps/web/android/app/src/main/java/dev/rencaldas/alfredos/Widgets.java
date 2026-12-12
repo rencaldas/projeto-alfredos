@@ -8,7 +8,6 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
 
-/** Atalhos comuns aos widgets: abrir o app numa tela, abrir um link, atualizar todos. */
 final class Widgets {
     static final String[] BOTS = { "game", "news", "security", "job" };
 
@@ -52,7 +51,6 @@ final class Widgets {
         }
     }
 
-    /** Abre o app numa rota, pelo mesmo link alfredos:// dos avisos. Sem rota, abre o início. */
     static PendingIntent openApp(Context context, String route) {
         Intent intent = new Intent(context, MainActivity.class);
         if (route != null && !route.isEmpty()) {
@@ -66,7 +64,6 @@ final class Widgets {
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** Abre um endereço https no navegador; outros esquemas são ignorados. */
     static PendingIntent openUrl(Context context, String url) {
         if (url == null || !url.startsWith("https://")) return null;
         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -82,7 +79,6 @@ final class Widgets {
         return AppWidgetManager.getInstance(context).getAppWidgetIds(new ComponentName(context, provider));
     }
 
-    /** Redesenha os widgets que dependem do resumo do app. */
     static void refreshInbox(Context context) {
         SummaryWidget.refresh(context);
         GameWidget.refresh(context);

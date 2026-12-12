@@ -8,7 +8,6 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // Plugins locais precisam ser registrados antes do onCreate da ponte.
         registerPlugin(AlfredosPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);

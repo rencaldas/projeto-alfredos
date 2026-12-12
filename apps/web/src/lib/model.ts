@@ -1,6 +1,3 @@
-// Converte as linhas da view `inbox` no formato que a interface usa e concentra as
-// regras de exibição herdadas do protótipo (encerradas, prateleiras, rótulos, busca).
-
 export type BotKey = 'news' | 'game' | 'security' | 'job';
 export type Kind = 'news' | 'game' | 'job' | 'security_alert' | 'security_report';
 export type Category = 'dashboard' | 'all' | BotKey | 'saved' | 'archived';
@@ -69,7 +66,6 @@ export function toMsg(row: InboxRow, now = new Date()): Msg {
     summary: row.summary ?? '',
     p,
     priority: row.priority,
-    // Hora em que o Alfredo entregou, não a da fonte.
     at: new Date(row.published_at),
     read: Boolean(row.read_at),
     saved: Boolean(row.saved_at),
@@ -77,8 +73,6 @@ export function toMsg(row: InboxRow, now = new Date()): Msg {
     expired: row.kind === 'game' && (row.status === 'expired' || (!Number.isNaN(endsAt) && endsAt <= now.valueOf()))
   };
 }
-
-// ---------- Texto e datas ----------
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -99,17 +93,13 @@ export function dayLabel(date: Date, now = new Date()): string {
 
 export const timeLabel = (date: Date) => new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
 
-/** Promoção de jogo pago (o padrão é jogo grátis). */
 export const isSale = (m: Msg) => m.kind === 'game' && m.p.offer === 'discount';
 
-/** Promoção no menor preço que o jogo já teve (segundo o CheapShark). */
 export const isHistoricalLow = (m: Msg) => isSale(m) && m.p.historical_low === true;
 
-/** Quantos alertas uma mensagem do Sentinela carrega: o grupo de um repositório ou um alerta só. */
 export const alertCount = (m: Msg) => (m.kind === 'security_alert' && Number.isInteger(m.p.alert_count) && m.p.alert_count > 1 ? m.p.alert_count : 1);
 export const isAlertGroup = (m: Msg) => alertCount(m) > 1;
 
-/** "Grátis na Epic" ou "R$ 23,49 na Steam": o rótulo do botão principal de um jogo. */
 export const gameCta = (m: Msg) => (isSale(m) ? `Ver oferta${m.p.store ? ` na ${m.p.store}` : ''}` : `Resgatar${m.p.store ? ` na ${m.p.store}` : ''}`);
 
 export function endsLabel(m: Msg, now = new Date()): string {
@@ -151,7 +141,19 @@ export function cardNote(m: Msg, now = new Date()): string {
 
 export const sourceOf = (m: Msg): string => m.p.source || m.p.company || m.p.store || m.p.repository || '';
 
-/** Imagem do cartão: notícia com foto, capa do jogo ou a ilustração do Secretário. Sentinela usa arte própria. */
+export function jobSource(m: Msg): string | undefined {
+  if (m.kind !== 'job' || !m.p.url) return undefined;
+  let url: URL;
+  try { url = new URL(m.p.url); } catch { return undefined; }
+  const host = url.hostname.replace(/^www\./, '');
+  if (host === 'gupy.io' || host.endsWith('.gupy.io')) return 'Gupy';
+  if (host === 'github.com') {
+    const repo = url.pathname.split('/').slice(1, 3).join('/');
+    return repo ? `GitHub · ${repo}` : 'GitHub';
+  }
+  return host;
+}
+
 export function mediaUrl(m: Msg): string | null {
   if (m.bot === 'security') return null;
   if (m.bot === 'job') return '/assets/secretario.png';
@@ -159,14 +161,10 @@ export function mediaUrl(m: Msg): string | null {
   return m.p.thumbnail ?? null;
 }
 
-/** No painel, só jogo disponível leva direto para a loja; o resto abre o detalhe no app. */
 export const directLink = (m: Msg): string | null => (m.kind === 'game' && !m.expired ? m.p.url ?? null : null);
-
-// ---------- Filtros ----------
 
 export interface ViewFilter {
   category: Category;
-  /** Alfredo usado como filtro dentro de Salvos ou Arquivo. */
   bot?: BotKey | null;
   filter: 'all' | 'unread' | 'saved';
   query: string;
@@ -174,7 +172,6 @@ export interface ViewFilter {
   pinned: Set<string>;
 }
 
-/** Ofertas encerradas só aparecem no Gamer (numa prateleira própria), em Salvos e em Arquivadas. */
 export const showsExpired = (category: Category) => category === 'game' || category === 'saved' || category === 'archived';
 
 export function visibleMessages(all: Msg[], v: ViewFilter): Msg[] {
@@ -201,8 +198,6 @@ export function shelves(visible: Msg[], pinned: Set<string>) {
 
 export const unreadCount = (all: Msg[], bot?: BotKey) =>
   all.filter((m) => !m.read && !m.archived && !m.expired && (!bot || m.bot === bot)).length;
-
-// ---------- Painel ----------
 
 const WEEK_MS = 7 * 86_400_000;
 
@@ -272,15 +267,9 @@ export const RUN_LABEL: Record<BotHealth, string> = {
   running: 'Rodando', success: 'Concluído', failure: 'Falhou', stale: 'Parado', stuck: 'Travado', never: 'Sem execução'
 };
 
-/**
- * Maior intervalo normal entre duas execuções de cada bot, em horas, com folga para atrasos do
- * GitHub Actions: Jornalista de hora em hora, Gamer e Sentinela uma vez por dia e Secretário nos
- * dias úteis (de sexta a segunda passam 72 horas).
- */
 export const EXPECTED_GAP_HOURS: Record<BotKey, number> = { news: 4, game: 30, security: 30, job: 80 };
 const STUCK_HOURS = 2;
 
-/** Situação do bot: a da última execução, ou "Parado" se passou do horário sem rodar e "Travado" se ficou rodando demais. */
 export function botHealth(bot: BotKey, run: BotRun | undefined, now = new Date()): BotHealth {
   if (!run) return 'never';
   const hours = (now.valueOf() - Date.parse(run.started_at)) / 3_600_000;
@@ -289,5 +278,4 @@ export function botHealth(bot: BotKey, run: BotRun | undefined, now = new Date()
   return run.status;
 }
 
-/** Saúdes que pedem atenção no painel. */
 export const needsAttention = (health: BotHealth) => health === 'failure' || health === 'stale' || health === 'stuck' || health === 'never';

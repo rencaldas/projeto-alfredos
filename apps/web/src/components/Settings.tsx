@@ -1,4 +1,3 @@
-// Ajustes do aparelho: widgets, GitHub na tela de bloqueio, digital, tema e conta.
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { biometricAvailable, disableBiometricLogin, enableBiometricLogin } from '../lib/biometric';
 import { isNative, onAppResume } from '../lib/native';
@@ -34,7 +33,6 @@ interface SettingsProps {
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   onSignOut?: () => void;
-  /** Reenvia o resumo aos widgets (depois de mudar o que eles mostram). */
   onWidgetsChanged: () => void;
 }
 
@@ -43,7 +41,6 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
   const confirm = useConfirm();
 
   const [bio, setBio] = useState(biometricLoginEnabled);
-  // Ligar a digital pede a senha uma vez: é ela que o cofre guarda para entrar de novo.
   const [askPassword, setAskPassword] = useState(false);
   const [bioPassword, setBioPassword] = useState('');
   const [bioBusy, setBioBusy] = useState(false);
@@ -70,14 +67,12 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
     };
     biometricAvailable().then(setBioAvailable);
     refresh();
-    // O Android confirma o widget numa janela própria; ao voltar, atualiza o "Na tela".
     return onAppResume(refresh);
   }, []);
 
   const pin = async (kind: WidgetKind) => {
     const { requested } = await Alfredos.widgetsPin({ kind }).catch(() => ({ requested: false }));
     if (!requested) { toast(PIN_BY_HAND); return; }
-    // A confirmação é do launcher e não avisa o app: confere por alguns segundos se o widget entrou.
     const before = status?.placed[kind] ?? 0;
     for (let i = 0; i < 10; i++) {
       await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -139,7 +134,6 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
     }
   };
 
-  // Papel de parede: o Android leva alguns segundos para desenhar e aplicar.
   const runWall = async (task: () => Promise<WallpaperStatus>, failure: string) => {
     setWallBusy(true);
     try {
@@ -186,7 +180,6 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
     const email = data.session?.user.email;
     if (!email) { setBioBusy(false); toast('Não foi possível ativar a digital'); return; }
     const login = { email, password: bioPassword };
-    // Confere a senha antes de guardar, para a digital não falhar justo quando precisar.
     const { error } = await supabase.auth.signInWithPassword(login);
     if (error) {
       setBioBusy(false);

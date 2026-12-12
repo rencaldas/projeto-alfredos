@@ -1,5 +1,3 @@
-// Service worker da PWA: deixa a casca do app abrir sem rede e acelera as visitas.
-// Nunca guarda respostas do Supabase nem de outros domínios: as mensagens vêm sempre da rede.
 const CACHE = 'alfredos-shell-v1';
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/assets/alfredo.webp', '/assets/secretario.png'];
 
@@ -29,13 +27,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Páginas: rede primeiro, para pegar a versão nova; sem rede, a casca guardada.
   if (request.mode === 'navigate') {
     event.respondWith(fromNetwork(request, '/').catch(async () => (await caches.match('/')) ?? Response.error()));
     return;
   }
 
-  // Arquivos com hash no nome nunca mudam: cache primeiro.
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(caches.match(request).then((hit) => hit ?? fromNetwork(request)));
   }

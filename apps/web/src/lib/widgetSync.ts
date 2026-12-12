@@ -1,4 +1,3 @@
-// Leva o resumo da caixa para os widgets do Android sempre que as mensagens mudam.
 import { useEffect } from 'react';
 import type { Msg } from './model';
 import { isNative } from './native';
@@ -17,7 +16,6 @@ export function pushWidgets(messages: Msg[]) {
   Alfredos.widgetsUpdate({ snapshot }).catch(() => { lastSent = ''; });
 }
 
-/** Ao sair da conta, os widgets voltam ao estado vazio. */
 export function clearWidgets() {
   if (!isNative) return;
   lastSent = '';
@@ -34,7 +32,6 @@ export function useWidgetSync(messages: Msg[], ready: boolean) {
 
 let githubSent = false;
 
-/** Conta ao lado nativo qual usuário do GitHub desenhar (uma vez por abertura do app). */
 export function syncGithubOnce() {
   if (!isNative || githubSent) return;
   githubSent = true;

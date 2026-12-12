@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  botHealth, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, isSale, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
+  botHealth, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
   unreadCount, visibleMessages,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
@@ -126,6 +126,19 @@ describe('links e imagens', () => {
     expect(directLink(news)).toBeNull();
   });
 
+  it('diz onde a vaga foi anunciada pelo link', () => {
+    const [gupy, github, other, none] = msgs(
+      row({ bot: 'secretario', kind: 'job', payload: { url: 'https://acme.gupy.io/jobs/1' } }),
+      row({ bot: 'secretario', kind: 'job', payload: { url: 'https://github.com/backend-br/vagas/issues/45' } }),
+      row({ bot: 'secretario', kind: 'job', payload: { url: 'https://www.vagas.example/123' } }),
+      row({ bot: 'secretario', kind: 'job', payload: {} })
+    );
+    expect(jobSource(gupy)).toBe('Gupy');
+    expect(jobSource(github)).toBe('GitHub · backend-br/vagas');
+    expect(jobSource(other)).toBe('vagas.example');
+    expect(jobSource(none)).toBeUndefined();
+  });
+
   it('escolhe a imagem do cartão por bot', () => {
     const [job, alert, news] = msgs(
       row({ bot: 'secretario', kind: 'job' }),
@@ -237,7 +250,6 @@ describe('saúde dos bots', () => {
     expect(botHealth('news', run(5), NOW)).toBe('stale');
     expect(botHealth('game', run(20), NOW)).toBe('success');
     expect(botHealth('game', run(31), NOW)).toBe('stale');
-    // O Secretário não roda no fim de semana: de sexta a segunda ainda está em dia.
     expect(botHealth('job', run(72), NOW)).toBe('success');
     expect(botHealth('job', run(90), NOW)).toBe('stale');
   });

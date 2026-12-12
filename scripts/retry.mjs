@@ -6,13 +6,6 @@ export function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/**
- * Executa `fn` com novas tentativas em caso de falha.
- *
- * `fn` recebe o número da tentativa atual (iniciando em 0) e deve retornar uma Promise.
- * Se `error.retryAfterMs` estiver definido (ex.: respeitando um header Retry-After),
- * esse valor é usado no lugar do backoff exponencial padrão.
- */
 export async function withRetry(fn, options = {}) {
   const {
     retries = DEFAULT_RETRIES,

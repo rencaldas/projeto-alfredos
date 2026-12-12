@@ -8,10 +8,6 @@ import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONException;
 
-/**
- * Preferências dos avisos guardadas no aparelho: horário silencioso, chave do aparelho para as ações
- * da notificação e as manchetes do resumo do Jornalista.
- */
 final class PushPrefs {
     private static final String QUIET = "quiet_enabled";
     private static final String QUIET_START = "quiet_start";
@@ -30,8 +26,6 @@ final class PushPrefs {
         return WidgetStore.prefs(context);
     }
 
-    // ---- Horário silencioso (padrão 23h–7h; o alerta alto do Sentinela fura) ----
-
     static boolean quietEnabled(Context context) { return prefs(context).getBoolean(QUIET, true); }
     static int quietStart(Context context) { return clampHour(prefs(context).getInt(QUIET_START, 23)); }
     static int quietEnd(Context context) { return clampHour(prefs(context).getInt(QUIET_END, 7)); }
@@ -46,7 +40,6 @@ final class PushPrefs {
         return Math.max(0, Math.min(23, hour));
     }
 
-    /** Se a hora cai no silêncio. Início e fim iguais desligam; o intervalo pode virar a meia-noite. */
     static boolean inQuietWindow(int hour, int start, int end) {
         if (start == end) return false;
         return start < end ? hour >= start && hour < end : hour >= start || hour < end;
@@ -57,13 +50,10 @@ final class PushPrefs {
         return inQuietWindow(Calendar.getInstance().get(Calendar.HOUR_OF_DAY), quietStart(context), quietEnd(context));
     }
 
-    // ---- Chave do aparelho (ações da notificação e texto completo de vagas e alertas) ----
-
     static void setDevice(Context context, String key, String url, String token) {
         prefs(context).edit().putString(DEVICE_KEY, key).putString(API_URL, url).putString(DEVICE_TOKEN, token).apply();
     }
 
-    /** Token novo do Firebase: a chave antiga continua presa ao token antigo até o app registrar de novo. */
     static void setToken(Context context, String token) {
         prefs(context).edit().putString(DEVICE_TOKEN, token).apply();
     }
@@ -76,8 +66,6 @@ final class PushPrefs {
 
     static String deviceKey(Context context) { return prefs(context).getString(DEVICE_KEY, ""); }
     static String apiUrl(Context context) { return prefs(context).getString(API_URL, ""); }
-
-    // ---- Resumo do Jornalista: manchetes chegadas desde a última vez que o app abriu ----
 
     static synchronized List<String> addNewsLine(Context context, String title) {
         List<String> lines = newsLines(context);
@@ -96,7 +84,6 @@ final class PushPrefs {
             JSONArray array = new JSONArray(prefs(context).getString(NEWS_LINES, "[]"));
             for (int i = 0; i < array.length(); i++) lines.add(array.getString(i));
         } catch (JSONException ignored) {
-            // Lista corrompida: recomeça vazia.
         }
         return lines;
     }

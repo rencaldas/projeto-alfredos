@@ -2,7 +2,8 @@ import { loadHistory, markSent, saveHistory, wasSent } from './history.mjs';
 import { boolEnv, optionalEnv, requireEnv } from './env.mjs';
 import { generateStructuredReport } from './gemini.mjs';
 import { searchGupyJobs } from './gupy.mjs';
-import { filterJobs, hashJobId, loadVagasConfig, trimAtSentence, workplaceLabel } from './vagas.mjs';
+import { searchGithubJobs } from './github-jobs.mjs';
+import { filterJobs, hashJobId, jobOrigin, loadVagasConfig, pickBalanced, trimAtSentence, workplaceLabel } from './vagas.mjs';
 import { sleep } from './retry.mjs';
 import { createInbox } from './app-inbox.mjs';
 import { buildJobMessage } from './secretario-inbox.mjs';
@@ -19,23 +20,19 @@ const geminiApiKey = optionalEnv('ALFREDO_SECRETARIO_GEMINI_API_KEY', process.en
 const geminiModel = optionalEnv('GEMINI_MODEL', DEFAULT_GEMINI_MODEL);
 const perfil = optionalEnv('ALFREDO_SECRETARIO_PERFIL', '');
 const dryRun = boolEnv('ALFREDO_SECRETARIO_DRY_RUN', false);
-// O histórico guarda HMACs dos ids das vagas. A chave era o token do antigo bot do Telegram;
-// ALFREDO_SECRETARIO_HASH_KEY assume com o mesmo valor (sem ela, vale o secret antigo).
 const hashKey = optionalEnv('ALFREDO_SECRETARIO_HASH_KEY', optionalEnv('ALFREDO_SECRETARIO_BOT_TOKEN', ''));
+const githubToken = optionalEnv('GITHUB_TOKEN', '');
 
 if (!hashKey) requireEnv('ALFREDO_SECRETARIO_HASH_KEY');
 if (!geminiApiKey) requireEnv('ALFREDO_SECRETARIO_GEMINI_API_KEY');
 if (!perfil) requireEnv('ALFREDO_SECRETARIO_PERFIL');
 
-// O repositório é público: os logs mostram só contagens, nunca títulos, empresas ou textos gerados.
 console.log(`[Alfredo Secretário] Iniciando busca de vagas. Modelo Gemini: ${geminiModel}.${dryRun ? ' (modo teste)' : ''}`);
 
 const config = await loadVagasConfig(CONFIG_PATH);
 const history = await loadHistory(HISTORY_PATH);
 const historyKey = (job) => hashJobId(job.id, hashKey);
 
-// O app é o único canal: falhar ao publicar derruba a execução (ver app-inbox.mjs) e a vaga
-// continua na fila. No modo teste nada é enviado nem gravado.
 const inbox = createInbox('secretario', { dryRun });
 await inbox.startRun();
 
@@ -51,15 +48,13 @@ try {
   }
 }
 
-// ---------- Fluxo principal ----------
-
 async function run() {
   const found = await collectJobs();
   const unseen = filterJobs(found, config).filter((job) => !wasSent(history, historyKey(job)));
-  const toEvaluate = unseen.slice(0, config.maxVagasParaAvaliar ?? 40);
+  const toEvaluate = pickBalanced(unseen, config.maxVagasParaAvaliar ?? 40);
 
   console.log(
-    `[Alfredo Secretário] ${found.length} resultado(s) na busca, ${unseen.length} vaga(s) nova(s) após os filtros, ${toEvaluate.length} enviada(s) para avaliação.`
+    `[Alfredo Secretário] ${found.length} resultado(s) na busca, ${unseen.length} vaga(s) nova(s) após os filtros, ${toEvaluate.length} enviada(s) para avaliação (${countBy(toEvaluate)}).`
   );
 
   if (toEvaluate.length === 0) {
@@ -77,8 +72,6 @@ async function run() {
 
   console.log(`[Alfredo Secretário] ${good.length} vaga(s) com nota >= ${notaMinima}. ${detailed.length} receberão textos.`);
 
-  // Vagas avaliadas e descartadas não precisam ser avaliadas de novo amanhã.
-  // As boas só entram no histórico depois que forem publicadas no app.
   const goodIds = new Set(good.map((item) => item.job.id));
   for (const job of toEvaluate) {
     if (!goodIds.has(job.id)) {
@@ -90,7 +83,6 @@ async function run() {
     const texts = await generateTextsSafely(item.job);
     await deliver(buildJobMessage({ ...item, texts }, historyKey(item.job)), item.job);
   }
-  // As demais boas vão sem textos, para não estourar a cota do Gemini.
   for (const item of extras) {
     await deliver(buildJobMessage(item, historyKey(item.job)), item.job);
   }
@@ -102,14 +94,25 @@ async function run() {
   return { evaluated: toEvaluate.length, published: inbox.stats.created, skipped: good.length - inbox.stats.published };
 }
 
-// A busca sem filtro devolve no máximo 100 vagas do Brasil inteiro, e as do Rio se perdem
-// no meio. Por isso cada termo é buscado duas vezes: no estado configurado (presencial e
-// híbrido, refinado por cidade nos filtros locais) e só remotas (qualquer lugar).
 function searchScopes() {
   return [{ state: config.local.estado }, { workplaceType: 'remote' }];
 }
 
+function countBy(jobs) {
+  const counts = {};
+  for (const job of jobs) counts[jobOrigin(job)] = (counts[jobOrigin(job)] ?? 0) + 1;
+  return Object.entries(counts).map(([origin, count]) => `${origin} ${count}`).join(', ') || 'nenhuma';
+}
+
 async function collectJobs() {
+  const [gupy, github] = await Promise.all([collectGupyJobs(), collectGithubJobs()]);
+  if (!gupy.ok && !github.ok) {
+    throw new Error('Todas as buscas de vagas falharam (Gupy e GitHub). Verifique se as APIs mudaram ou estão fora do ar.');
+  }
+  return [...gupy.jobs, ...github.jobs];
+}
+
+async function collectGupyJobs() {
   const results = [];
   let failures = 0;
 
@@ -125,13 +128,25 @@ async function collectJobs() {
   }
 
   if (failures === config.termosDeBusca.length) {
-    throw new Error('Todas as buscas na Gupy falharam. Verifique se a API mudou ou está fora do ar.');
+    console.warn('::warning::Todas as buscas na Gupy falharam. Verifique se a API mudou ou está fora do ar.');
   }
-
-  return results;
+  return { ok: failures < config.termosDeBusca.length, jobs: results };
 }
 
-// ---------- Gemini: triagem ----------
+async function collectGithubJobs() {
+  const repos = config.repositoriosGithub ?? [];
+  const results = [];
+  let failures = 0;
+  for (const repo of repos) {
+    try {
+      results.push(...(await searchGithubJobs({ repo, maxAgeDays: config.diasMaximosGithub ?? config.diasMaximosDesdePublicacao ?? 15, token: githubToken })));
+    } catch (error) {
+      failures += 1;
+      console.warn(`[Alfredo Secretário] Um repositório de vagas do GitHub falhou: ${error.message}`);
+    }
+  }
+  return { ok: repos.length > 0 && failures < repos.length, jobs: results };
+}
 
 async function scoreJobs(jobs) {
   const listing = jobs
@@ -195,8 +210,6 @@ async function scoreJobs(jobs) {
   return scores;
 }
 
-// ---------- Gemini: textos da candidatura ----------
-
 async function generateTextsSafely(job) {
   await sleep(PAUSE_BETWEEN_GEMINI_CALLS_MS);
 
@@ -210,10 +223,10 @@ async function generateTextsSafely(job) {
 
 async function generateTexts(job) {
   const prompt = [
-    'Você é um especialista em recrutamento e escreve textos de candidatura para o candidato abaixo, prontos para colar no formulário da vaga na Gupy.',
+    `Você é um especialista em recrutamento e escreve textos de candidatura para o candidato abaixo, prontos para colar ${job.source === 'Gupy' ? 'no formulário da vaga na Gupy' : 'na candidatura (formulário, e-mail ou mensagem indicada na vaga)'}.`,
     '',
     'Os textos têm dois leitores, e precisam funcionar para os dois:',
-    '- A triagem automática da plataforma, que compara os termos do candidato com os da vaga. Por isso, use os termos EXATOS da vaga (nome de ferramentas, atividades, área) sempre que o perfil sustentar aquela experiência.',
+    '- A triagem automática (ATS) que a maioria das empresas usa, que compara os termos do candidato com os da vaga. Por isso, use os termos EXATOS da vaga (nome de ferramentas, atividades, área) sempre que o perfil sustentar aquela experiência.',
     '- O recrutador, que lê dezenas de candidaturas e decide nas primeiras linhas. Por isso, a primeira frase de cada texto precisa mostrar de cara por que o candidato serve para ESTA vaga, e cada qualidade precisa vir com uma prova (um fato, uma ação, um número).',
     '',
     'Antes de escrever, preencha "analiseDaVaga": identifique o desafio principal da vaga, os requisitos que o perfil realmente atende e as palavras-chave da vaga que podem ser usadas com honestidade. Escreva os textos a partir dessa análise.',
@@ -253,7 +266,6 @@ async function generateTexts(job) {
   const schema = {
     type: 'OBJECT',
     properties: {
-      // Gerada primeiro (propertyOrdering) para o modelo planejar antes de escrever. Não vai para o app.
       analiseDaVaga: {
         type: 'OBJECT',
         properties: {
@@ -283,9 +295,6 @@ async function generateTexts(job) {
   };
 }
 
-// ---------- Entrega ----------
-
-/** Publica a vaga no app e só então marca no histórico. No modo teste, só mostra no terminal. */
 async function deliver(message, job) {
   if (dryRun) {
     console.log(`\n----- [modo teste] ${message.title} · ${message.payload.company} (${message.payload.score}/10)\n${message.payload.reason}`);

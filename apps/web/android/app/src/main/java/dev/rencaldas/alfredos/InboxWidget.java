@@ -10,7 +10,6 @@ import android.view.View;
 import android.widget.RemoteViews;
 import org.json.JSONObject;
 
-/** Caixa de entrada: as últimas mensagens não lidas, um toque abre a mensagem no app. */
 public class InboxWidget extends AppWidgetProvider {
 
     @Override
@@ -27,7 +26,7 @@ public class InboxWidget extends AppWidgetProvider {
         manager.notifyAppWidgetViewDataChanged(ids, R.id.inbox_list);
     }
 
-    @SuppressWarnings("deprecation") // RemoteCollectionItems só existe a partir do Android 12.
+    @SuppressWarnings("deprecation")
     static RemoteViews build(Context context, int widgetId) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_inbox);
 
@@ -37,7 +36,6 @@ public class InboxWidget extends AppWidgetProvider {
         views.setRemoteAdapter(R.id.inbox_list, service);
         views.setEmptyView(R.id.inbox_list, R.id.inbox_empty);
 
-        // Cada linha completa o link com alfredos://m/{id}; por isso a intenção precisa ser mutável.
         Intent template = new Intent(Intent.ACTION_VIEW, null, context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         views.setPendingIntentTemplate(R.id.inbox_list,
             PendingIntent.getActivity(context, widgetId, template, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));

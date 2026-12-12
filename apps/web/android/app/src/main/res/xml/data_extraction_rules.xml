@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nada do app vai para o backup na nuvem nem para outro aparelho: a sessão fica só neste celular. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

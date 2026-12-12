@@ -1,7 +1,3 @@
-// Alfredo Jornalista -> app: converte uma notícia já curada
-// para o contrato de mensagens. Notícias têm prioridade baixa: no celular viram
-// uma notificação silenciosa por rodada (docs/plano-app.md).
-
 import { clip, sourceKeyFor } from './app-inbox.mjs';
 
 const toIso = (value) => {
@@ -36,7 +32,6 @@ export function buildNewsMessage(item) {
       comments: discussion ? count(item.comments) : undefined,
       points: count(item.points),
       published_at: toIso(item.publishedAt),
-      // Imagem oficial da matéria (do feed ou da própria página), quando houver.
       media: item.image ? [{ url: item.image, type: 'image', alt: title }] : undefined
     }
   };

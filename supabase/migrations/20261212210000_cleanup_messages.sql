@@ -1,10 +1,3 @@
--- Limpeza automática da caixa: a função `ingest` chama ao fim de cada execução bem-sucedida de um bot.
--- Arquiva (e marca como lida) o que já perdeu a utilidade, sem apagar nada:
---   * notícias com mais de 30 dias;
---   * jogos cuja promoção acabou há mais de 1 dia;
---   * relatórios diários do Sentinela com mais de 14 dias.
--- Mensagens salvas nunca são arquivadas. Vagas e alertas de segurança ficam até você decidir.
-
 create function public.cleanup_messages(p_owner uuid)
 returns integer
 language plpgsql

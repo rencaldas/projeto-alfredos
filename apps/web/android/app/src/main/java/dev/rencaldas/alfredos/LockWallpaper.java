@@ -20,11 +20,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
-/**
- * Papel de parede só da tela de bloqueio com o gráfico do GitHub desenhado. É o jeito que aparece
- * em qualquer Android (Samsung incluído) sem depender de widget de bloqueio nem de ajuste de notificação.
- * O fundo é um degradê do app ou uma foto escolhida pelo usuário; só troca quando o gráfico muda.
- */
 final class LockWallpaper {
     static final String TOP = "top";
     static final String MIDDLE = "middle";
@@ -34,7 +29,6 @@ final class LockWallpaper {
     private static final String POSITION = "lock_wallpaper_position";
     private static final String SIGNATURE = "lock_wallpaper_sig";
     private static final String WEEKS = "lock_wallpaper_weeks";
-    /** Quantas semanas o gráfico mostra: menos semanas, quadradinhos maiores. */
     static final int[] WEEK_OPTIONS = { 53, 26, 17 };
     private static final int DEFAULT_WEEKS = 17;
     private static final int MAX_PHOTO_BYTES = 8 * 1024 * 1024;
@@ -79,11 +73,9 @@ final class LockWallpaper {
             .putInt(WEEKS, normalizeWeeks(weeks)).remove(SIGNATURE).apply();
     }
 
-    /** Guarda a foto de fundo (JPEG/PNG já reduzido pelo app) ou apaga com {@code null}. */
     static void setPhoto(Context context, byte[] bytes) throws IOException {
         File file = photoFile(context);
         if (bytes == null) {
-            //noinspection ResultOfMethodCallIgnored
             file.delete();
         } else {
             if (bytes.length > MAX_PHOTO_BYTES) throw new IOException("Foto grande demais");
@@ -98,20 +90,14 @@ final class LockWallpaper {
         prefs(context).edit().remove(SIGNATURE).apply();
     }
 
-    /** Ao desligar: o Android tira o papel de parede próprio da tela de bloqueio. */
     static void remove(Context context) {
         try {
             WallpaperManager.getInstance(context).clear(WallpaperManager.FLAG_LOCK);
         } catch (Exception ignored) {
-            // Sem permissão ou aparelho que não separa as telas: nada a desfazer.
         }
         prefs(context).edit().remove(SIGNATURE).apply();
     }
 
-    /**
-     * Redesenha e aplica se estiver ligado e algo mudou (ou sempre, com {@code force}).
-     * Bloqueia: chamar fora da thread principal. Devolve ok, off, no_data, not_allowed ou error.
-     */
     static synchronized String update(Context context, boolean force) {
         if (!enabled(context)) return "off";
         GitHubContributions.Data data = WidgetStore.githubCache(context);
@@ -147,7 +133,6 @@ final class LockWallpaper {
             + "|" + (photo.isFile() ? photo.lastModified() : 0) + "|" + size[0] + "x" + size[1];
     }
 
-    /** Tamanho real da tela em retrato (largura menor que altura). */
     private static int[] screenSize(Context context) {
         DisplayMetrics metrics = new DisplayMetrics();
         DisplayManager displays = context.getSystemService(DisplayManager.class);
@@ -169,7 +154,6 @@ final class LockWallpaper {
         boolean hasPhoto = drawPhoto(canvas, photo, width, height, paint);
         if (!hasPhoto) drawBackdrop(canvas, width, height, paint);
 
-        // Cartão com o gráfico, na largura quase toda da tela: com menos semanas, um retângulo bem grosso.
         Bitmap graph = GitHubContributions.render(data, weeks, true);
         float panelWidth = width * 0.92f;
         float pad = width * 0.05f;
@@ -227,7 +211,6 @@ final class LockWallpaper {
         while (bounds.outWidth / (options.inSampleSize * 2) >= width && bounds.outHeight / (options.inSampleSize * 2) >= height) options.inSampleSize *= 2;
         Bitmap source = BitmapFactory.decodeFile(photo.getAbsolutePath(), options);
         if (source == null) return false;
-        // Corta no centro para cobrir a tela inteira sem distorcer.
         float scale = Math.max((float) width / source.getWidth(), (float) height / source.getHeight());
         int cropW = Math.round(width / scale);
         int cropH = Math.round(height / scale);

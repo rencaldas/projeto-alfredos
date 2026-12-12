@@ -1,8 +1,3 @@
-// Edge Function `device`: ações direto da notificação do celular ("Lida", "Salvar") e texto completo
-// de vagas e alertas para mostrar com o celular desbloqueado. Regra em ../_shared/device-core.mjs.
-// Chamada pelo app Android sem sessão do Supabase (verify_jwt = false em config.toml): quem autentica
-// é o token do aparelho com a chave do aparelho, criada em register_device.
-
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { handleDevice, MAX_DEVICE_BODY } from '../_shared/device-core.mjs';
 

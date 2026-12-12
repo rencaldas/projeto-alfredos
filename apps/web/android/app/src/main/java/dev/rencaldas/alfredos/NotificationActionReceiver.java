@@ -6,10 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import androidx.core.app.NotificationManagerCompat;
 
-/**
- * Botões "Lida" e "Salvar" da notificação: grava no Supabase pela função `device`, sem abrir o app.
- * Deu certo, a notificação some; sem rede, ela fica, e dá para tocar e abrir o app.
- */
 public class NotificationActionReceiver extends BroadcastReceiver {
     static final String ACTION = "dev.rencaldas.alfredos.NOTIFICATION_ACTION";
     private static final String EXTRA_ID = "message_id";
@@ -35,7 +31,6 @@ public class NotificationActionReceiver extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 boolean ok = DeviceApi.setState(context, id, field, true);
-                // Salvar também conta como lida: quem salvou já viu.
                 if (ok && "saved".equals(field)) DeviceApi.setState(context, id, "read", true);
                 if (ok) NotificationManagerCompat.from(context).cancel(tag, 0);
             } finally {

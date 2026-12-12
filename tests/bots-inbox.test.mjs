@@ -175,12 +175,10 @@ test('Sentinela: alertas do mesmo repositório chegam numa mensagem só', () => 
   assert.match(group.source_key, /^alerts:[0-9a-f]{40}$/);
   assert.doesNotMatch(group.source_key, /rencaldas/);
 
-  // Repositório com um alerta só continua como antes.
   const single = assertValid(messages[1]);
   assert.equal(single.source_key, `alert:${'d'.repeat(64)}`);
   assert.equal(single.payload.alert_count, undefined);
 
-  // O aviso que passa pelo Google não revela o repositório; o texto completo vai pela função device.
   assert.equal(pushData({ ...group, priority: 'normal' }, 'id').title, '3 alertas novos do Sentinela');
   assert.equal(previewText(group).body, group.summary);
 });

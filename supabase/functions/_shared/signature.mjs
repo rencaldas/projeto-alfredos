@@ -1,6 +1,3 @@
-// Assinatura das chamadas bots -> ingest: HMAC-SHA256 sobre "<timestamp>.<corpo>".
-// Usa só Web Crypto, disponível no Node (>= 20) e no Deno.
-
 export const SIGNATURE_HEADER = 'x-alfredos-signature';
 export const TIMESTAMP_HEADER = 'x-alfredos-timestamp';
 export const MAX_CLOCK_SKEW_SECONDS = 300;
@@ -23,17 +20,12 @@ function fromHex(hex) {
   return bytes;
 }
 
-/** Gera os cabeçalhos de assinatura para um corpo já serializado. */
 export async function signBody(secret, body, timestamp = Math.floor(Date.now() / 1000)) {
   const key = await hmacKey(secret, ['sign']);
   const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(`${timestamp}.${body}`));
   return { [TIMESTAMP_HEADER]: String(timestamp), [SIGNATURE_HEADER]: `v1=${toHex(signature)}` };
 }
 
-/**
- * Confere assinatura e prazo. A comparação é feita por crypto.subtle.verify,
- * que não vaza por tempo de resposta quantos bytes coincidiram.
- */
 export async function verifyBody(secret, body, headers, nowSeconds = Math.floor(Date.now() / 1000)) {
   const timestamp = Number(headers[TIMESTAMP_HEADER]);
   if (!Number.isInteger(timestamp) || Math.abs(nowSeconds - timestamp) > MAX_CLOCK_SKEW_SECONDS) return false;

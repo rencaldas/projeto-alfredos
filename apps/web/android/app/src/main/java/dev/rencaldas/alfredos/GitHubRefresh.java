@@ -7,10 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
 
-/**
- * Atualiza as contribuições a cada ~3 h, sem acordar o aparelho só para isso.
- * O alarme é armado de novo quando o app abre ou quando o widget atualiza (por exemplo, depois de reiniciar).
- */
 public class GitHubRefresh extends BroadcastReceiver {
     private static final long INTERVAL = 3 * AlarmManager.INTERVAL_HOUR;
 
@@ -26,14 +22,12 @@ public class GitHubRefresh extends BroadcastReceiver {
         }, "alfredos-github").start();
     }
 
-    /** Busca, guarda e redesenha. Bloqueia: chamar fora da thread principal. */
     static void refreshNow(Context context) {
         String user = WidgetStore.githubUser(context);
         if (!user.isEmpty()) {
             try {
                 WidgetStore.setGithubCache(context, GitHubContributions.fetch(user));
             } catch (Exception error) {
-                // Sem rede ou GitHub fora: fica o último gráfico que deu certo.
             }
         }
         GitHubWidget.refresh(context);

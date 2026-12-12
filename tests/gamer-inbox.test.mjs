@@ -85,10 +85,10 @@ test('sincroniza ofertas ativas e encerra as que acabaram ou sumiram', async () 
     filePath: 'x',
     needsSave: false,
     games: {
-      'game:1': { endsAt: '2026-12-25T00:00:00.000Z', expiredAt: null }, // sumiu da lista
-      'game:2': { endsAt: '2026-12-19T00:00:00.000Z', expiredAt: null }, // passou da data
-      'game:3': { endsAt: null, expiredAt: '2026-12-01T00:00:00.000Z' }, // já encerrado
-      'game:4': { endsAt: null, expiredAt: '2026-09-01T00:00:00.000Z' } // velho: sai do estado
+      'game:1': { endsAt: '2026-12-25T00:00:00.000Z', expiredAt: null },
+      'game:2': { endsAt: '2026-12-19T00:00:00.000Z', expiredAt: null },
+      'game:3': { endsAt: null, expiredAt: '2026-12-01T00:00:00.000Z' },
+      'game:4': { endsAt: null, expiredAt: '2026-09-01T00:00:00.000Z' }
     }
   };
   const inbox = fakeInbox();

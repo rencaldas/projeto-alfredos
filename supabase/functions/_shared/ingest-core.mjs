@@ -1,26 +1,8 @@
-// Núcleo da função `ingest`, independente do Deno para poder ser testado no Node.
-// Recebe o corpo cru e as dependências (segredo, dono das mensagens, acesso ao banco)
-// e devolve { status, body }. Nunca ecoa o corpo recebido nem segredos.
-
 import { MAX_BODY_BYTES, validateRequest } from './contract.mjs';
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifyBody } from './signature.mjs';
 
 const json = (status, body) => ({ status, body });
 
-/**
- * @param {{ method: string, headers: Record<string, string | undefined>, bodyText: string }} request
- * @param {{
- *   secret: string,
- *   ownerId: string,
- *   nowSeconds?: number,
- *   db: {
- *     publish(ownerId: string, message: object): Promise<{ id: string, created: boolean }>,
- *     expire(ownerId: string, bot: string, sourceKey: string): Promise<{ id: string | null, changed: boolean }>,
- *     recordRun(ownerId: string, run: object): Promise<{ id: string }>
- *   },
- *   log?: (event: object) => void
- * }} deps
- */
 export async function handleIngest(request, deps) {
   const log = deps.log ?? (() => {});
 
@@ -65,7 +47,6 @@ export async function handleIngest(request, deps) {
     log({ event: 'run', bot: input.run.bot, status: input.run.status });
     return json(200, result);
   } catch (error) {
-    // Só o tipo do erro vai para o log: mensagens do banco podem citar valores recebidos.
     log({ event: 'db_error', op: input.op, name: error?.name ?? 'Error', code: error?.code });
     return json(500, { error: 'internal_error' });
   }

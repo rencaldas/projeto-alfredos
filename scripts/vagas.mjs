@@ -22,10 +22,6 @@ export function normalizeText(value) {
     .trim();
 }
 
-/**
- * Remoto vale de qualquer lugar; presencial e híbrido só na cidade configurada.
- * Vagas com modelo de trabalho desconhecido entram só se forem da cidade configurada.
- */
 export function matchesLocation(job, local) {
   if (job.workplace === 'remoto') {
     return true;
@@ -71,32 +67,54 @@ export function dedupeById(jobs) {
   });
 }
 
-/**
- * Aplica os filtros baratos (sem IA) e ordena da vaga mais recente para a mais antiga.
- */
 export function filterJobs(jobs, config, now = new Date()) {
   const excludedTypes = new Set(config.tiposExcluidos ?? []);
   const excludedWords = config.palavrasExcluidasNoTitulo ?? [];
 
-  return dedupeById(jobs)
+  const maxAge = (job) => (jobOrigin(job) === 'github' ? config.diasMaximosGithub : undefined) ?? config.diasMaximosDesdePublicacao ?? 7;
+
+  const kept = dedupeById(jobs)
     .filter((job) => !excludedTypes.has(job.type))
-    .filter((job) => !hasExcludedTitleWord(job.title, excludedWords))
+    .filter((job) => !hasExcludedTitleWord(job.title, excludedWords) && !(job.labels ?? []).some((label) => hasExcludedTitleWord(label, excludedWords)))
     .filter((job) => matchesLocation(job, config.local))
-    .filter((job) => isRecent(job, config.diasMaximosDesdePublicacao ?? 7, now))
+    .filter((job) => isRecent(job, maxAge(job), now))
     .sort((a, b) => timestamp(b.publishedAt) - timestamp(a.publishedAt));
+  return dedupeSamePost(kept);
 }
 
-/**
- * O repositório é público: o histórico guarda um HMAC do id da vaga, e não o id em si,
- * para não expor em quais vagas o candidato está interessado.
- */
+function dedupeSamePost(jobs) {
+  const seen = new Set();
+  return jobs.filter((job) => {
+    if (jobOrigin(job) !== 'github') return true;
+    const key = `${normalizeText(job.company)}|${normalizeText(job.title)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export const jobOrigin = (job) => String(job.id).split(':')[0];
+
+export function pickBalanced(jobs, max) {
+  const queues = new Map();
+  for (const job of jobs) {
+    const origin = jobOrigin(job);
+    if (!queues.has(origin)) queues.set(origin, []);
+    queues.get(origin).push(job);
+  }
+  const picked = [];
+  while (picked.length < max && [...queues.values()].some((queue) => queue.length)) {
+    for (const queue of queues.values()) {
+      if (queue.length && picked.length < max) picked.push(queue.shift());
+    }
+  }
+  return picked;
+}
+
 export function hashJobId(id, secret) {
   return createHmac('sha256', secret).update(id).digest('hex').slice(0, 32);
 }
 
-/**
- * Corta o texto no fim da última frase que cabe no limite, sem deixar frase pela metade.
- */
 export function trimAtSentence(text, limit) {
   const clean = String(text ?? '').trim();
   if (clean.length <= limit) {

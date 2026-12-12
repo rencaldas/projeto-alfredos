@@ -8,7 +8,6 @@ import android.view.View;
 import android.widget.RemoteViews;
 import org.json.JSONObject;
 
-/** Resumo dos Alfredos: quantas novidades cada um tem. Maior, mostra também a frase do dia. */
 public class SummaryWidget extends AppWidgetProvider {
     private static final int TALL_DP = 100;
 

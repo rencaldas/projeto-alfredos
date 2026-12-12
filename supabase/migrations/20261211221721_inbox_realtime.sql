@@ -1,6 +1,3 @@
--- Tempo real do app: avisa o app quando chega mensagem, muda um estado ou roda um bot.
--- O Realtime aplica o RLS de cada tabela: o dono só recebe eventos das próprias linhas.
--- O app usa o evento só como sinal para buscar de novo pela view `inbox`.
 do $$
 declare
   t text;

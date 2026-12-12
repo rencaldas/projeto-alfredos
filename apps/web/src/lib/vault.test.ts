@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Plugin nativo falso: guarda o "cofre" em memória.
 const nativeVault = { value: null as string | null, writes: 0, clears: 0 };
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true },
@@ -21,7 +20,6 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => { store.delete(k); }
 });
 
-// Quem vem da versão antiga abre o app com a sessão só no cofre.
 store.set('alfredos.biometria', '1');
 nativeVault.value = '{"access_token":"a","refresh_token":"r"}';
 

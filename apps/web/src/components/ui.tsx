@@ -32,7 +32,6 @@ export function BotArtwork({ bot }: { bot: BotKey }) {
   return <svg aria-hidden="true"><use href={`#b-${bot}`} /></svg>;
 }
 
-/** Imagem com troca para a arte do bot se a fonte falhar (como no protótipo). */
 function Img({ src, className, fallback }: { src: string; className?: string; fallback: ReactNode }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <>{fallback}</>;
@@ -58,7 +57,6 @@ export function DealTag({ m }: { m: Msg }) {
   const logo = storeLogo(m.p.store, m.p.platforms);
   return (
     <>
-      {/* Logo da loja (Epic, Steam, GOG...) num selo próprio, grande o bastante para reconhecer. */}
       {logo && (
         <span className={`store-badge store-${logo.key}`} title={logo.name} role="img" aria-label={`Loja: ${logo.name}`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={logo.path} /></svg>
@@ -73,8 +71,6 @@ export function DealTag({ m }: { m: Msg }) {
   );
 }
 
-// ---------- Aviso rápido (toast) ----------
-
 export interface ToastAction { label: string; run: () => void }
 const ToastContext = createContext<(text: string, action?: ToastAction) => void>(() => {});
 export const useToast = () => useContext(ToastContext);
@@ -85,7 +81,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((text: string, action?: ToastAction) => {
     setToast({ text, action });
     window.clearTimeout(timer.current);
-    // Com "Desfazer", o aviso fica mais tempo na tela para dar tempo de tocar.
     timer.current = window.setTimeout(() => setToast(null), action ? 5000 : 2400);
   }, []);
   const runAction = () => {
@@ -103,8 +98,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     </ToastContext.Provider>
   );
 }
-
-// ---------- Confirmação (antes de ações como sair da conta) ----------
 
 interface ConfirmOptions { title: string; message?: string; confirmLabel?: string; cancelLabel?: string; tone?: 'danger' | 'primary' }
 const ConfirmContext = createContext<(options: ConfirmOptions) => Promise<boolean>>(async () => false);
