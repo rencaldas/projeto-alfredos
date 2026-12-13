@@ -1,17 +1,22 @@
 import { boolEnv, optionalEnv } from './env.mjs';
 import { createInbox } from './app-inbox.mjs';
+import { createStateStore } from './state-store.mjs';
 import { loadAppState, saveAppState, syncGamesToApp } from './gamer-inbox.mjs';
-import { loadDealsState, rulesFromEnv, saveDealsState, syncDeals } from './game-deals.mjs';
+import { fetchJson, loadDealsState, rulesFromEnv, saveDealsState, syncDeals } from './game-deals.mjs';
+import { fetchText, loadWishlistState, postJson, saveWishlistState, syncWishlist } from './wishlist.mjs';
 
 const DEFAULT_GAMERPOWER_URL = 'https://www.gamerpower.com/api/filter?platform=epic-games-store.steam.gog&type=game';
-const APP_STATE_PATH = '.github/state/games-app.json';
-const DEALS_STATE_PATH = '.github/state/game-deals.json';
+const LEGACY_APP_STATE = '.github/state/games-app.json';
+const LEGACY_DEALS_STATE = '.github/state/game-deals.json';
 const USER_AGENT = 'Projeto Alfredo GitHub Actions Gamer Bot';
 
 const gamerPowerUrl = optionalEnv('GAMERPOWER_URL', DEFAULT_GAMERPOWER_URL);
 const dealsOn = boolEnv('DEALS_ENABLED', true);
+const steamProfile = optionalEnv('STEAM_PERFIL', '');
+const itadKey = optionalEnv('ITAD_API_KEY', '');
 
 const inbox = createInbox('gamer');
+const store = createStateStore('gamer');
 await inbox.startRun();
 
 try {
@@ -24,7 +29,7 @@ try {
 
 async function run() {
   const giveaways = await activeGiveaways();
-  const appState = await loadAppState(APP_STATE_PATH);
+  const appState = await loadAppState(store, 'jogos-gratis', LEGACY_APP_STATE);
   let free;
   try {
     free = await syncGamesToApp({ inbox, giveaways, state: appState });
@@ -33,11 +38,24 @@ async function run() {
   }
   console.log(`[grátis] ${giveaways.length} ativo(s), ${free.published} novo(s), ${inbox.stats.expired} encerrado(s).`);
 
+  let wishlist = { wishlist: 0, onSale: 0, published: 0, expired: 0, appids: new Set() };
+  if (steamProfile) {
+    const wishlistState = await loadWishlistState(store, 'lista-de-desejos');
+    try {
+      wishlist = await syncWishlist({ inbox, state: wishlistState, profile: steamProfile, itadKey, getJson: fetchJson, getText: fetchText, postJson });
+    } catch (error) {
+      console.warn(`[lista de desejos] não foi possível atualizar: ${error.message}`);
+    }
+    await saveWishlistState(wishlistState);
+    const where = itadKey ? 'todas as lojas' : 'só Steam (sem ITAD_API_KEY)';
+    console.log(`[lista de desejos] ${wishlist.wishlist} jogo(s), ${wishlist.onSale} em promoção (${where}), ${wishlist.published} novo(s), ${wishlist.expired} encerrado(s).`);
+  }
+
   let deals = { evaluated: 0, published: 0, expired: 0, skipped: 0 };
   if (dealsOn) {
-    const dealsState = await loadDealsState(DEALS_STATE_PATH);
+    const dealsState = await loadDealsState(store, 'promocoes', LEGACY_DEALS_STATE);
     try {
-      deals = await syncDeals({ inbox, state: dealsState, rules: rulesFromEnv(process.env) });
+      deals = await syncDeals({ inbox, state: dealsState, rules: rulesFromEnv(process.env), exclude: wishlist.appids });
     } catch (error) {
       console.warn(`[promoções] não foi possível atualizar: ${error.message}`);
     }
@@ -47,7 +65,7 @@ async function run() {
 
   return {
     evaluated: free.evaluated + deals.evaluated,
-    published: free.published + deals.published,
+    published: free.published + wishlist.published + deals.published,
     skipped: free.skipped + deals.skipped
   };
 }

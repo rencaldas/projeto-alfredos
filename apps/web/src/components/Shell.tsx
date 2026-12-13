@@ -9,7 +9,7 @@ import { enterPage, usePageSwipe } from '../lib/swipeNav';
 import { Badge, Icon } from './ui';
 
 interface ShellProps {
-  category: Category | 'settings';
+  category: Category | 'settings' | 'applications';
   activeBot?: BotKey | null;
   messages: Msg[];
   host?: ReactNode;

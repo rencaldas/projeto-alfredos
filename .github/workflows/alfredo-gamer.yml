@@ -2,19 +2,19 @@ name: Alfredo Gamer
 
 on:
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '25,55 * * * *'
   workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: alfredo-gamer
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   enviar-jogos:
-    name: Publicar jogos gratis e promocoes no app
+    name: Publicar jogos gratis, lista de desejos e promocoes no app
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -22,20 +22,11 @@ jobs:
       - name: Baixar repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - name: Preparar bot
+        uses: ./.github/actions/preparar-bot
         with:
-          node-version: '24'
-
-      - name: Validar configuracao
-        run: |
-          if [ -z "${ALFREDOS_INGEST_URL}" ] || [ -z "${ALFREDOS_INGEST_SECRET}" ]; then
-            echo "::error::O app e o unico canal: configure ALFREDOS_INGEST_URL e ALFREDOS_INGEST_SECRET."
-            exit 1
-          fi
-        env:
-          ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
-          ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}
+          ingest-url: ${{ secrets.ALFREDOS_INGEST_URL }}
+          ingest-secret: ${{ secrets.ALFREDOS_INGEST_SECRET }}
 
       - name: Executar Alfredo Gamer
         run: npm run alfredo:gamer
@@ -46,23 +37,7 @@ jobs:
           DEALS_MIN_RATING: ${{ vars.DEALS_MIN_RATING }}
           DEALS_MIN_REVIEWS: ${{ vars.DEALS_MIN_REVIEWS }}
           DEALS_MAX_ITEMS: ${{ vars.DEALS_MAX_ITEMS }}
+          STEAM_PERFIL: ${{ vars.STEAM_PERFIL }}
+          ITAD_API_KEY: ${{ secrets.ITAD_API_KEY }}
           ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
           ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}
-
-      - name: Versionar estado
-        if: success() || failure()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for file in .github/state/games-app.json .github/state/game-deals.json; do
-            if [ -f "$file" ]; then git add "$file"; fi
-          done
-
-          if git diff --cached --quiet; then
-            echo "Estado sem alteracoes."
-            exit 0
-          fi
-
-          git commit -m "Atualiza estado do Alfredo Gamer"
-          git pull --rebase origin "$GITHUB_REF_NAME"
-          git push origin HEAD:"$GITHUB_REF_NAME"

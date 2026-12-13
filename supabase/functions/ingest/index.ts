@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { handleIngest } from '../_shared/ingest-core.mjs';
-import { MAX_BODY_BYTES } from '../_shared/contract.mjs';
+import { MAX_STATE_BYTES } from '../_shared/contract.mjs';
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from '../_shared/signature.mjs';
 import { failureData, pushData, urgentPush } from '../_shared/push.mjs';
 import { createFcmClient, parseServiceAccount } from '../_shared/fcm.mjs';
@@ -83,6 +83,15 @@ const db = {
     const row = first(data) as { message_id: string | null; changed: boolean };
     return { id: row.message_id, changed: row.changed };
   },
+  async getState(owner: string, bot: string, name: string) {
+    const { data, error } = await supabase.from('bot_state').select('value').eq('owner_id', owner).eq('bot', bot).eq('name', name).maybeSingle();
+    if (error) throw error;
+    return (data?.value as Record<string, unknown> | undefined) ?? null;
+  },
+  async putState(owner: string, bot: string, name: string, value: Record<string, unknown>) {
+    const { error } = await supabase.from('bot_state').upsert({ owner_id: owner, bot, name, value }, { onConflict: 'owner_id,bot,name' });
+    if (error) throw error;
+  },
   async recordRun(owner: string, run: Record<string, unknown>) {
     const { data, error } = await supabase.rpc('record_bot_run', {
       p_owner: owner,
@@ -117,7 +126,7 @@ Deno.serve(async (req) => {
   }
 
   const declared = Number(req.headers.get('content-length') ?? '0');
-  if (declared > MAX_BODY_BYTES) return respond(413, { error: 'payload_too_large' });
+  if (declared > MAX_STATE_BYTES) return respond(413, { error: 'payload_too_large' });
 
   const bodyText = req.method === 'POST' ? await req.text() : '';
   const result = await handleIngest(

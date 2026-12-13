@@ -1,6 +1,3 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
-
 import { clip, sourceKeyFor } from './app-inbox.mjs';
 
 const CHEAPSHARK_DEALS = 'https://www.cheapshark.com/api/1.0/deals?storeID=1&onSale=1&steamRating=80&pageSize=60&sortBy=';
@@ -158,29 +155,23 @@ async function steamPrices(appids, getJson) {
   return prices;
 }
 
-export async function loadDealsState(filePath) {
-  try {
-    const parsed = JSON.parse(await readFile(filePath, 'utf8'));
-    const deals = parsed && typeof parsed.deals === 'object' && !Array.isArray(parsed.deals) ? parsed.deals : {};
-    return { filePath, deals, needsSave: false };
-  } catch (error) {
-    if (error.code !== 'ENOENT') console.warn(`Estado das promoções inválido em ${filePath}; recriando.`);
-    return { filePath, deals: {}, needsSave: false };
-  }
+export async function loadDealsState(store, name, legacyPath) {
+  const parsed = await store.load(name, legacyPath);
+  const deals = parsed && typeof parsed.deals === 'object' && !Array.isArray(parsed.deals) ? parsed.deals : {};
+  return { store, name, deals, needsSave: false };
 }
 
 export async function saveDealsState(state) {
   if (!state.needsSave) return;
-  await mkdir(dirname(state.filePath), { recursive: true });
-  await writeFile(state.filePath, `${JSON.stringify({ deals: state.deals }, null, 2)}\n`, 'utf8');
+  await state.store.save(state.name, { deals: state.deals });
   state.needsSave = false;
 }
 
-export async function syncDeals({ inbox, state, rules = DEFAULT_RULES, getJson = fetchJson, now = new Date() }) {
+export async function syncDeals({ inbox, state, rules = DEFAULT_RULES, getJson = fetchJson, now = new Date(), exclude = new Set() }) {
   const summary = { evaluated: 0, published: 0, expired: 0, skipped: 0 };
   if (!inbox.enabled) return summary;
 
-  const candidates = pickCandidates(await cheapSharkDeals(getJson), rules);
+  const candidates = pickCandidates(await cheapSharkDeals(getJson), rules).filter((deal) => !exclude.has(String(deal.appid)));
   summary.evaluated = candidates.length;
   const shortlist = candidates.slice(0, MAX_LOOKUPS);
   await markHistoricalLows(shortlist, getJson);

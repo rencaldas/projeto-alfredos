@@ -64,8 +64,8 @@ export function DealTag({ m }: { m: Msg }) {
       )}
       {m.expired
         ? <span className="deal-tag ended"><span>Oferta encerrada</span></span>
-        : m.p.offer === 'discount'
-          ? <span className="deal-tag sale" aria-label={`${m.p.discount}% de desconto: ${m.p.price}`}><b>-{m.p.discount}%</b><span>{m.p.price}</span></span>
+        : m.p.offer === 'discount' || m.p.offer === 'wishlist'
+          ? <span className={`deal-tag sale${m.p.offer === 'wishlist' ? ' wish' : ''}`} aria-label={`${m.p.discount}% de desconto: ${m.p.price}`}><b>-{m.p.discount}%</b><span>{m.p.price}</span></span>
           : <span className="deal-tag" aria-label="Grátis: 100% de desconto"><b>-100%</b><span>Grátis</span></span>}
     </>
   );

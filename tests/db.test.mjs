@@ -178,12 +178,68 @@ test('restrições do banco barram payload que não é objeto e títulos vazios'
   await assert.rejects(as(db, 'service_role', null, () => ingest(db, USER_A, 'game:y', { title: '' })), /check/);
 });
 
-test('tempo real publica as três tabelas do app e a migração pode rodar de novo', async () => {
+test('tempo real publica as tabelas do app e a migração pode rodar de novo', async () => {
   const db = await freshDatabase();
   const realtime = new URL('../supabase/migrations/20261211221721_inbox_realtime.sql', import.meta.url);
   await db.exec(await readFile(realtime, 'utf8'));
   const { rows } = await db.query(
     "select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by tablename"
   );
-  assert.deepEqual(rows.map((r) => r.tablename), ['bot_runs', 'message_state', 'messages']);
+  assert.deepEqual(rows.map((r) => r.tablename), ['bot_runs', 'job_applications', 'message_state', 'messages']);
+});
+
+test('estado dos bots: só a service_role lê e grava', async () => {
+  const db = await freshDatabase();
+  await as(db, 'service_role', null, () => db.query(
+    `insert into public.bot_state (owner_id, bot, name, value) values ($1, 'jornalista', 'noticias-avaliadas', $2::jsonb)`,
+    [USER_A, JSON.stringify({ sent: ['a'] })]));
+  await as(db, 'service_role', null, () => db.query(
+    `insert into public.bot_state (owner_id, bot, name, value) values ($1, 'jornalista', 'noticias-avaliadas', $2::jsonb)
+     on conflict (owner_id, bot, name) do update set value = excluded.value`,
+    [USER_A, JSON.stringify({ sent: ['a', 'b'] })]));
+  const { rows } = await as(db, 'service_role', null, () => db.query('select value from public.bot_state'));
+  assert.deepEqual(rows[0].value, { sent: ['a', 'b'] });
+
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query('select * from public.bot_state')), /permission denied/);
+  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.bot_state')), /permission denied/);
+  await assert.rejects(as(db, 'service_role', null, () => db.query(
+    `insert into public.bot_state (owner_id, bot, name, value) values ($1, 'gamer', 'Nome Inválido', '{}')`, [USER_A])), /check/);
+  await assert.rejects(as(db, 'service_role', null, () => db.query(
+    `insert into public.bot_state (owner_id, bot, name, value) values ($1, 'gamer', 'lista', '[1]')`, [USER_A])), /check/);
+});
+
+test('candidaturas: o dono marca, muda e remove; aparece na caixa', async () => {
+  const db = await freshDatabase();
+  const job = await as(db, 'service_role', null, () => ingest(db, USER_A, 'job:abc', { bot: 'secretario', kind: 'job', payload: { company: 'Acme', score: 8, reason: 'ok' } }));
+  const set = (user, status) => as(db, 'authenticated', user, () =>
+    db.query('select public.set_job_application($1, $2)', [job.message_id, status]));
+  const view = () => as(db, 'authenticated', USER_A, () =>
+    db.query('select application_status, applied_at, application_status_at from public.inbox'));
+
+  await set(USER_A, 'applied');
+  let { rows } = await view();
+  assert.equal(rows[0].application_status, 'applied');
+  const appliedAt = rows[0].applied_at;
+
+  await set(USER_A, 'interview');
+  ({ rows } = await view());
+  assert.equal(rows[0].application_status, 'interview');
+  assert.equal(String(rows[0].applied_at), String(appliedAt), 'a data da candidatura não muda com o status');
+
+  const fromB = await as(db, 'authenticated', USER_B, () => db.query('select count(*)::int as n from public.job_applications'));
+  assert.equal(fromB.rows[0].n, 0);
+  await assert.rejects(set(USER_B, 'applied'), /row-level security/);
+
+  await set(USER_A, null);
+  ({ rows } = await view());
+  assert.equal(rows[0].application_status, null);
+});
+
+test('candidaturas: só em vagas, nunca em outros tipos de mensagem', async () => {
+  const db = await freshDatabase();
+  const game = await as(db, 'service_role', null, () => ingest(db, USER_A, 'game:1'));
+  await assert.rejects(as(db, 'authenticated', USER_A, () =>
+    db.query(`select public.set_job_application($1, 'applied')`, [game.message_id])), /row-level security/);
+  await assert.rejects(as(db, 'anon', null, () =>
+    db.query(`select public.set_job_application($1, 'applied')`, [game.message_id])), /permission denied/);
 });

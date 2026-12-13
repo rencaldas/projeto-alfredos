@@ -9,6 +9,8 @@ export const KINDS_BY_BOT = Object.freeze({
 export const PRIORITIES = Object.freeze(['high', 'normal', 'low']);
 export const RUN_STATUSES = Object.freeze(['running', 'success', 'failure']);
 export const MAX_BODY_BYTES = 64 * 1024;
+export const MAX_STATE_BYTES = 768 * 1024;
+const STATE_NAME = /^[a-z][a-z0-9-]{2,59}$/;
 
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
@@ -191,7 +193,7 @@ export const PAYLOADS = Object.freeze({
   }, { required: true }),
 
   game: object({
-    offer: oneOf(['free', 'discount']),
+    offer: oneOf(['free', 'discount', 'wishlist']),
     store: text(60),
     platforms: text(200),
     url: url({ required: true }),
@@ -203,7 +205,14 @@ export const PAYLOADS = Object.freeze({
     rating: integer(0, 100),
     reviews: count(),
     metacritic: integer(0, 100),
-    historical_low: bool()
+    historical_low: bool(),
+    offers: list(object({
+      store: text(60, { required: true }),
+      price: text(40),
+      regular_price: text(40),
+      discount: integer(1, 100),
+      url: url({ required: true })
+    }), 8)
   }, { required: true }),
 
   job: object({
@@ -215,6 +224,7 @@ export const PAYLOADS = Object.freeze({
     reason: text(1200, { required: true }),
     url: url(),
     published_at: isoDate(),
+    application_deadline: isoDate(),
     texts: object({
       professional_summary: text(1500),
       interest_areas: text(600),
@@ -354,5 +364,16 @@ export function validateRequest(input) {
     return errors.length ? { ok: false, errors } : { ok: true, value: { op, run } };
   }
 
-  return { ok: false, errors: ['op: deve ser publish, expire ou run'] };
+  if (op === 'state_get' || op === 'state_put') {
+    const errors = extra(op === 'state_get' ? ['op', 'bot', 'name'] : ['op', 'bot', 'name', 'value']);
+    const bot = oneOf(BOTS, { required: true })(input.bot, 'bot', errors);
+    const name = typeof input.name === 'string' && STATE_NAME.test(input.name) ? input.name : undefined;
+    if (!name) errors.push('name: use 3 a 60 caracteres entre letras minúsculas, números e "-"');
+    const value = input.value;
+    if (op === 'state_put' && (!value || typeof value !== 'object' || Array.isArray(value))) errors.push('value: deve ser um objeto');
+    if (errors.length) return { ok: false, errors };
+    return { ok: true, value: op === 'state_get' ? { op, bot, name } : { op, bot, name, value } };
+  }
+
+  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get ou state_put'] };
 }

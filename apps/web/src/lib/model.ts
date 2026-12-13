@@ -2,8 +2,15 @@ export type BotKey = 'news' | 'game' | 'security' | 'job';
 export type Kind = 'news' | 'game' | 'job' | 'security_alert' | 'security_report';
 export type Category = 'dashboard' | 'all' | BotKey | 'saved' | 'archived';
 export type StateField = 'read' | 'saved' | 'archived';
+export type ApplicationStatus = 'applied' | 'interview' | 'offer' | 'rejected' | 'withdrawn';
 
-export const BOT_KEYS: BotKey[] = ['game', 'news', 'security', 'job'];
+export const APPLICATION_STATUSES: ApplicationStatus[] = ['applied', 'interview', 'offer', 'rejected', 'withdrawn'];
+export const APPLICATION_LABEL: Record<ApplicationStatus, string> = {
+  applied: 'Candidatei', interview: 'Entrevista', offer: 'Proposta', rejected: 'Recusada', withdrawn: 'Desisti'
+};
+export const FOLLOW_UP_DAYS = 10;
+
+export const BOT_KEYS: BotKey[] = ['game', 'news', 'job', 'security'];
 export const BOT_OF: Record<string, BotKey> = { jornalista: 'news', gamer: 'game', sentinela: 'security', secretario: 'job' };
 export const LABELS: Record<Category, string> = {
   dashboard: 'Painel', all: 'Mensagens', news: 'Jornalista', game: 'Gamer', security: 'Sentinela', job: 'Secretário', saved: 'Salvos', archived: 'Arquivadas'
@@ -30,6 +37,15 @@ export interface InboxRow {
   read_at: string | null;
   saved_at: string | null;
   archived_at: string | null;
+  application_status?: ApplicationStatus | null;
+  applied_at?: string | null;
+  application_status_at?: string | null;
+}
+
+export interface Application {
+  status: ApplicationStatus;
+  appliedAt: Date;
+  statusAt: Date;
 }
 
 export interface Msg {
@@ -45,6 +61,7 @@ export interface Msg {
   saved: boolean;
   archived: boolean;
   expired: boolean;
+  application: Application | null;
 }
 
 export interface BotRun {
@@ -70,7 +87,15 @@ export function toMsg(row: InboxRow, now = new Date()): Msg {
     read: Boolean(row.read_at),
     saved: Boolean(row.saved_at),
     archived: Boolean(row.archived_at),
-    expired: row.kind === 'game' && (row.status === 'expired' || (!Number.isNaN(endsAt) && endsAt <= now.valueOf()))
+    expired: (row.kind === 'game' && (row.status === 'expired' || (!Number.isNaN(endsAt) && endsAt <= now.valueOf())))
+      || (row.kind === 'job' && row.status === 'expired'),
+    application: row.kind === 'job' && row.application_status
+      ? {
+          status: row.application_status,
+          appliedAt: new Date(row.applied_at ?? row.published_at),
+          statusAt: new Date(row.application_status_at ?? row.applied_at ?? row.published_at)
+        }
+      : null
   };
 }
 
@@ -93,7 +118,14 @@ export function dayLabel(date: Date, now = new Date()): string {
 
 export const timeLabel = (date: Date) => new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
 
-export const isSale = (m: Msg) => m.kind === 'game' && m.p.offer === 'discount';
+export const isWishlist = (m: Msg) => m.kind === 'game' && m.p.offer === 'wishlist';
+
+export const isSale = (m: Msg) => m.kind === 'game' && (m.p.offer === 'discount' || m.p.offer === 'wishlist');
+
+export interface StoreOffer { store: string; price?: string; regular_price?: string; discount?: number; url: string }
+
+export const storeOffers = (m: Msg): StoreOffer[] =>
+  isWishlist(m) && Array.isArray(m.p.offers) ? m.p.offers.filter((offer: StoreOffer) => offer?.store && offer?.url) : [];
 
 export const isHistoricalLow = (m: Msg) => isSale(m) && m.p.historical_low === true;
 
@@ -115,8 +147,15 @@ export const severityLabel = (value?: string) => SEVERITY_PT[String(value ?? '')
 export function cardKicker(m: Msg): string {
   switch (m.kind) {
     case 'news': return m.p.category || 'Notícia';
-    case 'game': return m.expired ? 'Encerrado' : isHistoricalLow(m) ? 'Menor preço já visto' : isSale(m) ? 'Promoção' : 'Disponível';
-    case 'job': return `Aderência ${m.p.score ?? '?'}/10`;
+    case 'game': return m.expired
+      ? 'Encerrado'
+      : isWishlist(m)
+        ? `Lista de desejos${isHistoricalLow(m) ? ' · menor preço já visto' : ''}`
+        : isHistoricalLow(m) ? 'Menor preço já visto' : isSale(m) ? 'Promoção' : 'Disponível';
+    case 'job': return [
+      m.application ? APPLICATION_LABEL[m.application.status] : `Aderência ${m.p.score ?? '?'}/10`,
+      m.expired ? 'vaga encerrada' : ''
+    ].filter(Boolean).join(' · ');
     case 'security_alert': {
       const kicker = m.p.alert_type === 'update' ? `Atualização ${m.p.update_type ?? ''}`.trim() : `Severidade ${severityLabel(m.p.severity).toLowerCase()}`;
       return isAlertGroup(m) ? `${alertCount(m)} alertas · ${kicker.toLowerCase()}` : kicker;
@@ -128,7 +167,9 @@ export function cardKicker(m: Msg): string {
 export function cardNote(m: Msg, now = new Date()): string {
   switch (m.kind) {
     case 'news': return m.p.source ?? '';
-    case 'game': return isSale(m)
+    case 'game': return isWishlist(m)
+      ? [m.p.regular_price ? `De ${m.p.regular_price}` : '', storeOffers(m).length > 1 ? `${storeOffers(m).length} lojas em promoção` : m.p.store ?? ''].filter(Boolean).join(' · ')
+      : isSale(m)
       ? [m.p.regular_price ? `De ${m.p.regular_price}` : '', m.p.rating ? `${m.p.rating}% positivas` : ''].filter(Boolean).join(' · ')
       : [m.p.platforms, endsLabel(m, now)].filter(Boolean).join(' · ');
     case 'security_alert': return isAlertGroup(m)
@@ -161,7 +202,8 @@ export function mediaUrl(m: Msg): string | null {
   return m.p.thumbnail ?? null;
 }
 
-export const directLink = (m: Msg): string | null => (m.kind === 'game' && !m.expired ? m.p.url ?? null : null);
+export const directLink = (m: Msg): string | null =>
+  (m.kind === 'game' && !m.expired && storeOffers(m).length <= 1 ? m.p.url ?? null : null);
 
 export interface ViewFilter {
   category: Category;
@@ -172,7 +214,7 @@ export interface ViewFilter {
   pinned: Set<string>;
 }
 
-export const showsExpired = (category: Category) => category === 'game' || category === 'saved' || category === 'archived';
+export const showsExpired = (category: Category) => category === 'game' || category === 'job' || category === 'saved' || category === 'archived';
 
 export function visibleMessages(all: Msg[], v: ViewFilter): Msg[] {
   const q = v.query.trim().toLocaleLowerCase('pt-BR');
@@ -187,9 +229,11 @@ export function visibleMessages(all: Msg[], v: ViewFilter): Msg[] {
     .sort((a, b) => (v.sort === 'oldest' ? a.at.valueOf() - b.at.valueOf() : b.at.valueOf() - a.at.valueOf()));
 }
 
-export function shelves(visible: Msg[], pinned: Set<string>) {
-  const current = visible.filter((m) => !m.expired);
+export function shelves(visible: Msg[], pinned: Set<string>, { splitWishlist = false } = {}) {
+  const wishlist = splitWishlist ? visible.filter((m) => !m.expired && isWishlist(m)) : [];
+  const current = visible.filter((m) => !m.expired && !wishlist.includes(m));
   return {
+    wishlist,
     fresh: current.filter((m) => !m.read || pinned.has(m.id)),
     seen: current.filter((m) => m.read && !pinned.has(m.id)),
     ended: visible.filter((m) => m.expired)
@@ -204,14 +248,15 @@ const WEEK_MS = 7 * 86_400_000;
 export function dashboardData(all: Msg[], now = new Date()) {
   const active = all.filter((m) => !m.archived).sort((a, b) => b.at.valueOf() - a.at.valueOf());
   const shown = active.filter((m) => !m.expired);
-  const game = shown.find((m) => m.kind === 'game');
+  const wishlist = shown.filter(isWishlist).slice(0, 6);
+  const game = shown.find((m) => m.kind === 'game' && !isWishlist(m));
   const news = shown.find((m) => m.kind === 'news' && m.p.media?.length);
   const security = shown.find((m) => m.kind === 'security_alert' && m.priority === 'high')
     ?? shown.find((m) => m.kind === 'security_alert' && !m.read);
   const job = [...shown].filter((m) => m.kind === 'job').sort((a, b) => (b.p.score ?? 0) - (a.p.score ?? 0))[0];
   const focus = game ?? news ?? shown[0];
   const latestNews = shown.find((m) => m.kind === 'news');
-  const otherGame = shown.find((m) => m.kind === 'game' && m.id !== focus?.id);
+  const otherGame = shown.find((m) => m.kind === 'game' && !isWishlist(m) && m.id !== focus?.id);
   const side = [news ?? latestNews, security, job, otherGame].filter((m): m is Msg => Boolean(m) && m!.id !== focus?.id);
 
   const week = active.filter((m) => now.valueOf() - m.at.valueOf() <= WEEK_MS);
@@ -223,6 +268,7 @@ export function dashboardData(all: Msg[], now = new Date()) {
 
   return {
     shown,
+    wishlist,
     focus,
     side: side.slice(0, 4),
     unread: shown.filter((m) => !m.read),
@@ -267,7 +313,10 @@ export const RUN_LABEL: Record<BotHealth, string> = {
   running: 'Rodando', success: 'Concluído', failure: 'Falhou', stale: 'Parado', stuck: 'Travado', never: 'Sem execução'
 };
 
-export const EXPECTED_GAP_HOURS: Record<BotKey, number> = { news: 4, game: 30, security: 30, job: 80 };
+export const EXPECTED_GAP_HOURS: Record<BotKey, number> = { news: 5, game: 2, security: 30, job: 2 };
+export const SCHEDULE_LABEL: Record<BotKey, string> = {
+  news: 'roda a cada 2 horas', game: 'roda a cada 30 minutos', security: 'roda uma vez por dia', job: 'roda a cada 30 minutos'
+};
 const STUCK_HOURS = 2;
 
 export function botHealth(bot: BotKey, run: BotRun | undefined, now = new Date()): BotHealth {
@@ -279,3 +328,43 @@ export function botHealth(bot: BotKey, run: BotRun | undefined, now = new Date()
 }
 
 export const needsAttention = (health: BotHealth) => health === 'failure' || health === 'stale' || health === 'stuck' || health === 'never';
+
+const DAY_MS = 86_400_000;
+export const daysSince = (date: Date, now = new Date()) => Math.max(0, Math.floor((now.valueOf() - date.valueOf()) / DAY_MS));
+
+export const ACTIVE_APPLICATION: ApplicationStatus[] = ['applied', 'interview', 'offer'];
+
+export const needsFollowUp = (m: Msg, now = new Date()) =>
+  m.application?.status === 'applied' && !m.expired && daysSince(m.application.statusAt, now) >= FOLLOW_UP_DAYS;
+
+export function deadlineLabel(m: Msg, now = new Date()): string | undefined {
+  if (m.kind !== 'job' || !m.p.application_deadline) return undefined;
+  const end = new Date(m.p.application_deadline);
+  if (Number.isNaN(end.valueOf())) return undefined;
+  if (end.valueOf() < now.valueOf()) return 'Inscrições encerradas';
+  return `Inscrições até ${new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(end)}`;
+}
+
+export function applicationsData(all: Msg[], now = new Date()) {
+  const jobs = all.filter((m) => m.kind === 'job');
+  const tracked = jobs.filter((m) => m.application).sort((a, b) => b.application!.statusAt.valueOf() - a.application!.statusAt.valueOf());
+  const count = (status: ApplicationStatus) => tracked.filter((m) => m.application!.status === status).length;
+  const active = tracked.filter((m) => ACTIVE_APPLICATION.includes(m.application!.status));
+  const followUp = active.filter((m) => needsFollowUp(m, now));
+  const pending = jobs
+    .filter((m) => !m.application && !m.expired && !m.archived && daysSince(m.at, now) <= 14)
+    .sort((a, b) => (b.p.score ?? 0) - (a.p.score ?? 0) || b.at.valueOf() - a.at.valueOf());
+
+  return {
+    funnel: {
+      applied: tracked.length,
+      interview: count('interview') + count('offer'),
+      offer: count('offer'),
+      closed: count('rejected') + count('withdrawn')
+    },
+    active,
+    followUp,
+    finished: tracked.filter((m) => !ACTIVE_APPLICATION.includes(m.application!.status)),
+    pending
+  };
+}

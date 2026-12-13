@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { tapFeedback } from './native';
-import { toMsg, type BotRun, type InboxRow, type StateField } from './model';
+import { toMsg, type ApplicationStatus, type BotRun, type InboxRow, type StateField } from './model';
 
 export const isDemo = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo');
 
@@ -80,6 +80,43 @@ export function useSetState() {
   });
 }
 
+interface ApplicationChange { id: string; status: ApplicationStatus | null }
+
+export function useSetApplication() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status }: ApplicationChange) => {
+      if (isDemo) return;
+      const { error } = await supabase.rpc('set_job_application', { p_message_id: id, p_status: status });
+      if (error) throw error;
+    },
+    onMutate: async ({ id, status }) => {
+      await client.cancelQueries({ queryKey: ['inbox'] });
+      const previous = client.getQueryData<InboxRow[]>(['inbox']);
+      const stamp = new Date().toISOString();
+      client.setQueryData<InboxRow[]>(['inbox'], (rows) => rows?.map((row) => {
+        if (row.id !== id) return row;
+        if (!status) return { ...row, application_status: null, applied_at: null, application_status_at: null };
+        const changed = row.application_status !== status;
+        return {
+          ...row,
+          application_status: status,
+          applied_at: row.applied_at ?? stamp,
+          application_status_at: changed ? stamp : row.application_status_at ?? stamp
+        };
+      }));
+      return { previous };
+    },
+    onSuccess: () => tapFeedback(),
+    onError: (_error, _change, context) => {
+      if (context?.previous) client.setQueryData(['inbox'], context.previous);
+    },
+    onSettled: () => {
+      if (!isDemo) client.invalidateQueries({ queryKey: ['inbox'] });
+    }
+  });
+}
+
 let live = false;
 const liveListeners = new Set<() => void>();
 function setLive(value: boolean) {
@@ -115,6 +152,7 @@ export function useRealtime(enabled: boolean) {
       .channel('alfredos-inbox')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => refresh('inbox'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'message_state' }, () => refresh('inbox'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'job_applications' }, () => refresh('inbox'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bot_runs' }, () => refresh('bot_runs'))
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {

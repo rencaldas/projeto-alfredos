@@ -78,6 +78,7 @@ export function filterJobs(jobs, config, now = new Date()) {
     .filter((job) => !hasExcludedTitleWord(job.title, excludedWords) && !(job.labels ?? []).some((label) => hasExcludedTitleWord(label, excludedWords)))
     .filter((job) => matchesLocation(job, config.local))
     .filter((job) => isRecent(job, maxAge(job), now))
+    .filter((job) => !job.deadline || !(Date.parse(job.deadline) < now.valueOf()))
     .sort((a, b) => timestamp(b.publishedAt) - timestamp(a.publishedAt));
   return dedupeSamePost(kept);
 }

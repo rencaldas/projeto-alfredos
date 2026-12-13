@@ -1,0 +1,33 @@
+name: Manter agendamentos ativos
+
+# Em repositorio publico, o GitHub desliga os workflows agendados depois de 60 dias
+# sem atividade. Antes, os commits de historico dos bots mantinham o repositorio ativo;
+# agora o estado fica no Supabase, e este commit vazio mensal cumpre esse papel.
+
+on:
+  schedule:
+    - cron: '0 12 1 * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  manter:
+    name: Registrar atividade no repositorio
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Commit vazio se nao houve commit nos ultimos 30 dias
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -lt 30 ]; then
+            echo "Houve commit nos ultimos 30 dias; nada a fazer."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: mantem os agendamentos ativos"
+          git push origin HEAD:"$GITHUB_REF_NAME"

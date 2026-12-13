@@ -13,6 +13,7 @@ import { Dashboard, Host } from './components/Dashboard';
 import { Inbox } from './components/Inbox';
 import { Login } from './components/Login';
 import { Settings } from './components/Settings';
+import { Applications } from './components/Applications';
 import { Icon } from './components/ui';
 
 type Theme = 'dark' | 'light';
@@ -28,7 +29,7 @@ function useTheme(): [Theme, () => void] {
   return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))];
 }
 
-function Screen({ category }: { category: Category | 'message' | 'settings' }) {
+function Screen({ category }: { category: Category | 'message' | 'settings' | 'applications' }) {
   const [theme, toggleTheme] = useTheme();
   const client = useQueryClient();
   const inbox = useInbox();
@@ -39,7 +40,7 @@ function Screen({ category }: { category: Category | 'message' | 'settings' }) {
 
   const openId = category === 'message' && id ? decodeURIComponent(id) : null;
   const openMsg = openId ? inbox.messages.find((m) => m.id === openId) : undefined;
-  const resolved: Category | 'settings' = category === 'message' ? (openMsg?.archived ? 'archived' : 'all') : category;
+  const resolved: Category | 'settings' | 'applications' = category === 'message' ? (openMsg?.archived ? 'archived' : 'all') : category;
   const listBot = resolved === 'saved' || resolved === 'archived' ? botFromSlug(search.get('alfredo')) : null;
   const inboxReady = !inbox.isPending && !inbox.isError && !isDemo;
   useWidgetSync(inbox.messages, inboxReady);
@@ -65,6 +66,8 @@ function Screen({ category }: { category: Category | 'message' | 'settings' }) {
         <button className="primary-btn" type="button" onClick={() => inbox.refetch()}>Tentar de novo</button>
       </div>
     );
+  } else if (resolved === 'applications') {
+    content = <Applications messages={inbox.messages} />;
   } else if (resolved === 'dashboard') {
     content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} />;
   } else {
@@ -131,6 +134,7 @@ export function App() {
       <Route path="/caixa/:slug" element={<InboxRoute />} />
       <Route path="/m/:id" element={<Screen category="message" />} />
       <Route path="/ajustes" element={<Screen category="settings" />} />
+      <Route path="/candidaturas" element={<Screen category="applications" />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

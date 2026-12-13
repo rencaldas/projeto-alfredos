@@ -23,7 +23,7 @@ describe('resumo dos widgets', () => {
     const s = buildWidgetSnapshot(all, false);
     expect(s.counts).toEqual({ game: 1, news: 1, security: 1, job: 1 });
     expect(s.total).toBe(4);
-    expect(s.line).toBe('4 novidades: 1 gamer, 1 jornalista, 1 sentinela, 1 secretário.');
+    expect(s.line).toBe('4 novidades: 1 gamer, 1 jornalista, 1 secretário, 1 sentinela.');
   });
 
   it('esconde detalhes de vagas e alertas por padrão', () => {

@@ -1,0 +1,29 @@
+name: Preparar bot
+description: Configura o Node.js e confere se o bot tem como publicar no app e guardar o estado no Supabase.
+
+inputs:
+  ingest-url:
+    description: URL da função ingest (secret ALFREDOS_INGEST_URL)
+    required: true
+  ingest-secret:
+    description: Segredo HMAC da função ingest (secret ALFREDOS_INGEST_SECRET)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Configurar Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+
+    - name: Validar configuracao do app
+      shell: bash
+      env:
+        ALFREDOS_INGEST_URL: ${{ inputs.ingest-url }}
+        ALFREDOS_INGEST_SECRET: ${{ inputs.ingest-secret }}
+      run: |
+        if [ -z "${ALFREDOS_INGEST_URL}" ] || [ -z "${ALFREDOS_INGEST_SECRET}" ]; then
+          echo "::error::O app e o unico canal e guarda o estado dos bots: configure ALFREDOS_INGEST_URL e ALFREDOS_INGEST_SECRET."
+          exit 1
+        fi

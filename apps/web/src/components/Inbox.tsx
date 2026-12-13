@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  LABELS, cardKicker, dayLabel, plural, shelves, sourceOf, timeLabel, visibleMessages,
+  LABELS, cardKicker, dayLabel, isSale, isWishlist, plural, shelves, storeOffers, sourceOf, timeLabel, visibleMessages,
   type BotKey, type Category, type Msg, type StateField, type ViewFilter
 } from '../lib/model';
+import { Link } from 'react-router';
 import { useSetState } from '../lib/data';
+import { APPLICATIONS_PATH } from '../lib/routes';
 import { Badge, CardMedia, DealTag, Icon, useToast } from './ui';
 import { Detail } from './Detail';
 import { swipeEntering } from '../lib/swipeNav';
@@ -41,7 +43,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const anchor = useRef<{ id: string; top: number } | null>(null);
 
   const visible = useMemo(() => visibleMessages(messages, { category, bot, filter, query, sort, pinned }), [messages, category, bot, filter, query, sort, pinned]);
-  const { fresh, seen, ended } = shelves(visible, pinned);
+  const { wishlist, fresh, seen, ended } = shelves(visible, pinned, { splitWishlist: category === 'game' || category === 'all' });
   const byId = (id: string) => messages.find((m) => m.id === id);
 
   useEffect(() => { const t = window.setTimeout(() => setAnimate(false), 900); return () => window.clearTimeout(t); }, []);
@@ -158,8 +160,32 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     const isOpen = open === m.id && !selectMode;
     const isNew = !m.read;
     const i = index++;
-    const offer = m.kind === 'game' && !selectMode ? m.p.url ?? null : null;
-    const head = (
+    const offer = m.kind === 'game' && !isWishlist(m) && !selectMode ? m.p.url ?? null : null;
+    const deal = isSale(m);
+    const dealNote = [
+      m.p.store ? `na ${m.p.store}` : '',
+      isWishlist(m) ? (storeOffers(m).length > 1 ? `${storeOffers(m).length} lojas em promoção` : '') : m.p.rating ? `${m.p.rating}% positivas` : '',
+      `${dayLabel(m.at).toLowerCase()} · ${timeLabel(m.at)}`
+    ].filter(Boolean);
+    const head = deal ? (
+      <>
+        <span className="deal-cover"><CardMedia m={m} /></span>
+        {selectMode && <span className="select-check"><Icon name="i-check" /></span>}
+        <span className="deal-copy">
+          <span className="showcase-kicker">{isNew && <span className="new-tag">Nova</span>}{cardKicker(m)}</span>
+          <span className="showcase-title">{m.title}</span>
+          <span className="price-row">
+            {m.expired
+              ? <span className="ended-text">Promoção encerrada</span>
+              : <><b>{m.p.price}</b>{m.p.discount ? <em className={isWishlist(m) ? 'wish' : undefined}>-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</>}
+          </span>
+          <span className="deal-note">
+            {dealNote.map((part) => <span key={part}>{part}</span>)}
+            {m.saved && <span className="saved-flag"><Icon name="saved" />Salva</span>}
+          </span>
+        </span>
+      </>
+    ) : (
       <>
         <CardMedia m={m} />
         <DealTag m={m} />
@@ -179,7 +205,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     if (offer) {
       return (
         <article key={m.id} data-card={m.id}
-          className={['showcase', 'is-link', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', m.expired && 'expired', !animate && 'still'].filter(Boolean).join(' ')}
+          className={['showcase', 'is-link', deal && 'deal-card', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', m.expired && 'expired', !animate && 'still'].filter(Boolean).join(' ')}
           style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
           <a className="showcase-head" href={offer} target="_blank" rel="noopener noreferrer" onClick={() => openOffer(m)}
             aria-label={`${m.title}: abrir a oferta${m.p.store ? ` na ${m.p.store}` : ''}`}>
@@ -191,7 +217,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     }
     return (
       <article key={m.id} data-card={m.id}
-        className={['showcase', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', isOpen && 'open', chosen.has(m.id) && 'chosen', m.expired && 'expired', !animate && 'still', snapId === m.id && 'snap'].filter(Boolean).join(' ')}
+        className={['showcase', deal && 'deal-card', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', isOpen && 'open', chosen.has(m.id) && 'chosen', m.expired && 'expired', !animate && 'still', snapId === m.id && 'snap'].filter(Boolean).join(' ')}
         style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
         <button type="button" className="showcase-head" onClick={() => toggleCard(m.id)} aria-expanded={isOpen}
           aria-pressed={selectMode ? chosen.has(m.id) : undefined} aria-label={`${selectMode ? 'Selecionar' : isOpen ? 'Fechar' : 'Abrir'}: ${m.title}`}>
@@ -205,9 +231,9 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     );
   };
 
-  const shelf = (label: string, list: Msg[], readShelf: boolean, extra = '') => list.length > 0 && (
+  const shelf = (label: string, list: Msg[], readShelf: boolean, extra = '', note = '') => list.length > 0 && (
     <section className={`shelf ${readShelf ? 'read-shelf' : ''} ${extra}`}>
-      <div className="shelf-head">{!readShelf && <span className="pulse" aria-hidden="true" />}<h2>{label}</h2><span className="shelf-count">{list.length}</span></div>
+      <div className="shelf-head">{!readShelf && <span className="pulse" aria-hidden="true" />}<h2>{label}</h2><span className="shelf-count">{list.length}</span>{note && <span className="shelf-note">{note}</span>}</div>
       <div className="shelf-grid">{list.map(card)}</div>
     </section>
   );
@@ -216,6 +242,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     <section className={`inbox${selectMode ? ' selecting' : ''}`}>
       <div className="inbox-head">
         <h1>{title}</h1>
+        {category === 'job' && <Link className="filter-btn apps-link" to={APPLICATIONS_PATH}>Painel de candidaturas</Link>}
         <span className="inbox-count">
           {category === 'archived' ? plural(visible.length, 'mensagem arquivada', 'mensagens arquivadas') : `${plural(visible.length, 'mensagem', 'mensagens')} · ${plural(unread, 'nova', 'novas')}`}
         </span>
@@ -259,9 +286,10 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
       <div>
         {visible.length > 0 ? (
           <>
+            {shelf('Sua lista de desejos', wishlist, false, 'wish-shelf', 'Jogos que você quer, em promoção agora em qualquer loja')}
             {shelf('Novas', fresh, false)}
             {shelf('Já lidas', seen, true)}
-            {shelf('Ofertas encerradas', ended, true, 'ended-shelf')}
+            {shelf(category === 'job' ? 'Vagas encerradas' : category === 'game' ? 'Ofertas encerradas' : 'Encerradas', ended, true, 'ended-shelf')}
           </>
         ) : (
           <div className="empty">

@@ -7,9 +7,11 @@ import { filterJobs, hashJobId, jobOrigin, loadVagasConfig, pickBalanced, trimAt
 import { sleep } from './retry.mjs';
 import { createInbox } from './app-inbox.mjs';
 import { buildJobMessage } from './secretario-inbox.mjs';
+import { createStateStore } from './state-store.mjs';
+import { checkJobOpen, loadTracked, recheckTracked, trackJob } from './vaga-aberta.mjs';
 
 const CONFIG_PATH = 'config/vagas.json';
-const HISTORY_PATH = '.github/state/secretario-vagas-history.json';
+const LEGACY_HISTORY = '.github/state/secretario-vagas-history.json';
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
 const SOBRE_VOCE_LIMIT = 1500;
 const DESCRIPTION_CHARS_FOR_SCORING = 1200;
@@ -30,8 +32,13 @@ if (!perfil) requireEnv('ALFREDO_SECRETARIO_PERFIL');
 console.log(`[Alfredo Secretário] Iniciando busca de vagas. Modelo Gemini: ${geminiModel}.${dryRun ? ' (modo teste)' : ''}`);
 
 const config = await loadVagasConfig(CONFIG_PATH);
-const history = await loadHistory(HISTORY_PATH);
+const store = createStateStore('secretario', { dryRun });
+const history = await loadHistory(store, 'vagas-vistas', LEGACY_HISTORY);
+const tracked = loadTracked(await store.load('vagas-publicadas'));
+const usage = dailyUsage(await store.load('uso-gemini'));
 const historyKey = (job) => hashJobId(job.id, hashKey);
+const sourceKey = (job) => `job:${historyKey(job)}`;
+const isOpen = (job) => checkJobOpen(job, { token: githubToken });
 
 const inbox = createInbox('secretario', { dryRun });
 await inbox.startRun();
@@ -43,12 +50,19 @@ try {
   await inbox.finishRun('failure');
   throw error;
 } finally {
-  if (!dryRun) {
-    await saveHistory(history);
-  }
+  await saveHistory(history);
+  if (tracked.needsSave) await store.save('vagas-publicadas', { vagas: tracked.vagas });
+  if (usage.needsSave) await store.save('uso-gemini', { dia: usage.dia, textos: usage.textos });
 }
 
 async function run() {
+  if (inbox.enabled) {
+    const rechecked = await recheckTracked(tracked, { expire: (key) => inbox.expire(key), check: isOpen });
+    if (rechecked.checked) {
+      console.log(`[Alfredo Secretário] ${rechecked.checked} vaga(s) já enviada(s) conferida(s), ${rechecked.closed} encerrada(s).`);
+    }
+  }
+
   const found = await collectJobs();
   const unseen = filterJobs(found, config).filter((job) => !wasSent(history, historyKey(job)));
   const toEvaluate = pickBalanced(unseen, config.maxVagasParaAvaliar ?? 40);
@@ -63,14 +77,21 @@ async function run() {
 
   const scores = await scoreJobs(toEvaluate);
   const notaMinima = config.notaMinima ?? 7;
-  const good = toEvaluate
+  const approved = toEvaluate
     .map((job) => ({ job, ...(scores.get(job.id) ?? { nota: 0, motivo: 'Sem avaliação.' }) }))
     .filter((item) => item.nota >= notaMinima)
     .sort((a, b) => b.nota - a.nota);
-  const detailed = good.slice(0, config.maxVagasComTextos ?? 5);
+
+  const good = [];
+  for (const item of approved) {
+    if ((await isOpen(item.job)) === 'closed') continue;
+    good.push(item);
+  }
+  const textSlots = Math.max(0, (config.maxTextosPorDia ?? 20) - usage.textos);
+  const detailed = good.slice(0, Math.min(config.maxVagasComTextos ?? 5, textSlots));
   const extras = good.slice(detailed.length);
 
-  console.log(`[Alfredo Secretário] ${good.length} vaga(s) com nota >= ${notaMinima}. ${detailed.length} receberão textos.`);
+  console.log(`[Alfredo Secretário] ${approved.length} vaga(s) com nota >= ${notaMinima}, ${approved.length - good.length} já encerrada(s). ${detailed.length} receberão textos.`);
 
   const goodIds = new Set(good.map((item) => item.job.id));
   for (const job of toEvaluate) {
@@ -81,6 +102,8 @@ async function run() {
 
   for (const item of detailed) {
     const texts = await generateTextsSafely(item.job);
+    usage.textos += 1;
+    usage.needsSave = true;
     await deliver(buildJobMessage({ ...item, texts }, historyKey(item.job)), item.job);
   }
   for (const item of extras) {
@@ -302,4 +325,11 @@ async function deliver(message, job) {
   }
   await inbox.publish(message);
   markSent(history, historyKey(job));
+  trackJob(tracked, sourceKey(job), job);
+}
+
+function dailyUsage(value, now = new Date()) {
+  const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now);
+  const textos = value?.dia === dia && Number.isInteger(value.textos) ? value.textos : 0;
+  return { dia, textos, needsSave: false };
 }

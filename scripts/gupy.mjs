@@ -102,6 +102,7 @@ export function normalizeGupyJob(raw) {
     type: String(raw.type || ''),
     typeLabel: TYPE_LABELS[raw.type] || 'Não informado',
     publishedAt: raw.publishedDate || null,
+    deadline: raw.applicationDeadline || null,
     url: raw.jobUrl || ''
   };
 }

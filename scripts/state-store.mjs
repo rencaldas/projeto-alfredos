@@ -1,0 +1,61 @@
+import { readFile } from 'node:fs/promises';
+
+import { createPublisher, PublishError } from './publisher.mjs';
+
+export function createStateStore(bot, { env = process.env, fetchImpl = fetch, dryRun = false, log = console, publisher } = {}) {
+  const url = env.ALFREDOS_INGEST_URL?.trim();
+  const secret = env.ALFREDOS_INGEST_SECRET?.trim();
+  const remote = publisher ?? (url && secret ? createPublisher({ url, secret, fetchImpl, retries: 2, timeoutMs: 30000 }) : null);
+
+  return {
+    remote: Boolean(remote),
+
+    async load(name, legacyPath) {
+      if (remote) {
+        let data;
+        try {
+          data = await remote.getState(bot, name);
+        } catch (error) {
+          throw new Error(`[estado] não consegui ler "${name}": ${describe(error)}`);
+        }
+        if (data?.value) return data.value;
+      }
+      return legacyPath ? readLegacy(legacyPath, log) : null;
+    },
+
+    async save(name, value) {
+      if (dryRun || !remote) return false;
+      try {
+        await remote.putState(bot, name, value);
+      } catch (error) {
+        throw new Error(`[estado] não consegui gravar "${name}": ${describe(error)}`);
+      }
+      return true;
+    }
+  };
+}
+
+export function memoryStore(initial = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    remote: true,
+    data,
+    load: async (name) => (data.has(name) ? structuredClone(data.get(name)) : null),
+    save: async (name, value) => { data.set(name, structuredClone(value)); return true; }
+  };
+}
+
+async function readLegacy(filePath, log) {
+  try {
+    const raw = await readFile(filePath, 'utf8');
+    return raw.trim() === '' ? null : JSON.parse(raw);
+  } catch (error) {
+    if (error.code !== 'ENOENT') log.warn(`[estado] arquivo antigo inválido em ${filePath}; começando do zero.`);
+    return null;
+  }
+}
+
+function describe(error) {
+  if (error instanceof PublishError) return error.status ? `HTTP ${error.status}` : error.message;
+  return error?.message || error?.name || 'erro';
+}
