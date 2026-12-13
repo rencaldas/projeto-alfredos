@@ -1,6 +1,3 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
-
 import { clip, sourceKeyFor } from './app-inbox.mjs';
 
 const RETENTION_DAYS = 60;
@@ -54,21 +51,15 @@ export function buildGameMessage(game) {
   };
 }
 
-export async function loadAppState(filePath) {
-  try {
-    const parsed = JSON.parse(await readFile(filePath, 'utf8'));
-    const games = parsed && typeof parsed.games === 'object' && !Array.isArray(parsed.games) ? parsed.games : {};
-    return { filePath, games, needsSave: false };
-  } catch (error) {
-    if (error.code !== 'ENOENT') console.warn(`Estado do app inválido em ${filePath}; recriando.`);
-    return { filePath, games: {}, needsSave: false };
-  }
+export async function loadAppState(store, name, legacyPath) {
+  const parsed = await store.load(name, legacyPath);
+  const games = parsed && typeof parsed.games === 'object' && !Array.isArray(parsed.games) ? parsed.games : {};
+  return { store, name, games, needsSave: false };
 }
 
 export async function saveAppState(state) {
   if (!state.needsSave) return;
-  await mkdir(dirname(state.filePath), { recursive: true });
-  await writeFile(state.filePath, `${JSON.stringify({ games: state.games }, null, 2)}\n`, 'utf8');
+  await state.store.save(state.name, { games: state.games });
   state.needsSave = false;
 }
 
