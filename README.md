@@ -48,7 +48,7 @@ Um único código (React + TypeScript + Vite) em três lugares:
 | Navegador | https://alfredos-caixa.pages.dev, com login |
 | Android | App com Capacitor e código nativo em Java para push, widgets e cofre da sessão |
 
-**Na interface:** painel com a saudação do Alfredo, um jogo sempre no destaque, o resumo da semana e a saúde dos bots (mostra "Parado" quando um bot passa do horário esperado sem rodar), com as vitrines em ordem dinâmica: o que pede atenção (jogo grátis acabando, alerta alto, vaga com follow-up, bot com problema) sobe e diz por quê, o não lido vem antes do lido e a vitrine vazia continua no painel avisando que não há nada; caixa de entrada com as prateleiras Novas, Já lidas e Ofertas encerradas; busca, filtros, ordenação e ações em lote; Salvos e Arquivo; detalhe próprio para notícia, jogo, promoção, alerta, relatório e vaga (com botão **Copiar** nos textos da candidatura e a situação da candidatura); painel de **Candidaturas** com o funil, as vagas em andamento, as que pedem follow-up e as que esperam uma decisão; tema claro e escuro; atualização em tempo real.
+**Na interface:** a tela **Início** com as vitrines sempre na mesma ordem: a lista de desejos, Em foco (um jogo sempre no destaque grande, com o não lido antes do lido), o resumo da semana, as candidaturas e a caixa com a saúde dos bots (mostra "Parado" quando um bot passa do horário esperado sem rodar). O que pede atenção (jogo grátis acabando, alerta alto, vaga com follow-up, bot com problema) ganha um aviso no título da vitrine, e a vitrine vazia continua na tela avisando que não há nada; caixa de entrada com as prateleiras Novas, Já lidas e Ofertas encerradas; busca, filtros, ordenação e ações em lote; Salvos e Arquivo; detalhe próprio para notícia, jogo, promoção, alerta, relatório e vaga (com botão **Copiar** nos textos da candidatura e a situação da candidatura); painel de **Candidaturas** com o funil, as vagas em andamento, as que pedem follow-up e as que esperam uma decisão; tema claro e escuro; atualização em tempo real.
 
 **No Android:**
 
@@ -141,7 +141,7 @@ org:minha-empresa,rencaldas/projeto-alfredos,user:rencaldas
 
 ### Se o app falhar
 
-O app é o único canal. Uma falha ao publicar derruba a execução, o item fica na fila para a próxima rodada e o celular recebe o aviso de "Saúde dos bots". Se um bot passar do horário sem rodar, o painel mostra "Parado" ao lado dele.
+O app é o único canal. Uma falha ao publicar derruba a execução, o item fica na fila para a próxima rodada e o celular recebe o aviso de "Saúde dos bots". Se um bot passar do horário sem rodar, o Início mostra "Parado" ao lado dele.
 
 ## Persistência
 
@@ -226,7 +226,7 @@ Com a variável `STEAM_PERFIL` preenchida, o Gamer lê a sua lista de desejos da
 
 1. O link do perfil vira SteamID64 pelo XML público do perfil, e a API `IWishlistService/GetWishlist` devolve os jogos da lista. A lista de desejos precisa estar **pública** nas configurações de privacidade da Steam.
 2. O [IsThereAnyDeal](https://isthereanydeal.com/) traduz cada jogo da Steam para o seu catálogo e devolve as promoções em reais de cerca de 36 lojas (Steam, Nuuvem, GOG, Epic, Fanatical, Green Man Gaming, Humble e outras), com o menor preço histórico. Essa consulta precisa do secret `ITAD_API_KEY` (chave gratuita, ver abaixo). Sem a chave, o Gamer usa só o preço da Steam.
-3. Cada jogo em promoção vira **uma** mensagem na vitrine **Sua lista de desejos**, que aparece no topo do painel, da caixa de entrada e do Alfredo Gamer sempre que houver jogo da lista em promoção: o selo mostra o menor preço, e o detalhe lista todas as lojas com promoção, cada uma com o seu botão.
+3. Cada jogo em promoção vira **uma** mensagem na vitrine **Sua lista de desejos**, que aparece no topo do Início, da caixa de entrada e do Alfredo Gamer sempre que houver jogo da lista em promoção: o selo mostra o menor preço, e o detalhe lista todas as lojas com promoção, cada uma com o seu botão.
 4. Quando o preço muda, a loja mais barata muda ou a promoção acaba, a mensagem antiga é encerrada e, se ainda houver promoção, sai uma nova com o preço atual. Até 10 novas por execução.
 5. Os jogos da lista de desejos não aparecem de novo nas promoções gerais.
 
