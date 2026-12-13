@@ -33,7 +33,7 @@ export async function handleIngest(request, deps) {
   }
 
   const input = validation.value;
-  if (input.op !== 'state_put' && size > MAX_BODY_BYTES) return json(413, { error: 'payload_too_large' });
+  if (input.op !== 'state_put' && input.op !== 'profile_put' && size > MAX_BODY_BYTES) return json(413, { error: 'payload_too_large' });
 
   try {
     if (input.op === 'publish') {
@@ -54,6 +54,11 @@ export async function handleIngest(request, deps) {
     if (input.op === 'state_put') {
       await deps.db.putState(deps.ownerId, input.bot, input.name, input.value);
       log({ event: 'state_put', bot: input.bot, name: input.name, bytes: size });
+      return json(200, { ok: true });
+    }
+    if (input.op === 'profile_put') {
+      await deps.db.putProfile(deps.ownerId, input.source, input.value);
+      log({ event: 'profile_put', source: input.source, bytes: size });
       return json(200, { ok: true });
     }
     const result = await deps.db.recordRun(deps.ownerId, input.run);

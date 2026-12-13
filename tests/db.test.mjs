@@ -243,3 +243,67 @@ test('candidaturas: só em vagas, nunca em outros tipos de mensagem', async () =
   await assert.rejects(as(db, 'anon', null, () =>
     db.query(`select public.set_job_application($1, 'applied')`, [game.message_id])), /permission denied/);
 });
+
+test('perfil: cada dono lê e edita só o próprio perfil; anônimo não vê nada', async () => {
+  const db = await freshDatabase();
+  const upsert = (user, name) => as(db, 'authenticated', user, () => db.query(
+    `insert into public.profiles (user_id, display_name, links) values ($1, $2, $3::jsonb)
+     on conflict (user_id) do update set display_name = excluded.display_name, links = excluded.links`,
+    [user, name, JSON.stringify([{ kind: 'github', url: 'https://github.com/dev' }])]));
+
+  await upsert(USER_A, 'Dev A');
+  await upsert(USER_A, 'Dev A editado');
+  await upsert(USER_B, 'Dev B');
+  const fromA = await as(db, 'authenticated', USER_A, () => db.query('select display_name from public.profiles'));
+  assert.deepEqual(fromA.rows, [{ display_name: 'Dev A editado' }]);
+
+  await assert.rejects(as(db, 'authenticated', USER_A, () =>
+    db.query(`insert into public.profiles (user_id, display_name) values ($1, 'intruso')`, [USER_B])), /row-level security/);
+  await assert.rejects(as(db, 'authenticated', USER_A, () =>
+    db.query(`insert into public.profiles (user_id, links) values ($1, '{"a":1}'::jsonb) on conflict (user_id) do update set links = excluded.links`, [USER_A])), /check constraint/);
+  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.profiles')), /permission denied/);
+});
+
+test('perfil: posts do LinkedIn só com urn válida, por dono, sem repetir', async () => {
+  const db = await freshDatabase();
+  const add = (user, urn, url = 'https://www.linkedin.com/feed/update/' + urn) => as(db, 'authenticated', user, () =>
+    db.query(`insert into public.linkedin_posts (user_id, urn, url) values ($1, $2, $3)`, [user, urn, url]));
+
+  await add(USER_A, 'urn:li:activity:7123456789012345678');
+  await assert.rejects(add(USER_A, 'urn:li:activity:7123456789012345678'), /duplicate key/);
+  await assert.rejects(add(USER_A, 'urn:li:activity:abc'), /check constraint/);
+  await assert.rejects(add(USER_A, 'urn:li:share:7123456789012345679', 'https://evil.example/post'), /check constraint/);
+  await assert.rejects(add(USER_B, 'urn:li:share:7123456789012345679').then(() =>
+    as(db, 'authenticated', USER_B, () => db.query(`insert into public.linkedin_posts (user_id, urn, url) values ($1, 'urn:li:share:7123456789012345670', 'https://www.linkedin.com/x')`, [USER_A]))), /row-level security/);
+
+  const fromB = await as(db, 'authenticated', USER_B, () => db.query('select urn from public.linkedin_posts'));
+  assert.deepEqual(fromB.rows, [{ urn: 'urn:li:share:7123456789012345679' }]);
+  const removed = await as(db, 'authenticated', USER_B, () => db.query(`delete from public.linkedin_posts where urn like 'urn:li:activity:%'`));
+  assert.equal(removed.affectedRows, 0, 'B não apaga o post de A');
+});
+
+test('perfil: só o service_role grava a foto do GitHub e da Steam; o dono só lê', async () => {
+  const db = await freshDatabase();
+  await as(db, 'service_role', null, () => db.query(
+    `insert into public.profile_snapshots (owner_id, source, data) values ($1, 'github', '{"login":"dev"}'::jsonb)`, [USER_A]));
+
+  const fromA = await as(db, 'authenticated', USER_A, () => db.query('select source, data from public.profile_snapshots'));
+  assert.deepEqual(fromA.rows, [{ source: 'github', data: { login: 'dev' } }]);
+  const fromB = await as(db, 'authenticated', USER_B, () => db.query('select count(*)::int as n from public.profile_snapshots'));
+  assert.equal(fromB.rows[0].n, 0);
+
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query(
+    `insert into public.profile_snapshots (owner_id, source, data) values ($1, 'steam', '{}'::jsonb)`, [USER_A])), /permission denied/);
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query(`update public.profile_snapshots set data = '{}'::jsonb`)), /permission denied/);
+  await assert.rejects(as(db, 'service_role', null, () => db.query(
+    `insert into public.profile_snapshots (owner_id, source, data) values ($1, 'twitter', '{}'::jsonb)`, [USER_A])), /check constraint/);
+});
+
+test('perfil: no máximo 100 posts do LinkedIn por dono', async () => {
+  const db = await freshDatabase();
+  await as(db, 'service_role', null, () => db.query(
+    `insert into public.linkedin_posts (user_id, urn, url)
+     select $1, 'urn:li:activity:' || (7000000000000000000 + n)::text, 'https://www.linkedin.com/x' from generate_series(1, 100) n`, [USER_A]));
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query(
+    `insert into public.linkedin_posts (user_id, urn, url) values ($1, 'urn:li:share:7999999999999999999', 'https://www.linkedin.com/x')`, [USER_A])), /limite de 100/);
+});

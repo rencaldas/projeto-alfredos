@@ -8,6 +8,7 @@ export const KINDS_BY_BOT = Object.freeze({
 });
 export const PRIORITIES = Object.freeze(['high', 'normal', 'low']);
 export const RUN_STATUSES = Object.freeze(['running', 'success', 'failure']);
+export const PROFILE_SOURCES = Object.freeze(['github', 'steam']);
 export const MAX_BODY_BYTES = 64 * 1024;
 export const MAX_STATE_BYTES = 768 * 1024;
 const STATE_NAME = /^[a-z][a-z0-9-]{2,59}$/;
@@ -375,5 +376,13 @@ export function validateRequest(input) {
     return { ok: true, value: op === 'state_get' ? { op, bot, name } : { op, bot, name, value } };
   }
 
-  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get ou state_put'] };
+  if (op === 'profile_put') {
+    const errors = extra(['op', 'source', 'value']);
+    const source = oneOf(PROFILE_SOURCES, { required: true })(input.source, 'source', errors);
+    const value = input.value;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) errors.push('value: deve ser um objeto');
+    return errors.length ? { ok: false, errors } : { ok: true, value: { op, source, value } };
+  }
+
+  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get, state_put ou profile_put'] };
 }

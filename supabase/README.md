@@ -56,6 +56,12 @@ Na primeira execução depois da mudança, quando o documento ainda não existe,
 
 O segredo de ingestão nunca vai para o repositório nem para o app.
 
+### Ordem para publicar o Perfil
+
+1. Aplicar `20261214120000_perfil.sql` (tabelas `profiles`, `linkedin_posts` e `profile_snapshots`).
+2. Publicar de novo a função `ingest`, que passa a aceitar `profile_put`.
+3. Só então fazer o merge do app e do workflow `alfredos-perfil.yml`. Ao contrário, o app mostra erro na aba Perfil e o robô do Perfil falha com 422.
+
 ### Ordem para publicar a mudança do estado e das candidaturas
 
 1. Aplicar `20261213120000_estado_e_candidaturas.sql`.
