@@ -1,4 +1,4 @@
-import { MAX_BODY_BYTES, validateRequest } from './contract.mjs';
+import { MAX_BODY_BYTES, MAX_STATE_BYTES, validateRequest } from './contract.mjs';
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifyBody } from './signature.mjs';
 
 const json = (status, body) => ({ status, body });
@@ -7,7 +7,8 @@ export async function handleIngest(request, deps) {
   const log = deps.log ?? (() => {});
 
   if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' });
-  if (new TextEncoder().encode(request.bodyText).length > MAX_BODY_BYTES) return json(413, { error: 'payload_too_large' });
+  const size = new TextEncoder().encode(request.bodyText).length;
+  if (size > MAX_STATE_BYTES) return json(413, { error: 'payload_too_large' });
 
   const signed = await verifyBody(deps.secret, request.bodyText, {
     [TIMESTAMP_HEADER]: request.headers[TIMESTAMP_HEADER],
@@ -32,6 +33,8 @@ export async function handleIngest(request, deps) {
   }
 
   const input = validation.value;
+  if (input.op !== 'state_put' && size > MAX_BODY_BYTES) return json(413, { error: 'payload_too_large' });
+
   try {
     if (input.op === 'publish') {
       const result = await deps.db.publish(deps.ownerId, input.message);
@@ -42,6 +45,16 @@ export async function handleIngest(request, deps) {
       const result = await deps.db.expire(deps.ownerId, input.bot, input.source_key);
       log({ event: 'expire', bot: input.bot, found: Boolean(result.id), changed: result.changed });
       return result.id ? json(200, result) : json(404, { error: 'not_found' });
+    }
+    if (input.op === 'state_get') {
+      const value = await deps.db.getState(deps.ownerId, input.bot, input.name);
+      log({ event: 'state_get', bot: input.bot, name: input.name, found: value !== null });
+      return json(200, { value: value ?? null });
+    }
+    if (input.op === 'state_put') {
+      await deps.db.putState(deps.ownerId, input.bot, input.name, input.value);
+      log({ event: 'state_put', bot: input.bot, name: input.name, bytes: size });
+      return json(200, { ok: true });
     }
     const result = await deps.db.recordRun(deps.ownerId, input.run);
     log({ event: 'run', bot: input.run.bot, status: input.run.status });

@@ -54,7 +54,9 @@ test('recusa assinatura errada, de outro segredo ou vencida', async () => {
 test('recusa método, tamanho, JSON e contrato inválidos', async () => {
   const deps = { secret: SECRET, ownerId: OWNER, db: fakeDb() };
   assert.equal((await handleIngest({ method: 'GET', headers: {}, bodyText: '' }, deps)).status, 405);
-  assert.equal((await handleIngest(await signedRequest('x'.repeat(70 * 1024)), deps)).status, 413);
+  assert.equal((await handleIngest(await signedRequest('x'.repeat(800 * 1024)), deps)).status, 413);
+  const padded = JSON.stringify({ op: 'expire', bot: 'gamer', source_key: 'game:abc123' }) + ' '.repeat(70 * 1024);
+  assert.equal((await handleIngest(await signedRequest(padded), deps)).status, 413, 'só o estado passa de 64 KB');
   assert.equal((await handleIngest(await signedRequest('{nao é json'), deps)).status, 400);
   const invalid = await handleIngest(await signedRequest({ op: 'publish', message: { ...EXAMPLES.game, kind: 'news' } }), deps);
   assert.equal(invalid.status, 422);

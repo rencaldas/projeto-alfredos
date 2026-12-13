@@ -26,9 +26,10 @@ export function pushData(message, id) {
       return { ...base, title: clip(message.title, MAX_TITLE), body: clip(message.summary, MAX_BODY), image: httpsUrl(image?.url) };
     }
     case 'game': {
-      const discount = payload.offer === 'discount';
+      const discount = payload.offer === 'discount' || payload.offer === 'wishlist';
       const body = discount
         ? [
+          payload.offer === 'wishlist' ? 'Da sua lista de desejos:' : '',
           payload.price ? `${payload.price}${payload.discount ? ` (-${payload.discount}%)` : ''}` : 'Em promoção',
           payload.store ? `na ${payload.store}` : '',
           payload.historical_low ? '· menor preço já visto' : payload.rating ? `· ${payload.rating}% positivas` : ''

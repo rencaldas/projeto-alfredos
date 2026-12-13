@@ -9,8 +9,9 @@ Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as m
 | `migrations/20261212170000_push_devices.sql` | Tabela `devices` (sem acesso direto) e `register_device` / `unregister_device`, com no máximo 10 aparelhos por conta. |
 | `migrations/20261212190000_device_actions.sql` | Chave por aparelho (o banco guarda só o hash) e `set_message_state_for`, só para `service_role`. |
 | `migrations/20261212210000_cleanup_messages.sql` | `cleanup_messages`: arquiva notícias com mais de 30 dias, jogos encerrados há mais de 1 dia e relatórios do Sentinela com mais de 14 dias. Nada é apagado e o que foi salvo fica. |
+| `migrations/20261213120000_estado_e_candidaturas.sql` | Tabela `bot_state` com o estado dos bots (o que já foi publicado ou avaliado), sem acesso pelo app; tabela `job_applications` com a situação de cada candidatura (RLS por dono, só em mensagens do tipo vaga) e `set_job_application`; a visão `inbox` ganha `application_status`, `applied_at` e `application_status_at`; `job_applications` entra no tempo real. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC, núcleo da ingestão, push pelo FCM v1 e núcleos de `device` e `dismiss`. Não dependem de Deno e são testados no Node. |
-| `functions/ingest/` | Recebe `publish`, `expire` e `run` dos bots, grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
+| `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get` e `state_put` dos bots (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
 | `functions/device/` | Chamada pelo Android direto da notificação, com o token e a chave do aparelho: `preview` devolve o texto completo e `state` marca como lida ou salva. |
 | `functions/dismiss/` | Chamada pelo app depois de ler ou arquivar: confere a sessão e manda ao celular só os ids, para a notificação sumir. |
 
@@ -28,6 +29,23 @@ npm test
 
 `tests/db.test.mjs` aplica as migrações num Postgres real (PGlite, sem Docker) e confere: anônimo não lê nada, cada dono só vê o que é dele, usuário logado não cria nem edita conteúdo, idempotência por `source_key` e estado por usuário. `tests/ingest.test.mjs` cobre assinatura, prazo, tamanho, contrato e o cliente `scripts/publisher.mjs`. `tests/push.test.mjs`, `tests/device.test.mjs` e `tests/dismiss.test.mjs` cobrem o push, as ações da notificação e a sincronia entre aparelhos.
 
+## Estado dos bots
+
+Os bots guardam em `bot_state`, pela função `ingest`, o que já publicaram ou avaliaram. Cada bot tem seus documentos JSON:
+
+| Bot | Nome | Conteúdo |
+| --- | --- | --- |
+| jornalista | `noticias-avaliadas` | Links normalizados das notícias já publicadas ou avaliadas |
+| jornalista | `noticias-publicadas` | Títulos publicados nos últimos 7 dias, para o Gemini reconhecer a mesma notícia vinda de outra fonte |
+| gamer | `jogos-gratis` | Jogos grátis publicados e quando foram encerrados |
+| gamer | `promocoes` | Promoções da Steam publicadas, com o preço visto |
+| sentinela | `alertas-enviados` | Só HMAC-SHA256 dos alertas já publicados |
+| secretario | `vagas-vistas` | Só HMAC-SHA256 dos ids das vagas já avaliadas ou publicadas |
+| secretario | `vagas-publicadas` | Vagas entregues nos últimos 60 dias, para conferir se ainda estão abertas |
+| secretario | `uso-gemini` | Quantos textos de candidatura foram gerados hoje |
+
+Na primeira execução depois da mudança, quando o documento ainda não existe, o bot lê o arquivo antigo de `.github/state/` e passa a gravar só no Supabase. Esses arquivos não são mais atualizados e podem ser apagados depois que cada bot rodar uma vez.
+
 ## Para ligar no projeto remoto (cada passo com confirmação)
 
 1. Aplicar a migração no projeto `alfredos`.
@@ -37,3 +55,9 @@ npm test
 5. No GitHub, criar os secrets `ALFREDOS_INGEST_URL` e `ALFREDOS_INGEST_SECRET` para os workflows.
 
 O segredo de ingestão nunca vai para o repositório nem para o app.
+
+### Ordem para publicar a mudança do estado e das candidaturas
+
+1. Aplicar `20261213120000_estado_e_candidaturas.sql`.
+2. Publicar de novo a função `ingest`, que passa a aceitar `state_get`, `state_put` e o campo `application_deadline` das vagas.
+3. Só então fazer o merge dos bots e dos workflows. Ao contrário, os bots falham ao ler o estado (422) e o app falha ao ler a visão `inbox` sem as colunas novas.

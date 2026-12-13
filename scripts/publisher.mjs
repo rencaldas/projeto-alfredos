@@ -1,4 +1,4 @@
-import { validateRequest } from '../supabase/functions/_shared/contract.mjs';
+import { MAX_STATE_BYTES, validateRequest } from '../supabase/functions/_shared/contract.mjs';
 import { signBody } from '../supabase/functions/_shared/signature.mjs';
 import { withRetry } from './retry.mjs';
 
@@ -21,6 +21,9 @@ export function createPublisher({ url, secret, fetchImpl = fetch, retries = 3, t
       throw new PublishError('Mensagem fora do contrato.', { status: 422, details: validation.errors });
     }
     const body = JSON.stringify(request);
+    if (Buffer.byteLength(body) > MAX_STATE_BYTES) {
+      throw new PublishError(`Pedido grande demais (${Buffer.byteLength(body)} bytes).`, { status: 413 });
+    }
 
     return withRetry(async () => {
       const headers = { 'content-type': 'application/json', ...(await signBody(secret, body)) };
@@ -44,6 +47,8 @@ export function createPublisher({ url, secret, fetchImpl = fetch, retries = 3, t
   return {
     publish: (message) => send({ op: 'publish', message }),
     expire: (bot, sourceKey) => send({ op: 'expire', bot, source_key: sourceKey }),
-    recordRun: (run) => send({ op: 'run', run })
+    recordRun: (run) => send({ op: 'run', run }),
+    getState: (bot, name) => send({ op: 'state_get', bot, name }),
+    putState: (bot, name, value) => send({ op: 'state_put', bot, name, value })
   };
 }

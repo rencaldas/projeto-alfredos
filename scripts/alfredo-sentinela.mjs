@@ -1,12 +1,13 @@
 import { Buffer } from 'node:buffer';
 import { loadHistory, markSent, saveHistory, uniqueUnsent } from './history.mjs';
+import { createStateStore } from './state-store.mjs';
 import { hashAlertId } from './sentinela-security.mjs';
 import { parseCsprojPackages, parsePomDependencies } from './sentinela-xml.mjs';
 import { boolEnv, numberEnv, optionalEnv, requireEnv } from './env.mjs';
 import { createInbox } from './app-inbox.mjs';
 import { buildAlertMessages, buildReportMessage } from './sentinela-inbox.mjs';
 
-const HISTORY_PATH = '.github/state/sentinela-history.json';
+const LEGACY_HISTORY = '.github/state/sentinela-history.json';
 const DEFAULT_MAX_REPOS = 100;
 const DEFAULT_MAX_ALERTS = 25;
 const DEFAULT_MAX_DEPENDENCIES_PER_REPO = 800;
@@ -28,7 +29,7 @@ if (!githubToken) {
 const inbox = createInbox('sentinela');
 await inbox.startRun();
 
-const history = await loadHistory(HISTORY_PATH);
+const history = await loadHistory(createStateStore('sentinela'), 'alertas-enviados', LEGACY_HISTORY);
 const safeHistory = history.sent.filter((id) => /^[a-f0-9]{64}$/.test(id));
 if (safeHistory.length !== history.sent.length) {
   history.sent = safeHistory;
