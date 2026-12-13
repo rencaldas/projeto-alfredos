@@ -9,6 +9,7 @@
     "alfredo:gamer": "node scripts/alfredo-gamer.mjs",
     "alfredo:sentinela": "node scripts/alfredo-sentinela.mjs",
     "alfredo:secretario": "node scripts/alfredo-secretario.mjs",
+    "alfredos:perfil": "node scripts/alfredo-perfil.mjs",
     "test": "node --test \"tests/**/*.test.mjs\""
   },
   "engines": {
