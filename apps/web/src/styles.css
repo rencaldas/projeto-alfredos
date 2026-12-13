@@ -526,8 +526,13 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .top-tabs, :root[data-theme="dark"] .top-tabs { padding: 0; border: 0; background: none; }
 .feature-main.has-cover { flex-direction: column; align-items: stretch; min-height: 0; padding: 0; }
 .feature-main.has-cover > img, .feature-main.has-cover > .feature-fallback { position: relative; inset: auto; z-index: 0; flex: none; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.feature-main.has-cover > .feature-cover { position: relative; z-index: 0; display: block; flex: 1 0 auto; width: 100%; aspect-ratio: 460 / 215; overflow: hidden; background: #0b1119; }
+.feature-main.has-cover .feature-cover img { position: absolute; inset: 0; z-index: auto; width: 100%; height: 100%; }
+.feature-main.has-cover .feature-cover-blur { object-fit: cover; filter: blur(22px) brightness(.55) saturate(1.2); transform: scale(1.15); }
+.feature-main.has-cover .feature-cover-img { object-fit: contain; }
+.feature-main.has-cover:hover .feature-cover-blur { transform: scale(1.15); }
 .feature-main.has-cover::after { display: none; }
-.feature-main.has-cover .feature-copy { flex: 1; padding: 20px 26px 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--bot) 22%, var(--card-base)), color-mix(in srgb, var(--bot) 10%, var(--card-base))); border-top: 1px solid color-mix(in srgb, var(--bot) 50%, transparent); }
+.feature-main.has-cover .feature-copy { flex: none; padding: 20px 26px 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--bot) 22%, var(--card-base)), color-mix(in srgb, var(--bot) 10%, var(--card-base))); border-top: 1px solid color-mix(in srgb, var(--bot) 50%, transparent); }
 .feature-main.has-cover strong { margin-top: 0; font-size: clamp(26px, 2.6vw, 36px); }
 .feature-main.has-cover small { color: var(--muted); }
 :root[data-theme="dark"] .feature-main.has-cover small { color: #d2dce8; }

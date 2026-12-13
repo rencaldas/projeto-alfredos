@@ -44,7 +44,14 @@ function FocusCard({ focus }: { focus?: Msg }) {
   const cta = focus.expired ? 'Abrir mensagem' : gameCta(focus);
   return (
     <DashLink m={focus} className={`feature-main bot-${focus.bot}${image ? ' has-cover' : ''}`}>
-      {image ? <img src={image} alt="" referrerPolicy="no-referrer" /> : <span className="feature-fallback"><BotArtwork bot={focus.bot} /></span>}
+      {image
+        ? (
+          <span className="feature-cover">
+            <img className="feature-cover-blur" src={image} alt="" aria-hidden="true" referrerPolicy="no-referrer" />
+            <img className="feature-cover-img" src={image} alt="" referrerPolicy="no-referrer" />
+          </span>
+        )
+        : <span className="feature-fallback"><BotArtwork bot={focus.bot} /></span>}
       <DealTag m={focus} />
       <span className="feature-kicker"><Badge bot={focus.bot} size="sm" />{label}</span>
       <span className="feature-copy">
