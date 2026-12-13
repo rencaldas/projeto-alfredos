@@ -30,6 +30,7 @@ export function buildJobMessage({ job, nota, motivo, texts }, hashedId) {
       reason,
       url: job.url || undefined,
       published_at: toIso(job.publishedAt),
+      application_deadline: toIso(job.deadline),
       texts: hasTexts
         ? {
             professional_summary: clip(texts.resumoProfissional, 1500),
