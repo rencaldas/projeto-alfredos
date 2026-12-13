@@ -48,7 +48,7 @@ Um único código (React + TypeScript + Vite) em três lugares:
 | Navegador | https://alfredos-caixa.pages.dev, com login |
 | Android | App com Capacitor e código nativo em Java para push, widgets e cofre da sessão |
 
-**Na interface:** painel com a saudação do Alfredo, destaques, o resumo da semana e a saúde dos bots (mostra "Parado" quando um bot passa do horário esperado sem rodar); caixa de entrada com as prateleiras Novas, Já lidas e Ofertas encerradas; busca, filtros, ordenação e ações em lote; Salvos e Arquivo; detalhe próprio para notícia, jogo, promoção, alerta, relatório e vaga (com botão **Copiar** nos textos da candidatura e a situação da candidatura); painel de **Candidaturas** com o funil, as vagas em andamento, as que pedem follow-up e as que esperam uma decisão; tema claro e escuro; atualização em tempo real.
+**Na interface:** painel com a saudação do Alfredo, um jogo sempre no destaque, o resumo da semana e a saúde dos bots (mostra "Parado" quando um bot passa do horário esperado sem rodar), com as vitrines em ordem dinâmica: o que pede atenção (jogo grátis acabando, alerta alto, vaga com follow-up, bot com problema) sobe e diz por quê, o não lido vem antes do lido e a vitrine vazia continua no painel avisando que não há nada; caixa de entrada com as prateleiras Novas, Já lidas e Ofertas encerradas; busca, filtros, ordenação e ações em lote; Salvos e Arquivo; detalhe próprio para notícia, jogo, promoção, alerta, relatório e vaga (com botão **Copiar** nos textos da candidatura e a situação da candidatura); painel de **Candidaturas** com o funil, as vagas em andamento, as que pedem follow-up e as que esperam uma decisão; tema claro e escuro; atualização em tempo real.
 
 **No Android:**
 
