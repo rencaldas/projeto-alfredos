@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  botHealth, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
+  botHealth, cardKicker, cardNote, dashboardData, dashboardOrder, dayLabel, directLink, gameCta, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
   unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
@@ -164,12 +164,84 @@ describe('painel', () => {
     expect(d.week.game).toMatchObject({ value: 1, title: 'jogo disponível' });
   });
 
+  it('mantém um jogo no destaque mesmo com notícia não lida e prefere o jogo não lido', () => {
+    const all = msgs(
+      row({ id: 'n', payload: { source: 'Fonte', media: [{ url: 'x' }] } }),
+      row({ id: 'lido', bot: 'gamer', kind: 'game', read_at: '2026-12-11T13:00:00-03:00', payload: { store: 'Loja' } }),
+      row({ id: 'novo', bot: 'gamer', kind: 'game', published_at: '2026-12-10T12:00:00-03:00', payload: { store: 'Loja' } })
+    );
+    const d = dashboardData(all, NOW);
+    expect(d.focus?.id).toBe('novo');
+    expect(d.side.map((m) => m.id)).toEqual(['n', 'lido']);
+  });
+
+  it('entre jogos não lidos, destaca o que acaba antes', () => {
+    const all = msgs(
+      row({ id: 'semana', bot: 'gamer', kind: 'game', payload: { ends_at: '2026-12-18T12:00:00-03:00' } }),
+      row({ id: 'amanha', bot: 'gamer', kind: 'game', published_at: '2026-12-10T12:00:00-03:00', payload: { ends_at: '2026-12-12T12:00:00-03:00' } })
+    );
+    expect(dashboardData(all, NOW).focus?.id).toBe('amanha');
+  });
+
+  it('usa a lista de desejos no destaque só quando não há outro jogo, sem repetir a vitrine', () => {
+    const all = msgs(row({ id: 'w', bot: 'gamer', kind: 'game', payload: { offer: 'wishlist' } }), row({ id: 'n' }));
+    const d = dashboardData(all, NOW);
+    expect(d.focus?.id).toBe('w');
+    expect(d.wishlist).toEqual([]);
+    expect(dashboardData(msgs(row({ id: 'n' })), NOW).focus).toBeUndefined();
+  });
+
+  it('põe os cartões não lidos primeiro', () => {
+    const all = msgs(
+      row({ id: 'n', read_at: '2026-12-11T13:00:00-03:00' }),
+      row({ id: 'j', bot: 'secretario', kind: 'job', payload: { company: 'X', score: 8 } })
+    );
+    expect(dashboardData(all, NOW).side.map((m) => m.id)).toEqual(['j', 'n']);
+  });
+
   it('pega a execução mais recente de cada bot', () => {
     const runs = latestRuns([
       { bot: 'gamer', status: 'failure', started_at: '2026-12-10T10:00:00Z', finished_at: null, published_count: 0 },
       { bot: 'gamer', status: 'success', started_at: '2026-12-11T10:00:00Z', finished_at: null, published_count: 2 }
     ]);
     expect(runs.get('game')?.status).toBe('success');
+  });
+});
+
+describe('ordem do painel', () => {
+  const keys = (ranks: ReturnType<typeof dashboardOrder>) => ranks.map((rank) => rank.key);
+  const read = '2026-12-11T13:00:00-03:00';
+
+  it('sem nada urgente, mantém a ordem fixa e desce as vitrines vazias', () => {
+    const all = msgs(row({ id: 'g', bot: 'gamer', kind: 'game', read_at: read }));
+    expect(keys(dashboardOrder(all, 0, { now: NOW }))).toEqual(['week', 'focus', 'activity', 'wishlist', 'applications']);
+    expect(keys(dashboardOrder(all, 0, { now: NOW, native: true }))).toEqual(['focus', 'week', 'activity', 'wishlist', 'applications']);
+  });
+
+  it('sobe o destaque quando o jogo grátis não lido acaba em breve e diz por quê', () => {
+    const all = msgs(
+      row({ id: 'g', bot: 'gamer', kind: 'game', payload: { ends_at: '2026-12-12T12:00:00-03:00' } }),
+      row({ id: 'w', bot: 'gamer', kind: 'game', payload: { offer: 'wishlist' } })
+    );
+    const order = dashboardOrder(all, 0, { now: NOW });
+    expect(order[0]).toEqual({ key: 'focus', weight: 3, reason: 'Grátis por pouco tempo' });
+    expect(keys(order).slice(1, 3)).toEqual(['wishlist', 'week']);
+  });
+
+  it('sobe a caixa quando um bot precisa de atenção e as candidaturas quando há follow-up', () => {
+    const all = msgs(row({
+      id: 'j', bot: 'secretario', kind: 'job', read_at: read, payload: { company: 'X', score: 7 },
+      application_status: 'applied', applied_at: '2026-11-20T12:00:00-03:00', application_status_at: '2026-11-20T12:00:00-03:00'
+    }));
+    const order = dashboardOrder(all, 1, { now: NOW });
+    expect(keys(order).slice(0, 2)).toEqual(['applications', 'activity']);
+    expect(order[0].reason).toBe('Uma vaga pede follow-up');
+    expect(order[1].reason).toBe('Um bot precisa de atenção');
+  });
+
+  it('sobe o destaque com alerta alto não lido', () => {
+    const all = msgs(row({ id: 's', bot: 'sentinela', kind: 'security_alert', priority: 'high', payload: { repository: 'r' } }));
+    expect(dashboardOrder(all, 0, { now: NOW })[0]).toMatchObject({ key: 'focus', reason: 'Alerta de segurança alto' });
   });
 });
 

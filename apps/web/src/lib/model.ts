@@ -244,20 +244,43 @@ export const unreadCount = (all: Msg[], bot?: BotKey) =>
   all.filter((m) => !m.read && !m.archived && !m.expired && (!bot || m.bot === bot)).length;
 
 const WEEK_MS = 7 * 86_400_000;
+const HOUR_MS = 3_600_000;
+/** Até quantas horas do fim um jogo grátis ou uma inscrição conta como "acaba em breve". */
+export const URGENT_HOURS = 48;
+
+/** Horas até o fim da oferta (jogo) ou das inscrições (vaga); null quando não há prazo ou ele já passou. */
+export function hoursLeft(m: Msg, now = new Date()): number | null {
+  const raw = m.kind === 'game' ? m.p.ends_at : m.kind === 'job' ? m.p.application_deadline : null;
+  const end = raw ? Date.parse(raw) : NaN;
+  return Number.isNaN(end) || end <= now.valueOf() ? null : (end - now.valueOf()) / HOUR_MS;
+}
+
+export const endsSoon = (m: Msg, now = new Date(), hours = URGENT_HOURS) => {
+  const left = hoursLeft(m, now);
+  return left !== null && left <= hours;
+};
+
+const unreadFirst = (a: Msg, b: Msg) => Number(a.read) - Number(b.read);
 
 export function dashboardData(all: Msg[], now = new Date()) {
   const active = all.filter((m) => !m.archived).sort((a, b) => b.at.valueOf() - a.at.valueOf());
   const shown = active.filter((m) => !m.expired);
-  const wishlist = shown.filter(isWishlist).slice(0, 6);
-  const game = shown.find((m) => m.kind === 'game' && !isWishlist(m));
-  const news = shown.find((m) => m.kind === 'news' && m.p.media?.length);
-  const security = shown.find((m) => m.kind === 'security_alert' && m.priority === 'high')
-    ?? shown.find((m) => m.kind === 'security_alert' && !m.read);
-  const job = [...shown].filter((m) => m.kind === 'job').sort((a, b) => (b.p.score ?? 0) - (a.p.score ?? 0))[0];
-  const focus = game ?? news ?? shown[0];
-  const latestNews = shown.find((m) => m.kind === 'news');
-  const otherGame = shown.find((m) => m.kind === 'game' && !isWishlist(m) && m.id !== focus?.id);
-  const side = [news ?? latestNews, security, job, otherGame].filter((m): m is Msg => Boolean(m) && m!.id !== focus?.id);
+  // Não lido primeiro; entre eles, o que acaba antes; no empate, o mais novo (a ordem de `shown`).
+  const soonest = (m: Msg) => (endsSoon(m, now) ? hoursLeft(m, now)! : Number.MAX_SAFE_INTEGER);
+  const available = shown.filter((m) => m.kind === 'game').sort((a, b) => unreadFirst(a, b) || soonest(a) - soonest(b));
+  // O destaque grande é sempre um jogo: promoção ou grátis, e da lista de desejos só se não houver outro.
+  const focus = available.find((m) => !isWishlist(m)) ?? available[0];
+  const wishlist = available.filter((m) => isWishlist(m) && m.id !== focus?.id).slice(0, 6);
+  const newsList = shown.filter((m) => m.kind === 'news');
+  const hasMedia = (m: Msg) => Boolean(m.p.media?.length);
+  const news = newsList.find((m) => !m.read && hasMedia(m)) ?? newsList.find((m) => !m.read) ?? newsList.find(hasMedia) ?? newsList[0];
+  const openAlerts = shown.filter((m) => m.kind === 'security_alert');
+  const security = openAlerts.find((m) => !m.read && m.priority === 'high') ?? openAlerts.find((m) => !m.read) ?? openAlerts.find((m) => m.priority === 'high');
+  const job = shown.filter((m) => m.kind === 'job').sort((a, b) => unreadFirst(a, b) || (b.p.score ?? 0) - (a.p.score ?? 0))[0];
+  const otherGame = available.find((m) => !isWishlist(m) && m.id !== focus?.id);
+  const side = [news, security, job, otherGame]
+    .filter((m): m is Msg => Boolean(m) && m!.id !== focus?.id)
+    .sort(unreadFirst);
 
   const week = active.filter((m) => now.valueOf() - m.at.valueOf() <= WEEK_MS);
   const report = active.find((m) => m.kind === 'security_report');
@@ -279,6 +302,52 @@ export function dashboardData(all: Msg[], now = new Date()) {
       news: { value: newsWeek.length, title: newsWeek.length === 1 ? 'pauta relevante' : 'pautas relevantes', note: plural(new Set(newsWeek.map((m) => m.p.source)).size, 'fonte', 'fontes diferentes') }
     }
   };
+}
+
+export type DashSection = 'wishlist' | 'week' | 'focus' | 'applications' | 'activity';
+
+export interface DashRank {
+  key: DashSection;
+  /** 3 pede atenção agora, 2 tem novidade não lida, 1 rotina, 0 vazia. */
+  weight: number;
+  /** Por que a vitrine subiu; só quando pede atenção. */
+  reason?: string;
+}
+
+/**
+ * Ordem das vitrines do painel: o que pede atenção sobe, a rotina e as vitrines vazias descem.
+ * No empate vale a ordem fixa de antes, para o painel não trocar de lugar à toa.
+ */
+export function dashboardOrder(all: Msg[], attention: number, { native = false, now = new Date() } = {}): DashRank[] {
+  const data = dashboardData(all, now);
+  const apps = applicationsData(all, now);
+  const unreadSide = data.side.filter((m) => !m.read);
+  const highAlert = unreadSide.find((m) => m.kind === 'security_alert' && m.priority === 'high');
+  const hasJobs = all.some((m) => m.kind === 'job' && !m.archived);
+  const closingJob = apps.pending.find((m) => endsSoon(m, now));
+  const ranks: Record<DashSection, DashRank> = {
+    wishlist: data.wishlist.some((m) => !m.read && endsSoon(m, now))
+      ? { key: 'wishlist', weight: 3, reason: 'Promoção acabando' }
+      : { key: 'wishlist', weight: data.wishlist.some((m) => !m.read) ? 2 : data.wishlist.length ? 1 : 0 },
+    week: { key: 'week', weight: 1 },
+    focus: data.focus && !data.focus.read && endsSoon(data.focus, now)
+      ? { key: 'focus', weight: 3, reason: isSale(data.focus) ? 'Promoção acabando' : 'Grátis por pouco tempo' }
+      : highAlert
+        ? { key: 'focus', weight: 3, reason: 'Alerta de segurança alto' }
+        : { key: 'focus', weight: (data.focus && !data.focus.read) || unreadSide.length ? 2 : data.focus || data.side.length ? 1 : 0 },
+    applications: apps.followUp.length
+      ? { key: 'applications', weight: 3, reason: apps.followUp.length === 1 ? 'Uma vaga pede follow-up' : `${apps.followUp.length} vagas pedem follow-up` }
+      : closingJob
+        ? { key: 'applications', weight: 3, reason: 'Inscrições fechando' }
+        : { key: 'applications', weight: apps.pending.some((m) => !m.read) ? 2 : hasJobs ? 1 : 0 },
+    activity: attention > 0
+      ? { key: 'activity', weight: 3, reason: attention === 1 ? 'Um bot precisa de atenção' : `${attention} bots precisam de atenção` }
+      : { key: 'activity', weight: 1 }
+  };
+  const base: DashSection[] = native
+    ? ['wishlist', 'focus', 'week', 'applications', 'activity']
+    : ['wishlist', 'week', 'focus', 'applications', 'activity'];
+  return base.map((key) => ranks[key]).sort((a, b) => b.weight - a.weight);
 }
 
 export function greeting(now = new Date()) {

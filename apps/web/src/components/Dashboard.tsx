@@ -1,14 +1,14 @@
 import { useNavigate } from 'react-router';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import {
-  BOT_KEYS, LABELS, RUN_LABEL, SCHEDULE_LABEL, alertCount, botHealth, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, greeting,
+  BOT_KEYS, LABELS, RUN_LABEL, SCHEDULE_LABEL, alertCount, botHealth, cardKicker, cardNote, dashboardData, dashboardOrder, dayLabel, directLink, gameCta, greeting,
   isAlertGroup, joinPt, latestRuns, needsAttention, storeOffers,
-  mediaUrl, phrase, plural, timeLabel, type BotKey, type BotRun, type Msg
+  mediaUrl, phrase, plural, timeLabel, type BotKey, type BotRun, type DashSection, type Msg
 } from '../lib/model';
 import { messagePath, pathFor } from '../lib/routes';
 import { useSetState } from '../lib/data';
 import { isNative } from '../lib/native';
-import { BotArtwork, Badge, CardMedia, DealTag, Icon, SentinelArt, Thumb } from './ui';
+import { BotArtwork, Badge, CardMedia, DashEmpty, DealTag, Icon, SectionHead, Thumb } from './ui';
 import { ApplicationsSummary } from './Applications';
 
 function DashLink({ m, className, children }: { m: Msg; className: string; children: ReactNode }) {
@@ -54,16 +54,24 @@ export function Host({ messages }: { messages: Msg[] }) {
 }
 
 function FocusCard({ focus }: { focus?: Msg }) {
-  if (!focus) return <div className="empty"><h3>Nenhuma mensagem no momento</h3><p>Assim que um Alfredo publicar algo, aparece aqui.</p></div>;
-  const image = focus.bot === 'security' ? null : mediaUrl(focus);
-  const label = focus.kind === 'game' ? 'Oferta em destaque' : focus.kind === 'news' ? 'Reportagem' : 'Mensagem em destaque';
-  const cta = focus.kind === 'game' && !focus.expired ? gameCta(focus) : focus.kind === 'news' ? 'Ler resumo do Alfredo' : 'Abrir mensagem';
-  const media = focus.bot === 'security'
-    ? <span className="card-art" aria-hidden="true"><SentinelArt /></span>
-    : image ? <img src={image} alt="" referrerPolicy="no-referrer" /> : <span className="feature-fallback"><BotArtwork bot={focus.bot} /></span>;
+  if (!focus) {
+    return (
+      <div className="feature-main feature-empty bot-game">
+        <span className="feature-fallback"><BotArtwork bot="game" /></span>
+        <span className="feature-kicker"><Badge bot="game" size="sm" />Jogo em destaque</span>
+        <span className="feature-copy">
+          <strong>Nenhum jogo grátis ou em promoção agora</strong>
+          <small>O Alfredo Gamer procura a cada 30 minutos. Quando achar um jogo, ele aparece aqui.</small>
+        </span>
+      </div>
+    );
+  }
+  const image = mediaUrl(focus);
+  const label = focus.read ? 'Oferta em destaque' : 'Oferta nova';
+  const cta = focus.expired ? 'Abrir mensagem' : gameCta(focus);
   return (
     <DashLink m={focus} className={`feature-main bot-${focus.bot}${image ? ' has-cover' : ''}`}>
-      {media}
+      {image ? <img src={image} alt="" referrerPolicy="no-referrer" /> : <span className="feature-fallback"><BotArtwork bot={focus.bot} /></span>}
       <DealTag m={focus} />
       <span className="feature-kicker"><Badge bot={focus.bot} size="sm" />{label}</span>
       <span className="feature-copy">
@@ -82,58 +90,64 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
   const runText = (run?: BotRun) => (run ? `${dayLabel(new Date(run.started_at))} · ${timeLabel(new Date(run.started_at))}` : 'Ainda sem execução registrada');
   const health = BOT_KEYS.map((bot) => ({ bot, run: lastRuns.get(bot), state: botHealth(bot, lastRuns.get(bot)) }));
   const attention = health.filter((item) => needsAttention(item.state)).length;
+  const order = dashboardOrder(messages, attention, { native: isNative });
+  const flag = (key: DashSection) => order.find((rank) => rank.key === key)?.reason;
 
-  const week = (
-    <section className="dash-section" aria-labelledby="week-title">
-      <div className="section-head"><h2 id="week-title">Nesta semana</h2><p>Um retrato dos quatro Alfredos nos últimos 7 dias</p></div>
-      <div className="week-rail">
-        {(['game', 'news', 'job', 'security'] as BotKey[]).map((bot) => (
-          <button key={bot} type="button" className={`week-item bot-${bot}`} onClick={() => navigate(pathFor(bot))}>
-            <span className="week-art" aria-hidden="true"><svg><use href={`#b-${bot}`} /></svg></span>
-            <span className="week-label"><Badge bot={bot} /><span><span className="who">Alfredo</span><strong>{LABELS[bot]}</strong></span></span>
-            <strong className="week-value">{data.week[bot].value}</strong>
-            <span className="week-title">{data.week[bot].title}</span>
-            <span className="week-note">{data.week[bot].note}</span>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
+  const sections: Record<DashSection, ReactNode> = {
+    wishlist: (
+      <section className="dash-section wish-section" aria-labelledby="wish-title">
+        <SectionHead id="wish-title" title="Sua lista de desejos" note="Jogos que você quer, em promoção agora" flag={flag('wishlist')}
+          action={<button type="button" className="filter-btn" onClick={() => navigate(pathFor('game'))}>Ver no Gamer</button>} />
+        {data.wishlist.length === 0
+          ? <DashEmpty icon="i-game" title="Nenhum jogo da sua lista em promoção"
+              text="Quando um jogo da sua lista de desejos da Steam entrar em promoção em qualquer loja, ele aparece aqui." />
+          : (
+            <div className="wish-grid">
+              {data.wishlist.map((m) => (
+                <DashLink key={m.id} m={m} className={`wish-card bot-${m.bot}`}>
+                  <span className="wish-cover"><CardMedia m={m} /></span>
+                  <span className="wish-copy">
+                    <span className="mini-kicker">{m.p.historical_low ? 'Menor preço já visto' : `${m.p.discount ?? ''}% de desconto`}</span>
+                    <strong>{m.title}</strong>
+                    <span className="price-row"><b>{m.p.price}</b>{m.p.discount ? <em className="wish">-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</span>
+                    <small>{[m.p.store ? `na ${m.p.store}` : '', storeOffers(m).length > 1 ? `${storeOffers(m).length} lojas em promoção` : ''].filter(Boolean).join(' · ')}</small>
+                    <span className="wish-cta">{storeOffers(m).length > 1 ? 'Comparar lojas' : gameCta(m)}<Icon name={directLink(m) ? 'i-external' : 'i-chevron'} /></span>
+                  </span>
+                </DashLink>
+              ))}
+            </div>
+          )}
+      </section>
+    ),
 
-  const wishlist = data.wishlist.length > 0 && (
-    <section className="dash-section wish-section" aria-labelledby="wish-title">
-      <div className="section-head">
-        <div><h2 id="wish-title">Sua lista de desejos</h2><p>Jogos que você quer, em promoção agora</p></div>
-        <button type="button" className="filter-btn" onClick={() => navigate(pathFor('game'))}>Ver no Gamer</button>
-      </div>
-      <div className="wish-grid">
-        {data.wishlist.map((m) => (
-          <DashLink key={m.id} m={m} className={`wish-card bot-${m.bot}`}>
-            <span className="wish-cover"><CardMedia m={m} /></span>
-            <span className="wish-copy">
-              <span className="mini-kicker">{m.p.historical_low ? 'Menor preço já visto' : `${m.p.discount ?? ''}% de desconto`}</span>
-              <strong>{m.title}</strong>
-              <span className="price-row"><b>{m.p.price}</b>{m.p.discount ? <em className="wish">-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</span>
-              <small>{[m.p.store ? `na ${m.p.store}` : '', storeOffers(m).length > 1 ? `${storeOffers(m).length} lojas em promoção` : ''].filter(Boolean).join(' · ')}</small>
-              <span className="wish-cta">{storeOffers(m).length > 1 ? 'Comparar lojas' : gameCta(m)}<Icon name={directLink(m) ? 'i-external' : 'i-chevron'} /></span>
-            </span>
-          </DashLink>
-        ))}
-      </div>
-    </section>
-  );
+    week: (
+      <section className="dash-section" aria-labelledby="week-title">
+        <SectionHead id="week-title" title="Nesta semana" note="Um retrato dos quatro Alfredos nos últimos 7 dias" />
+        <div className="week-rail">
+          {(['game', 'news', 'job', 'security'] as BotKey[]).map((bot) => (
+            <button key={bot} type="button" className={`week-item bot-${bot}`} onClick={() => navigate(pathFor(bot))}>
+              <span className="week-art" aria-hidden="true"><svg><use href={`#b-${bot}`} /></svg></span>
+              <span className="week-label"><Badge bot={bot} /><span><span className="who">Alfredo</span><strong>{LABELS[bot]}</strong></span></span>
+              <strong className="week-value">{data.week[bot].value}</strong>
+              <span className="week-title">{data.week[bot].title}</span>
+              <span className="week-note">{data.week[bot].note}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    ),
 
-  return (
-    <div className="dashboard">
-      {wishlist}
-      {!isNative && week}
+    focus: (
       <section className="dash-section" aria-labelledby="focus-title">
-        <div className="section-head"><h2 id="focus-title">Em foco</h2><p>O que vale abrir primeiro</p></div>
+        <SectionHead id="focus-title" title="Em foco" note="O que vale abrir primeiro" flag={flag('focus')} />
         <div className="feature-grid">
           <FocusCard focus={data.focus} />
           <div className="feature-stack">
+            {data.side.length === 0 && (
+              <DashEmpty icon="i-inbox" title="Nada mais em foco" text="Notícias, alertas e vagas novas aparecem aqui ao lado do jogo." />
+            )}
             {data.side.map((m) => (
-              <DashLink key={m.id} m={m} className={`feature-card bot-${m.bot}${m.expired ? ' expired' : ''}`}>
+              <DashLink key={m.id} m={m} className={`feature-card bot-${m.bot}${m.expired ? ' expired' : ''}${m.read ? '' : ' unread'}`}>
                 <CardMedia m={m} />
                 <DealTag m={m} />
                 <span className="feature-card-copy">
@@ -147,11 +161,11 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
           </div>
         </div>
       </section>
+    ),
 
-      {isNative && week}
+    applications: <ApplicationsSummary messages={messages} flag={flag('applications')} />,
 
-      <ApplicationsSummary messages={messages} />
-
+    activity: (
       <section className="dash-section dashboard-columns" aria-label="Atividade e funcionamento dos bots">
         <div className="dash-panel">
           <div className="section-head"><h2>Na sua caixa</h2><button type="button" className="filter-btn" onClick={() => navigate(pathFor('all'))}>Ver todas</button></div>
@@ -166,7 +180,7 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
               <time dateTime={m.at.toISOString()}>{timeLabel(m.at)}</time>
             </button>
           ))}
-          {data.shown.length === 0 && <p className="section-empty">Nada na caixa por enquanto.</p>}
+          {data.shown.length === 0 && <DashEmpty icon="i-inbox" title="Nada na caixa por enquanto" text="Assim que um Alfredo publicar algo, aparece aqui." />}
         </div>
         <aside className="bot-panel">
           <h2>{attention === 0 ? 'Os bots estão ativos' : attention === 1 ? 'Um bot precisa de atenção' : `${attention} bots precisam de atenção`}</h2>
@@ -183,6 +197,12 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
           ))}
         </aside>
       </section>
+    )
+  };
+
+  return (
+    <div className={`dashboard${isNative ? ' is-native' : ''}`}>
+      {order.map(({ key }) => <Fragment key={key}>{sections[key]}</Fragment>)}
     </div>
   );
 }

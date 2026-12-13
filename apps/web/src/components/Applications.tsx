@@ -5,7 +5,7 @@ import {
 } from '../lib/model';
 import { useSetApplication } from '../lib/data';
 import { APPLICATIONS_PATH, messagePath } from '../lib/routes';
-import { Icon, Thumb, useToast } from './ui';
+import { DashEmpty, Icon, SectionHead, Thumb, useToast } from './ui';
 
 const shortDate = (date: Date) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(date);
 
@@ -136,9 +136,18 @@ export function Applications({ messages }: { messages: Msg[] }) {
   );
 }
 
-export function ApplicationsSummary({ messages }: { messages: Msg[] }) {
+export function ApplicationsSummary({ messages, flag }: { messages: Msg[]; flag?: string }) {
   const navigate = useNavigate();
-  if (!messages.some((m) => m.kind === 'job')) return null;
+  const head = <SectionHead id="apps-title" title="Candidaturas" note="O que o Secretário encontrou e o que você já enviou" flag={flag} />;
+  if (!messages.some((m) => m.kind === 'job' && !m.archived)) {
+    return (
+      <section className="dash-section" aria-labelledby="apps-title">
+        {head}
+        <DashEmpty icon="i-job" title="Nenhuma vaga por enquanto"
+          text="O Alfredo Secretário procura a cada 30 minutos. Quando entregar uma vaga, você acompanha a candidatura por aqui." />
+      </section>
+    );
+  }
   const data = applicationsData(messages);
   const parts = [
     plural(data.active.length, 'candidatura em andamento', 'candidaturas em andamento'),
@@ -147,7 +156,7 @@ export function ApplicationsSummary({ messages }: { messages: Msg[] }) {
   ].filter(Boolean);
   return (
     <section className="dash-section" aria-labelledby="apps-title">
-      <div className="section-head"><h2 id="apps-title">Candidaturas</h2><p>O que o Secretário encontrou e o que você já enviou</p></div>
+      {head}
       <button type="button" className="apps-summary bot-job" onClick={() => navigate(APPLICATIONS_PATH)}>
         <Icon name="i-job" />
         <span>
