@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  botHealth, cardKicker, cardNote, dashboardData, dashboardOrder, dayLabel, directLink, gameCta, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
+  botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
   unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
@@ -208,40 +208,29 @@ describe('painel', () => {
   });
 });
 
-describe('ordem do painel', () => {
-  const keys = (ranks: ReturnType<typeof dashboardOrder>) => ranks.map((rank) => rank.key);
-  const read = '2026-12-11T13:00:00-03:00';
-
-  it('sem nada urgente, mantém a ordem fixa e desce as vitrines vazias', () => {
-    const all = msgs(row({ id: 'g', bot: 'gamer', kind: 'game', read_at: read }));
-    expect(keys(dashboardOrder(all, 0, { now: NOW }))).toEqual(['week', 'focus', 'activity', 'wishlist', 'applications']);
-    expect(keys(dashboardOrder(all, 0, { now: NOW, native: true }))).toEqual(['focus', 'week', 'activity', 'wishlist', 'applications']);
+describe('avisos do início', () => {
+  it('segue a ordem fixa: lista de desejos, em foco, nesta semana', () => {
+    expect(DASH_SECTIONS.slice(0, 3)).toEqual(['wishlist', 'focus', 'week']);
   });
 
-  it('sobe o destaque quando o jogo grátis não lido acaba em breve e diz por quê', () => {
-    const all = msgs(
-      row({ id: 'g', bot: 'gamer', kind: 'game', payload: { ends_at: '2026-12-12T12:00:00-03:00' } }),
-      row({ id: 'w', bot: 'gamer', kind: 'game', payload: { offer: 'wishlist' } })
-    );
-    const order = dashboardOrder(all, 0, { now: NOW });
-    expect(order[0]).toEqual({ key: 'focus', weight: 3, reason: 'Grátis por pouco tempo' });
-    expect(keys(order).slice(1, 3)).toEqual(['wishlist', 'week']);
+  it('sem nada urgente, não mostra aviso', () => {
+    const all = msgs(row({ id: 'g', bot: 'gamer', kind: 'game', read_at: '2026-12-11T13:00:00-03:00' }));
+    expect(dashboardFlags(all, 0, NOW)).toEqual({});
   });
 
-  it('sobe a caixa quando um bot precisa de atenção e as candidaturas quando há follow-up', () => {
-    const all = msgs(row({
-      id: 'j', bot: 'secretario', kind: 'job', read_at: read, payload: { company: 'X', score: 7 },
+  it('avisa quando o jogo grátis não lido do destaque acaba em breve', () => {
+    const all = msgs(row({ id: 'g', bot: 'gamer', kind: 'game', payload: { ends_at: '2026-12-12T12:00:00-03:00' } }));
+    expect(dashboardFlags(all, 0, NOW)).toEqual({ focus: 'Grátis por pouco tempo' });
+  });
+
+  it('avisa follow-up, bot com problema e alerta alto não lido', () => {
+    const job = msgs(row({
+      id: 'j', bot: 'secretario', kind: 'job', read_at: '2026-12-11T13:00:00-03:00', payload: { company: 'X', score: 7 },
       application_status: 'applied', applied_at: '2026-11-20T12:00:00-03:00', application_status_at: '2026-11-20T12:00:00-03:00'
     }));
-    const order = dashboardOrder(all, 1, { now: NOW });
-    expect(keys(order).slice(0, 2)).toEqual(['applications', 'activity']);
-    expect(order[0].reason).toBe('Uma vaga pede follow-up');
-    expect(order[1].reason).toBe('Um bot precisa de atenção');
-  });
-
-  it('sobe o destaque com alerta alto não lido', () => {
-    const all = msgs(row({ id: 's', bot: 'sentinela', kind: 'security_alert', priority: 'high', payload: { repository: 'r' } }));
-    expect(dashboardOrder(all, 0, { now: NOW })[0]).toMatchObject({ key: 'focus', reason: 'Alerta de segurança alto' });
+    expect(dashboardFlags(job, 1, NOW)).toEqual({ applications: 'Uma vaga pede follow-up', activity: 'Um bot precisa de atenção' });
+    const alert = msgs(row({ id: 's', bot: 'sentinela', kind: 'security_alert', priority: 'high', payload: { repository: 'r' } }));
+    expect(dashboardFlags(alert, 0, NOW)).toEqual({ focus: 'Alerta de segurança alto' });
   });
 });
 

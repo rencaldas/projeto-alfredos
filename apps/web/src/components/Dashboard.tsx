@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router';
 import { Fragment, type ReactNode } from 'react';
 import {
-  BOT_KEYS, LABELS, RUN_LABEL, SCHEDULE_LABEL, alertCount, botHealth, cardKicker, cardNote, dashboardData, dashboardOrder, dayLabel, directLink, gameCta, greeting,
-  isAlertGroup, joinPt, latestRuns, needsAttention, storeOffers,
-  mediaUrl, phrase, plural, timeLabel, type BotKey, type BotRun, type DashSection, type Msg
+  BOT_KEYS, LABELS, RUN_LABEL, SCHEDULE_LABEL, alertCount, botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta,
+  isAlertGroup, latestRuns, needsAttention, storeOffers,
+  mediaUrl, timeLabel, type BotKey, type BotRun, type DashSection, type Msg
 } from '../lib/model';
 import { messagePath, pathFor } from '../lib/routes';
 import { useSetState } from '../lib/data';
@@ -24,33 +24,6 @@ function DashLink({ m, className, children }: { m: Msg; className: string; child
     );
   }
   return <button type="button" className={className} onClick={() => navigate(messagePath(m.id))}>{children}</button>;
-}
-
-export function Host({ messages }: { messages: Msg[] }) {
-  const navigate = useNavigate();
-  const { unread } = dashboardData(messages);
-  return (
-    <section className="host" aria-labelledby="host-title">
-      <div className="host-copy">
-        <span className="eyebrow">Alfredo · seu mordomo digital</span>
-        <h2 id="host-title">{greeting()} Eu sou o Alfredo.</h2>
-        <p className="host-bubble">
-          {unread.length ? (
-            <>Separei <strong>{plural(unread.length, 'novidade', 'novidades')}</strong> para você: {joinPt([...new Set(unread.map(phrase))].slice(0, 3))}{new Set(unread.map(phrase)).size > 3 ? ', entre outras' : ''}.</>
-          ) : 'Está tudo em dia. Assim que os bots encontrarem algo novo, eu aviso por aqui.'}
-        </p>
-        <div className="host-actions">
-          {unread.length > 0 && (
-            <button type="button" className="primary" onClick={() => navigate(pathFor('all', 'unread'))}>
-              <Icon name="all" />Ver {unread.length === 1 ? 'a não lida' : `as ${unread.length} não lidas`}
-            </button>
-          )}
-          <button type="button" onClick={() => navigate(pathFor('all'))}>Abrir caixa de entrada</button>
-        </div>
-      </div>
-      <img className="host-figure" src="/assets/alfredo.webp" alt="Alfredo, o mordomo que coordena os bots" width="569" height="560" />
-    </section>
-  );
 }
 
 function FocusCard({ focus }: { focus?: Msg }) {
@@ -90,8 +63,8 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
   const runText = (run?: BotRun) => (run ? `${dayLabel(new Date(run.started_at))} · ${timeLabel(new Date(run.started_at))}` : 'Ainda sem execução registrada');
   const health = BOT_KEYS.map((bot) => ({ bot, run: lastRuns.get(bot), state: botHealth(bot, lastRuns.get(bot)) }));
   const attention = health.filter((item) => needsAttention(item.state)).length;
-  const order = dashboardOrder(messages, attention, { native: isNative });
-  const flag = (key: DashSection) => order.find((rank) => rank.key === key)?.reason;
+  const flags = dashboardFlags(messages, attention);
+  const flag = (key: DashSection) => flags[key];
 
   const sections: Record<DashSection, ReactNode> = {
     wishlist: (
@@ -202,7 +175,7 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
 
   return (
     <div className={`dashboard${isNative ? ' is-native' : ''}`}>
-      {order.map(({ key }) => <Fragment key={key}>{sections[key]}</Fragment>)}
+      {DASH_SECTIONS.map((key) => <Fragment key={key}>{sections[key]}</Fragment>)}
     </div>
   );
 }
