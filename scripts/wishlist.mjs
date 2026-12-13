@@ -45,10 +45,13 @@ export function formatMoney(amount, currency = 'BRL') {
 }
 
 export function offersFromItad(entry, { minDiscount = 1 } = {}) {
-  const deals = Array.isArray(entry?.deals) ? entry.deals : [];
+  const deals = (Array.isArray(entry?.deals) ? entry.deals : [])
+    .filter((deal) => deal?.price?.currency === 'BRL' && Number.isInteger(deal.price.amountInt) && Number.isInteger(deal.cut));
+  const fullPrices = deals.filter((deal) => deal.cut < minDiscount).map((deal) => deal.price.amountInt);
+  const cheapestFull = fullPrices.length ? Math.min(...fullPrices) : Infinity;
   const seen = new Set();
   return deals
-    .filter((deal) => deal?.price?.currency === 'BRL' && Number.isInteger(deal.price.amountInt) && Number.isInteger(deal.cut) && deal.cut >= minDiscount)
+    .filter((deal) => deal.cut >= minDiscount && deal.price.amountInt < cheapestFull)
     .filter((deal) => typeof deal.url === 'string' && /^https:\/\//.test(deal.url) && deal.shop?.name)
     .sort((a, b) => a.price.amountInt - b.price.amountInt)
     .filter((deal) => !seen.has(deal.shop.id) && seen.add(deal.shop.id))
@@ -158,7 +161,7 @@ async function itadOffers(appids, { key, postJson, minDiscount }) {
   const lows = new Set();
   const list = [...byItad.keys()];
   for (let start = 0; start < list.length; start += ITAD_BATCH) {
-    const result = await postJson(`${ITAD_API}/games/prices/v3?country=BR&deals=true`, list.slice(start, start + ITAD_BATCH), { 'ITAD-API-Key': key });
+    const result = await postJson(`${ITAD_API}/games/prices/v3?country=BR`, list.slice(start, start + ITAD_BATCH), { 'ITAD-API-Key': key });
     for (const entry of Array.isArray(result) ? result : []) {
       const appid = byItad.get(entry?.id);
       if (!appid) continue;

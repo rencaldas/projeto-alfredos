@@ -98,6 +98,16 @@ test('ofertas do ITAD: só reais, menor preço primeiro e uma por loja', () => {
   assert.equal(offers[0].discount, 58);
 });
 
+test('ofertas do ITAD: ignora promoção mais cara que o preço normal de outra loja', () => {
+  const persona = { deals: [
+    deal(61, 'Steam', 249.9, 249.9, 0), deal(50, 'Nuuvem', 249.9, 249.9, 0),
+    deal(6, 'Fanatical', 309.54, 343.93, 10), deal(4, 'WinGameStore', 315.91, 343.39, 8)
+  ] };
+  assert.deepEqual(offersFromItad(persona), []);
+  const mixed = { deals: [deal(61, 'Steam', 249.9, 249.9, 0), deal(50, 'Nuuvem', 199.92, 249.9, 20), deal(6, 'Fanatical', 260, 343.93, 24)] };
+  assert.deepEqual(offersFromItad(mixed).map((offer) => offer.store), ['Nuuvem']);
+});
+
 test('mensagem da lista de desejos: melhor loja em destaque, outras lojas na lista e push de promoção', () => {
   const offers = offersFromItad({ deals: [deal(61, 'Steam', 23.99, 47.99, 50), deal(50, 'Nuuvem', 19.99, 47.99, 58)] });
   const message = buildWishlistMessage({ appid: HOLLOW, title: 'Hollow Knight', thumbnail: '' }, offers, { historicalLow: true, now: new Date('2026-12-12T10:30:00Z') });
