@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   botHealth, cardKicker, cardNote, dashboardData, dayLabel, directLink, gameCta, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
-  unreadCount, visibleMessages,
+  unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
 
@@ -206,6 +206,48 @@ describe('promoções de jogos', () => {
   });
 });
 
+describe('lista de desejos da Steam', () => {
+  const offers = [
+    { store: 'Nuuvem', price: 'R$ 18,79', regular_price: 'R$ 46,99', discount: 60, url: 'https://www.nuuvem.com/' },
+    { store: 'Steam', price: 'R$ 23,49', discount: 50, url: 'https://store.steampowered.com/app/367520/' },
+    { store: 'Sem link', price: 'R$ 1,00', url: '' }
+  ];
+  const wish = toMsg(row({
+    id: 'w1', bot: 'gamer', kind: 'game', title: 'Hollow Knight',
+    payload: { offer: 'wishlist', store: 'Nuuvem', url: 'https://www.nuuvem.com/', price: 'R$ 18,79', regular_price: 'R$ 46,99', discount: 60, historical_low: true, offers }
+  }), NOW);
+  const sale = toMsg(row({ id: 's1', bot: 'gamer', kind: 'game', title: 'Celeste', payload: { offer: 'discount', store: 'Steam', url: 'https://example.com/', price: 'R$ 9,24', discount: 75 } }), NOW);
+
+  it('é uma promoção com rótulo próprio e lista as lojas válidas', () => {
+    expect(isWishlist(wish)).toBe(true);
+    expect(isSale(wish)).toBe(true);
+    expect(isWishlist(sale)).toBe(false);
+    expect(cardKicker(wish)).toBe('Lista de desejos · menor preço já visto');
+    expect(cardNote(wish)).toBe('De R$ 46,99 · 2 lojas em promoção');
+    expect(gameCta(wish)).toBe('Ver oferta na Nuuvem');
+    expect(storeOffers(wish).map((offer) => offer.store)).toEqual(['Nuuvem', 'Steam']);
+    expect(storeOffers(sale)).toEqual([]);
+  });
+
+  it('vai para o topo do painel sem repetir no destaque e abre o detalhe quando há várias lojas', () => {
+    const d = dashboardData([wish, sale], NOW);
+    expect(d.wishlist.map((m) => m.id)).toEqual(['w1']);
+    expect(d.focus?.id).toBe('s1');
+    expect(d.side.map((m) => m.id)).not.toContain('w1');
+    expect(directLink(wish)).toBeNull();
+    expect(directLink(sale)).toBe('https://example.com/');
+  });
+
+  it('ganha uma prateleira separada só quando pedido', () => {
+    const split = shelves([wish, sale], new Set(), { splitWishlist: true });
+    expect(split.wishlist.map((m) => m.id)).toEqual(['w1']);
+    expect(split.fresh.map((m) => m.id)).toEqual(['s1']);
+    const together = shelves([wish, sale], new Set());
+    expect(together.wishlist).toEqual([]);
+    expect(together.fresh.map((m) => m.id)).toEqual(['w1', 's1']);
+  });
+});
+
 describe('menor preço já visto', () => {
   it('troca o rótulo da promoção', () => {
     const low = toMsg(row({
@@ -246,12 +288,14 @@ describe('saúde dos bots', () => {
 
   it('mostra "Parado" quando passa do horário esperado', () => {
     expect(botHealth('news', run(1), NOW)).toBe('success');
-    expect(botHealth('news', run(3), NOW)).toBe('success');
-    expect(botHealth('news', run(5), NOW)).toBe('stale');
-    expect(botHealth('game', run(20), NOW)).toBe('success');
-    expect(botHealth('game', run(31), NOW)).toBe('stale');
-    expect(botHealth('job', run(72), NOW)).toBe('success');
-    expect(botHealth('job', run(90), NOW)).toBe('stale');
+    expect(botHealth('news', run(4), NOW)).toBe('success');
+    expect(botHealth('news', run(6), NOW)).toBe('stale');
+    expect(botHealth('game', run(2), NOW)).toBe('success');
+    expect(botHealth('game', run(4), NOW)).toBe('stale');
+    expect(botHealth('job', run(2), NOW)).toBe('success');
+    expect(botHealth('job', run(4), NOW)).toBe('stale');
+    expect(botHealth('security', run(20), NOW)).toBe('success');
+    expect(botHealth('security', run(31), NOW)).toBe('stale');
   });
 
   it('separa falha, execução travada e bot que nunca rodou', () => {
@@ -262,5 +306,56 @@ describe('saúde dos bots', () => {
     expect(['failure', 'stale', 'stuck', 'never'].every((state) => needsAttention(state as never))).toBe(true);
     expect(needsAttention('success')).toBe(false);
     expect(needsAttention('running')).toBe(false);
+  });
+});
+
+describe('candidaturas', () => {
+  const job = (id: string, over: Partial<InboxRow> = {}, payload: Record<string, unknown> = {}) => toMsg(row({
+    id, bot: 'secretario', kind: 'job', source_key: `job:${id}`, title: `Vaga ${id}`,
+    payload: { company: 'Acme', score: 7, reason: 'ok', ...payload }, ...over
+  }), NOW);
+  const daysAgo = (days: number) => new Date(NOW.valueOf() - days * 86_400_000).toISOString();
+
+  it('lê a candidatura da caixa e trata vaga encerrada como encerrada', () => {
+    const applied = job('a', { application_status: 'interview', applied_at: daysAgo(5), application_status_at: daysAgo(1) });
+    expect(applied.application?.status).toBe('interview');
+    expect(cardKicker(applied)).toBe('Entrevista');
+    const closed = job('b', { status: 'expired' });
+    expect(closed.expired).toBe(true);
+    expect(cardKicker(closed)).toBe('Aderência 7/10 · vaga encerrada');
+    expect(visibleMessages([closed], view({ category: 'all' }))).toHaveLength(0);
+    expect(shelves(visibleMessages([closed], view({ category: 'job' })), new Set()).ended).toHaveLength(1);
+    expect(toMsg(row({ application_status: 'applied' }), NOW).application).toBeNull();
+  });
+
+  it('pede follow-up depois de 10 dias sem resposta, e só para vaga aberta', () => {
+    expect(needsFollowUp(job('a', { application_status: 'applied', applied_at: daysAgo(12), application_status_at: daysAgo(12) }), NOW)).toBe(true);
+    expect(needsFollowUp(job('b', { application_status: 'applied', applied_at: daysAgo(3), application_status_at: daysAgo(3) }), NOW)).toBe(false);
+    expect(needsFollowUp(job('c', { application_status: 'interview', applied_at: daysAgo(20), application_status_at: daysAgo(15) }), NOW)).toBe(false);
+    expect(needsFollowUp(job('d', { status: 'expired', application_status: 'applied', applied_at: daysAgo(20), application_status_at: daysAgo(20) }), NOW)).toBe(false);
+  });
+
+  it('monta o funil, as vagas pendentes e as finalizadas', () => {
+    const data = applicationsData([
+      job('a', { application_status: 'applied', applied_at: daysAgo(12), application_status_at: daysAgo(12) }),
+      job('b', { application_status: 'offer', applied_at: daysAgo(20), application_status_at: daysAgo(2) }),
+      job('c', { application_status: 'rejected', applied_at: daysAgo(30), application_status_at: daysAgo(9) }),
+      job('d', { published_at: daysAgo(2) }, { score: 9 }),
+      job('e', { published_at: daysAgo(1) }, { score: 7 }),
+      job('f', { published_at: daysAgo(30) }),
+      job('g', { status: 'expired' }),
+      toMsg(row({ id: 'n' }), NOW)
+    ], NOW);
+    expect(data.funnel).toEqual({ applied: 3, interview: 1, offer: 1, closed: 1 });
+    expect(data.active.map((m) => m.id)).toEqual(['b', 'a']);
+    expect(data.followUp.map((m) => m.id)).toEqual(['a']);
+    expect(data.finished.map((m) => m.id)).toEqual(['c']);
+    expect(data.pending.map((m) => m.id)).toEqual(['d', 'e']);
+  });
+
+  it('mostra o prazo de inscrição', () => {
+    expect(deadlineLabel(job('a', {}, { application_deadline: '2026-12-20T12:00:00Z' }), NOW)).toBe('Inscrições até 20/12');
+    expect(deadlineLabel(job('b', {}, { application_deadline: '2026-12-01T12:00:00Z' }), NOW)).toBe('Inscrições encerradas');
+    expect(deadlineLabel(job('c'), NOW)).toBeUndefined();
   });
 });

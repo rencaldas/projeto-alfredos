@@ -45,8 +45,21 @@ export function demoRows(): InboxRow[] {
         interest_areas: 'Desenvolvimento front-end, experiência do usuário, aplicações web',
         about_you: 'Tenho interesse em transformar problemas reais em interfaces simples de usar.\n\nNos meus projetos, trabalho com JavaScript e React e valido as decisões com testes.'
       },
-      attention_points: ['Confirmar o nível de inglês pedido.']
+      attention_points: ['Confirmar o nível de inglês pedido.'],
+      application_deadline: inDays(6)
     }),
+    row('secretario', 'job', 300, 'Estágio em Desenvolvimento Web', 'Pede JavaScript e Git, que estão no seu perfil.', {
+      company: 'Nuvem Carioca', location: 'Híbrido · Rio de Janeiro', work_mode: 'Híbrido', contract_type: 'Estágio', score: 9,
+      reason: 'Pede JavaScript e Git, que estão no seu perfil.', url: 'https://github.com/backend-br/vagas/issues/1'
+    }, { read_at: ago(290), application_status: 'applied', applied_at: ago(288), application_status_at: ago(288) }),
+    row('secretario', 'job', 200, 'Analista de Suporte Júnior', 'Combina com a sua experiência em atendimento e help desk.', {
+      company: 'Atlântico Sistemas', location: 'Remoto', work_mode: 'Remoto', contract_type: 'Efetivo (CLT)', score: 7,
+      reason: 'Combina com a sua experiência em atendimento e help desk.', url: 'https://portal.gupy.io/'
+    }, { read_at: ago(190), application_status: 'interview', applied_at: ago(180), application_status_at: ago(30) }),
+    row('secretario', 'job', 400, 'Desenvolvedor Python Júnior', 'Boa base em Python, mas pede Django.', {
+      company: 'Baía Dados', location: 'Remoto', work_mode: 'Remoto', contract_type: 'PJ', score: 7,
+      reason: 'Boa base em Python, mas pede Django.', url: 'https://portal.gupy.io/'
+    }, { status: 'expired', read_at: ago(390), application_status: 'rejected', applied_at: ago(380), application_status_at: ago(100) }),
     row('jornalista', 'news', 3, 'Node.js anuncia melhorias para aplicações', 'Mudanças no runtime facilitam diagnóstico e manutenção de serviços em produção.', {
       source: 'Node.js Blog', category: 'Linguagens e frameworks', score: 9, url: 'https://nodejs.org/en/blog',
       why_it_matters: 'Afeta a observabilidade e o custo de manutenção de projetos Node em uso diário.',
@@ -56,10 +69,30 @@ export function demoRows(): InboxRow[] {
       store: 'Epic Games Store', platforms: 'PC, Epic Games Store', url: 'https://store.epicgames.com/',
       thumbnail: 'https://www.gamerpower.com/offers/1b/6b0857f437cbd.jpg', ends_at: inDays(4)
     }),
-    row('gamer', 'game', 22, 'Hollow Knight', '97% de 187.875 análises positivas na Steam. Nota 87 no Metacritic.', {
-      offer: 'discount', store: 'Steam', platforms: 'PC, Steam', url: 'https://store.steampowered.com/app/367520/',
+    row('gamer', 'game', 2, 'Hollow Knight', 'Da sua lista de desejos: R$ 23,49 (-50%) na GOG. Também em promoção: Steam (R$ 23,49) e Humble Store (R$ 43,09).', {
+      offer: 'wishlist', store: 'GOG', platforms: 'PC', url: 'https://www.gog.com/en/game/hollow_knight',
       thumbnail: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/header.jpg', ends_at: null,
-      price: 'R$ 23,49', regular_price: 'R$ 46,99', discount: 50, rating: 97, reviews: 187875, metacritic: 87, historical_low: true
+      price: 'R$ 23,49', regular_price: 'R$ 46,99', discount: 50,
+      offers: [
+        { store: 'GOG', price: 'R$ 23,49', regular_price: 'R$ 46,99', discount: 50, url: 'https://www.gog.com/en/game/hollow_knight' },
+        { store: 'Steam', price: 'R$ 23,49', regular_price: 'R$ 46,99', discount: 50, url: 'https://store.steampowered.com/app/367520/' },
+        { store: 'Humble Store', price: 'R$ 43,09', regular_price: 'R$ 86,19', discount: 50, url: 'https://www.humblebundle.com/store/hollow-knight' }
+      ]
+    }),
+    row('gamer', 'game', 4, 'PRAGMATA', 'Menor preço já visto. Da sua lista de desejos: R$ 154,90 (-40%) na Nuuvem. Também em promoção: Steam (R$ 170,94), Fanatical (R$ 198,14), WinGameStore (R$ 206,18) e mais 3 lojas.', {
+      offer: 'wishlist', store: 'Nuuvem', platforms: 'PC', url: 'https://www.nuuvem.com/br-pt/item/pragmata',
+      thumbnail: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3357650/e32e168b25ed68a0cf6264c220c07e96c2abfb56/header.jpg', ends_at: null,
+      price: 'R$ 154,90', regular_price: 'R$ 259,00', discount: 40, historical_low: true,
+      offers: [
+        { store: 'Nuuvem', price: 'R$ 154,90', regular_price: 'R$ 259,00', discount: 40, url: 'https://www.nuuvem.com/br-pt/item/pragmata' },
+        { store: 'Steam', price: 'R$ 170,94', regular_price: 'R$ 259,00', discount: 34, url: 'https://store.steampowered.com/app/3357650/' },
+        { store: 'Fanatical', price: 'R$ 198,14', regular_price: 'R$ 348,00', discount: 43, url: 'https://www.fanatical.com/en/game/pragmata' }
+      ]
+    }),
+    row('gamer', 'game', 22, 'Celeste', '96% de 98.000 análises positivas na Steam. Nota 92 no Metacritic.', {
+      offer: 'discount', store: 'Steam', platforms: 'PC, Steam', url: 'https://store.steampowered.com/app/504230/',
+      thumbnail: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/header.jpg', ends_at: null,
+      price: 'R$ 9,24', regular_price: 'R$ 36,99', discount: 75, rating: 96, reviews: 98000, metacritic: 92
     }),
     row('jornalista', 'news', 26, 'GitHub amplia recursos de segurança para Actions', 'Nova opção ajuda a detectar vazamentos em logs de execução dos workflows.', {
       source: 'GitHub Changelog', category: 'Segurança', score: 8, url: 'https://github.blog/changelog/',
@@ -79,7 +112,7 @@ export function demoRows(): InboxRow[] {
 export function demoRuns(): BotRun[] {
   return [
     { bot: 'jornalista', status: 'success', started_at: ago(1), finished_at: ago(1), published_count: 2 },
-    { bot: 'gamer', status: 'success', started_at: ago(20), finished_at: ago(20), published_count: 1 },
+    { bot: 'gamer', status: 'success', started_at: ago(1), finished_at: ago(1), published_count: 1 },
     { bot: 'sentinela', status: 'success', started_at: ago(1), finished_at: ago(1), published_count: 1 },
     { bot: 'secretario', status: 'success', started_at: ago(2), finished_at: ago(2), published_count: 1 }
   ];
