@@ -22,6 +22,9 @@ A pasta `android/` é o projeto Android que empacota esta interface (ID `dev.ren
 1. `npm run android:sync`: compila a interface e copia para o projeto Android.
 2. `cd android` e `gradlew.bat assembleDebug` (Windows) ou `./gradlew assembleDebug`.
 3. O APK de teste sai em `android/app/build/outputs/apk/debug/app-debug.apk`.
+   Uma cópia com a versão no nome fica em `android/apks/alfredos-<versão>-build<N>.apk`, e as anteriores continuam lá.
+
+A versão do APK vem do `version` do `package.json` (suba ao lançar algo novo) e o build é o número de commits do Git, que sempre cresce, então o Android aceita instalar por cima. Ela aparece no fim dos Ajustes do app e em Informações do app no Android.
 
 Crie `android/local.properties` com `sdk.dir=` apontando para o SDK (o arquivo não vai para o Git).
 O push precisa do `android/app/google-services.json` do Firebase, que também não vai para o Git. O código nativo fica em `android/app/src/main/java/dev/rencaldas/alfredos/`: `PushService` (notificações, ações, horário silencioso), `SecureVault` (sessão no Keystore com a digital), os widgets (`SummaryWidget`, `InboxWidget`, `GameWidget`, `GitHubWidget`) e o gráfico do GitHub na tela de bloqueio (`LockScreenCard`, `LockWallpaper`). Os testes nativos rodam com `gradlew.bat testDebugUnitTest`.

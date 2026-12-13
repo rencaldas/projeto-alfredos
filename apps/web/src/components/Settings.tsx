@@ -364,6 +364,10 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
           <button className="primary-btn danger" type="button" onClick={askSignOut}><Icon name="i-logout" />Sair da conta</button>
         </section>
       )}
+
+      <p className="settings-hint settings-hint-flat app-version">
+        Versão {__APP_VERSION__} · build {__APP_BUILD__}{__APP_COMMIT__ && ` · ${__APP_COMMIT__}`}
+      </p>
     </div>
   );
 }

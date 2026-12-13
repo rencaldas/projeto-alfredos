@@ -648,6 +648,7 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .settings-card h2 { margin: 0; font: 700 18px/1.2 "Space Grotesk", sans-serif; letter-spacing: -.03em; }
 .settings-hint { margin: -8px 0 0; color: var(--muted); font-size: 13px; }
 .settings-hint-flat { margin: 0; line-height: 1.5; }
+.app-version { text-align: center; font-size: 12px; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .wall-options { display: grid; gap: 10px; }
 .quiet-hours { display: flex; gap: 10px; }
