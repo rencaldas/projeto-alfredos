@@ -10,6 +10,21 @@ export const Icon = ({ name }: { name: string }) => (
   <svg aria-hidden="true"><use href={`#${ICONS[name] ?? name}`} /></svg>
 );
 
+/** Cabeçalho das vitrines do painel. `flag` diz por que a vitrine subiu na ordem. */
+export function SectionHead({ id, title, note, flag, action }: { id: string; title: string; note: string; flag?: string; action?: ReactNode }) {
+  const heading = <h2 id={id}>{title}{flag && <span className="section-flag">{flag}</span>}</h2>;
+  if (!action) return <div className="section-head">{heading}<p>{note}</p></div>;
+  return <div className="section-head"><div>{heading}<p>{note}</p></div>{action}</div>;
+}
+
+/** Vitrine sem nada: continua no painel e diz que está vazia de verdade. */
+export const DashEmpty = ({ icon, title, text }: { icon: string; title: string; text: string }) => (
+  <div className="dash-empty">
+    <Icon name={icon} />
+    <span><strong>{title}</strong><small>{text}</small></span>
+  </div>
+);
+
 export function Badge({ bot, size = '' }: { bot: BotKey; size?: '' | 'sm' }) {
   const name = `Alfredo ${LABELS[bot]}`;
   return (
