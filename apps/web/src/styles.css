@@ -818,3 +818,8 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 }
 .section-flag { white-space: nowrap; }
 @media (max-width: 620px) { .section-flag { display: table; margin: 6px 0 0; } }
+
+/* Vitrine de jogos grátis do Gamer */
+.free-shelf .shelf-head { flex-wrap: wrap; }
+.free-shelf .shelf-head .pulse { background: #7bb52b; }
+.shelf .dash-empty { margin-top: 2px; }
