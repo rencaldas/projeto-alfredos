@@ -229,11 +229,15 @@ export function visibleMessages(all: Msg[], v: ViewFilter): Msg[] {
     .sort((a, b) => (v.sort === 'oldest' ? a.at.valueOf() - b.at.valueOf() : b.at.valueOf() - a.at.valueOf()));
 }
 
-export function shelves(visible: Msg[], pinned: Set<string>, { splitWishlist = false } = {}) {
+export const isFreeGame = (m: Msg) => m.kind === 'game' && !isSale(m);
+
+export function shelves(visible: Msg[], pinned: Set<string>, { splitWishlist = false, splitFree = false } = {}) {
   const wishlist = splitWishlist ? visible.filter((m) => !m.expired && isWishlist(m)) : [];
-  const current = visible.filter((m) => !m.expired && !wishlist.includes(m));
+  const free = splitFree ? visible.filter((m) => !m.expired && isFreeGame(m)) : [];
+  const current = visible.filter((m) => !m.expired && !wishlist.includes(m) && !free.includes(m));
   return {
     wishlist,
+    free,
     fresh: current.filter((m) => !m.read || pinned.has(m.id)),
     seen: current.filter((m) => m.read && !pinned.has(m.id)),
     ended: visible.filter((m) => m.expired)

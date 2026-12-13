@@ -6,7 +6,7 @@ import {
 import { Link } from 'react-router';
 import { useSetState } from '../lib/data';
 import { APPLICATIONS_PATH } from '../lib/routes';
-import { Badge, CardMedia, DealTag, Icon, useToast } from './ui';
+import { Badge, CardMedia, DashEmpty, DealTag, Icon, useToast } from './ui';
 import { Detail } from './Detail';
 import { swipeEntering } from '../lib/swipeNav';
 
@@ -43,7 +43,10 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const anchor = useRef<{ id: string; top: number } | null>(null);
 
   const visible = useMemo(() => visibleMessages(messages, { category, bot, filter, query, sort, pinned }), [messages, category, bot, filter, query, sort, pinned]);
-  const { wishlist, fresh, seen, ended } = shelves(visible, pinned, { splitWishlist: category === 'game' || category === 'all' });
+  const splitGames = category === 'game' || category === 'all';
+  const { wishlist, free, fresh, seen, ended } = shelves(visible, pinned, { splitWishlist: splitGames, splitFree: splitGames });
+  // Na tela do Gamer, sem busca nem filtro, as vitrines de jogos aparecem mesmo vazias e dizem que não há nada.
+  const showEmptyGames = category === 'game' && filter === 'all' && !query.trim();
   const byId = (id: string) => messages.find((m) => m.id === id);
 
   useEffect(() => { const t = window.setTimeout(() => setAnimate(false), 900); return () => window.clearTimeout(t); }, []);
@@ -231,10 +234,10 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     );
   };
 
-  const shelf = (label: string, list: Msg[], readShelf: boolean, extra = '', note = '') => list.length > 0 && (
+  const shelf = (label: string, list: Msg[], readShelf: boolean, extra = '', note = '', empty?: { title: string; text: string }) => (list.length > 0 || empty) && (
     <section className={`shelf ${readShelf ? 'read-shelf' : ''} ${extra}`}>
       <div className="shelf-head">{!readShelf && <span className="pulse" aria-hidden="true" />}<h2>{label}</h2><span className="shelf-count">{list.length}</span>{note && <span className="shelf-note">{note}</span>}</div>
-      <div className="shelf-grid">{list.map(card)}</div>
+      {list.length > 0 ? <div className="shelf-grid">{list.map(card)}</div> : empty && <DashEmpty icon="i-game" title={empty.title} text={empty.text} />}
     </section>
   );
 
@@ -286,9 +289,12 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
       <div>
         {visible.length > 0 ? (
           <>
-            {shelf('Sua lista de desejos', wishlist, false, 'wish-shelf', 'Jogos que você quer, em promoção agora em qualquer loja')}
-            {shelf('Novas', fresh, false)}
-            {shelf('Já lidas', seen, true)}
+            {shelf('Sua lista de desejos', wishlist, false, 'wish-shelf', 'Jogos que você quer, em promoção agora em qualquer loja',
+              showEmptyGames ? { title: 'Nenhum jogo da sua lista em promoção', text: 'Quando um jogo da sua lista de desejos da Steam entrar em promoção em qualquer loja, ele aparece aqui.' } : undefined)}
+            {shelf('Jogos grátis', free, false, 'free-shelf', 'Jogos de graça por tempo limitado na Epic, na Steam e na GOG',
+              showEmptyGames ? { title: 'Nenhum jogo grátis agora', text: 'O Alfredo Gamer procura a cada 30 minutos. Quando achar um jogo de graça, ele aparece aqui.' } : undefined)}
+            {shelf(category === 'game' ? 'Promoções novas' : 'Novas', fresh, false)}
+            {shelf(category === 'game' ? 'Promoções já lidas' : 'Já lidas', seen, true)}
             {shelf(category === 'job' ? 'Vagas encerradas' : category === 'game' ? 'Ofertas encerradas' : 'Encerradas', ended, true, 'ended-shelf')}
           </>
         ) : (
