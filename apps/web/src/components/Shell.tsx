@@ -4,18 +4,21 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Category, type Msg } from '../lib/model';
 import { isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
-import { listPath, pathFor } from '../lib/routes';
+import { PROFILE_PATH, listPath, pathFor } from '../lib/routes';
 import { enterPage, usePageSwipe } from '../lib/swipeNav';
 import { Badge, Icon } from './ui';
 
 interface ShellProps {
-  category: Category | 'settings' | 'applications';
+  category: Category | 'settings' | 'applications' | 'profile';
   activeBot?: BotKey | null;
   messages: Msg[];
   children: ReactNode;
 }
 
-const TABS: Category[] = ['dashboard', 'all', 'saved', 'archived'];
+type Tab = Category | 'profile';
+const TABS: Tab[] = ['dashboard', 'all', 'profile', 'saved', 'archived'];
+const tabPath = (key: Tab) => (key === 'profile' ? PROFILE_PATH : pathFor(key));
+const tabLabel = (key: Tab) => (key === 'profile' ? 'Perfil' : key === 'archived' ? 'Arquivo' : LABELS[key]);
 const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
 
 export function Shell({ category, activeBot = null, messages, children }: ShellProps) {
@@ -25,14 +28,14 @@ export function Shell({ category, activeBot = null, messages, children }: ShellP
   const currentBot = isBot(category) ? category : inList ? activeBot : null;
 
   const top = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-  const go = (key: Category) => { navigate(pathFor(key)); top(); };
+  const go = (key: Tab) => { navigate(tabPath(key)); top(); };
   const showBot = (bot: BotKey | null) => {
     if (inList) navigate(listPath(category as 'saved' | 'archived', bot), { replace: true });
     else navigate(pathFor(bot ?? 'all'));
     top();
   };
   const pickBot = (bot: BotKey) => showBot(bot === currentBot ? null : bot);
-  const tabActive = (key: Category) => key === category || (key === 'all' && isBot(category));
+  const tabActive = (key: Tab) => key === category || (key === 'all' && isBot(category));
   const dock = isNative && showBots;
   const client = useQueryClient();
   const { pull, busy } = usePullToRefresh(async () => {
@@ -43,7 +46,7 @@ export function Shell({ category, activeBot = null, messages, children }: ShellP
   const main = useRef<HTMLElement>(null);
   usePageSwipe(main, TABS.findIndex(tabActive), TABS.length, (index) => {
     tapFeedback();
-    navigate(pathFor(TABS[index]));
+    navigate(tabPath(TABS[index]));
     window.scrollTo({ top: 0, behavior: 'instant' });
   });
   useLayoutEffect(() => (main.current ? enterPage(main.current) : undefined), [category]);
@@ -66,6 +69,9 @@ export function Shell({ category, activeBot = null, messages, children }: ShellP
             </button>
             <button className={`top-tab${tabActive('all') ? ' active' : ''}`} type="button" aria-current={tabActive('all') ? 'page' : undefined} onClick={() => go('all')}>
               <Icon name="all" />Mensagens<span className="count">{unreadCount(messages)}</span>
+            </button>
+            <button className={`top-tab${tabActive('profile') ? ' active' : ''}`} type="button" aria-current={tabActive('profile') ? 'page' : undefined} onClick={() => go('profile')}>
+              <Icon name="profile" />Perfil
             </button>
           </nav>
           <nav className="nav-bots" aria-label="Alfredos">
@@ -128,7 +134,7 @@ export function Shell({ category, activeBot = null, messages, children }: ShellP
       <nav className="bottom-nav" aria-label="Navegação">
         {TABS.map((key) => (
           <button key={key} type="button" className={tabActive(key) ? 'active' : ''} aria-current={tabActive(key) ? 'page' : undefined} onClick={() => go(key)}>
-            <Icon name={key} /><span>{key === 'archived' ? 'Arquivo' : LABELS[key]}</span>
+            <Icon name={key} /><span>{tabLabel(key)}</span>
           </button>
         ))}
       </nav>
