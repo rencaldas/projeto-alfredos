@@ -92,6 +92,11 @@ const db = {
     const { error } = await supabase.from('bot_state').upsert({ owner_id: owner, bot, name, value }, { onConflict: 'owner_id,bot,name' });
     if (error) throw error;
   },
+  async putProfile(owner: string, source: string, value: Record<string, unknown>) {
+    const { error } = await supabase.from('profile_snapshots')
+      .upsert({ owner_id: owner, source, data: value, fetched_at: new Date().toISOString() }, { onConflict: 'owner_id,source' });
+    if (error) throw error;
+  },
   async recordRun(owner: string, run: Record<string, unknown>) {
     const { data, error } = await supabase.rpc('record_bot_run', {
       p_owner: owner,

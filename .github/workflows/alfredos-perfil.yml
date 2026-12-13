@@ -1,0 +1,38 @@
+name: Alfredos Perfil
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alfredos-perfil
+  cancel-in-progress: true
+
+jobs:
+  atualizar-perfil:
+    name: Atualizar GitHub e Steam no Perfil
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar bot
+        uses: ./.github/actions/preparar-bot
+        with:
+          ingest-url: ${{ secrets.ALFREDOS_INGEST_URL }}
+          ingest-secret: ${{ secrets.ALFREDOS_INGEST_SECRET }}
+
+      - name: Atualizar o Perfil
+        run: npm run alfredos:perfil
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PERFIL_GITHUB: ${{ vars.PERFIL_GITHUB }}
+          STEAM_PERFIL: ${{ vars.STEAM_PERFIL }}
+          ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
+          ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}

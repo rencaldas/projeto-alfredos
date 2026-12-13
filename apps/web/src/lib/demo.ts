@@ -1,4 +1,5 @@
 import type { BotRun, InboxRow } from './model';
+import type { ContributionDay, ProfileData } from './profile';
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
@@ -116,4 +117,74 @@ export function demoRuns(): BotRun[] {
     { bot: 'sentinela', status: 'success', started_at: ago(1), finished_at: ago(1), published_count: 1 },
     { bot: 'secretario', status: 'success', started_at: ago(2), finished_at: ago(2), published_count: 1 }
   ];
+}
+
+export function demoProfile(): ProfileData {
+  const today = new Date();
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const days: ContributionDay[] = [];
+  for (let back = 370; back >= 0; back -= 1) {
+    const date = new Date(today.valueOf() - back * 86_400_000).toISOString().slice(0, 10);
+    const weekend = [0, 6].includes(new Date(`${date}T12:00:00Z`).getUTCDay());
+    const roll = random();
+    const count = roll < (weekend ? 0.55 : 0.25) ? 0 : Math.round(roll * (back < 60 ? 14 : 8));
+    days.push([date, count === 0 ? 0 : count < 3 ? 1 : count < 6 ? 2 : count < 9 ? 3 : 4, count]);
+  }
+  const repo = (name: string, description: string, language: string, color: string, stars: number, hours: number) => ({
+    name, description, url: `https://github.com/rencaldas/${name}`, stars, forks: 0, language, color, pushed_at: ago(hours)
+  });
+  const repos = [
+    repo('projeto-alfredos', 'Quatro bots que leem a internet por você e entregam tudo numa caixa só.', 'JavaScript', '#f1e05a', 4, 2),
+    repo('portfolio-app', 'Meu portfólio com projetos, stack e contato.', 'TypeScript', '#3178c6', 2, 70),
+    repo('estudos-react', 'Exercícios e anotações de React e testes.', 'TypeScript', '#3178c6', 1, 300),
+    repo('bot-discord', 'Bot de Discord para avisar promoções de jogos.', 'Python', '#3572A5', 0, 900)
+  ];
+  return {
+    profile: {
+      display_name: 'Renato Caldas',
+      headline: 'Desenvolvedor front-end · React, TypeScript e automação',
+      bio: 'Construo apps e bots que resolvem problemas do dia a dia. Hoje estudo testes, acessibilidade e Supabase.',
+      location: 'Rio de Janeiro, Brasil',
+      links: [
+        { kind: 'linkedin', label: '', url: 'https://www.linkedin.com/in/exemplo/' },
+        { kind: 'email', label: '', url: 'mailto:exemplo@exemplo.com' },
+        { kind: 'site', label: 'Portfólio', url: 'https://exemplo.com/' }
+      ]
+    },
+    github: {
+      fetchedAt: new Date(Date.now() - 40 * 60_000),
+      data: {
+        login: 'rencaldas', name: 'Renato Caldas', avatar: '', bio: 'Front-end e automação', company: '', blog: '', location: 'Rio de Janeiro',
+        twitter: '', url: 'https://github.com/rencaldas', followers: 18, following: 25, public_repos: 13, created_at: '2021-03-02T12:00:00Z', stars: 7,
+        languages: [
+          { name: 'TypeScript', repos: 5, color: '#3178c6' }, { name: 'JavaScript', repos: 4, color: '#f1e05a' },
+          { name: 'Python', repos: 2, color: '#3572A5' }, { name: 'CSS', repos: 2, color: '#563d7c' }
+        ],
+        pinned: true,
+        repos,
+        recent: repos.slice(0, 3),
+        contributions: (() => {
+          const total = days.reduce((sum, day) => sum + day[2], 0);
+          const best = days.reduce((top, day) => (day[2] > top[2] ? day : top), days[0]);
+          return { total, days, streak: 6, longest: 19, best: { date: best[0], count: best[2] }, active_days: days.filter((day) => day[2] > 0).length };
+        })()
+      }
+    },
+    steam: {
+      fetchedAt: new Date(Date.now() - 3 * 3_600_000),
+      data: {
+        id: '76561190000000000', name: 'rencaldas', avatar: '', url: 'https://steamcommunity.com/id/exemplo/', custom_url: 'exemplo',
+        member_since: '12 de março de 2014', location: 'Brasil', summary: '', state: 'online', public: true, wishlist: 42,
+        games: [
+          { name: 'Hades II', url: 'https://store.steampowered.com/app/1145350/', appid: '1145350', image: 'https://cdn.cloudflare.steamstatic.com/steam/apps/1145350/capsule_184x69.jpg', hours_2wk: 9.4, hours_total: 61.2 },
+          { name: 'Balatro', url: 'https://store.steampowered.com/app/2379780/', appid: '2379780', image: 'https://cdn.cloudflare.steamstatic.com/steam/apps/2379780/capsule_184x69.jpg', hours_2wk: 3.1, hours_total: 120.5 },
+          { name: 'Hollow Knight', url: 'https://store.steampowered.com/app/367520/', appid: '367520', image: 'https://cdn.cloudflare.steamstatic.com/steam/apps/367520/capsule_184x69.jpg', hours_2wk: 0.8, hours_total: 48 }
+        ]
+      }
+    },
+    posts: [
+      { id: 'demo-post-1', urn: 'urn:li:activity:7200000000000000000', url: 'https://www.linkedin.com/feed/update/urn:li:activity:7200000000000000000/', note: '', created_at: ago(48) }
+    ]
+  };
 }

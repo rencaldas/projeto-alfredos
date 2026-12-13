@@ -48,7 +48,7 @@ Um único código (React + TypeScript + Vite) em três lugares:
 | Navegador | https://alfredos-caixa.pages.dev, com login |
 | Android | App com Capacitor e código nativo em Java para push, widgets e cofre da sessão |
 
-**Na interface:** a tela **Início** com as vitrines sempre na mesma ordem: a lista de desejos, Em foco (um jogo sempre no destaque grande, com o não lido antes do lido), o resumo da semana, as candidaturas e a caixa com a saúde dos bots (mostra "Parado" quando um bot passa do horário esperado sem rodar). O que pede atenção (jogo grátis acabando, alerta alto, vaga com follow-up, bot com problema) ganha um aviso no título da vitrine, e a vitrine vazia continua na tela avisando que não há nada; caixa de entrada com as prateleiras Novas, Já lidas e Ofertas encerradas; busca, filtros, ordenação e ações em lote; Salvos e Arquivo; detalhe próprio para notícia, jogo, promoção, alerta, relatório e vaga (com botão **Copiar** nos textos da candidatura e a situação da candidatura); painel de **Candidaturas** com o funil, as vagas em andamento, as que pedem follow-up e as que esperam uma decisão; tema claro e escuro; atualização em tempo real.
+**Na interface:** a tela **Início** com as vitrines sempre na mesma ordem: a lista de desejos, Em foco (um jogo sempre no destaque grande, com o não lido antes do lido), o resumo da semana, as candidaturas e a caixa com a saúde dos bots (mostra "Parado" quando um bot passa do horário esperado sem rodar). O que pede atenção (jogo grátis acabando, alerta alto, vaga com follow-up, bot com problema) ganha um aviso no título da vitrine, e a vitrine vazia continua na tela avisando que não há nada; caixa de entrada com as prateleiras Novas, Já lidas e Ofertas encerradas; busca, filtros, ordenação e ações em lote; Salvos e Arquivo; detalhe próprio para notícia, jogo, promoção, alerta, relatório e vaga (com botão **Copiar** nos textos da candidatura e a situação da candidatura); painel de **Candidaturas** com o funil, as vagas em andamento, as que pedem follow-up e as que esperam uma decisão; tela **Perfil** com tudo sobre você (ver [Perfil](#perfil)); tema claro e escuro; atualização em tempo real.
 
 **No Android:**
 
@@ -122,7 +122,8 @@ Na aba **Variables**:
 | `DEALS_MIN_RATING` | `85` | Avaliação mínima na Steam, em % de análises positivas |
 | `DEALS_MIN_REVIEWS` | `10000` | Número mínimo de análises na Steam |
 | `DEALS_MAX_ITEMS` | `5` | Máximo de promoções novas por execução |
-| `STEAM_PERFIL` | vazio | Link do seu perfil da Steam (ou o SteamID64). Liga a vitrine da lista de desejos; a lista precisa estar pública |
+| `STEAM_PERFIL` | vazio | Link do seu perfil da Steam (ou o SteamID64). Liga a vitrine da lista de desejos e a parte de Jogos do Perfil; a lista precisa estar pública |
+| `PERFIL_GITHUB` | dono do repositório | Usuário do GitHub mostrado no Perfil |
 | `SENTINELA_TARGETS` | vazio | Alvos do Sentinela. Vazio lista os repositórios acessíveis pelo token. Aceita `org:minha-org`, `user:meu-user` ou `owner/repo`, separados por vírgula |
 | `SENTINELA_MAX_REPOS` | `100` | Limite de repositórios por execução |
 | `SENTINELA_MAX_ALERTS` | `25` | Limite de alertas inéditos por execução (os do mesmo repositório viram uma mensagem só) |
@@ -173,6 +174,7 @@ Os bots guardam o que já publicaram ou avaliaram no Supabase, na tabela `bot_st
 | Alfredo Gamer | `.github/workflows/alfredo-gamer.yml` | `25,55 * * * *` | A cada 30 minutos, nos minutos 25 e 55 |
 | Alfredo Sentinela | `.github/workflows/alfredo-sentinela.yml` | `0 9 * * *` | 06:00 em America/Sao_Paulo |
 | Alfredo Secretário | `.github/workflows/alfredo-secretario.yml` | `10,40 * * * *` | A cada 30 minutos, nos minutos 10 e 40 |
+| Perfil | `.github/workflows/alfredos-perfil.yml` | `17 */3 * * *` | A cada 3 horas, no minuto 17 |
 | Testes | `.github/workflows/ci.yml` | a cada PR e push na `main` | Bots, contrato, funções, banco e o app (testes e build) |
 | Manter agendamentos | `.github/workflows/manter-agendamentos.yml` | `0 12 1 * *` | Dia 1 de cada mês |
 
@@ -285,6 +287,19 @@ Como o repositório e os logs do Actions são públicos, o Secretário não exp�
 - Cada execução faz no máximo `1 + maxVagasComTextos` chamadas ao Gemini, e os textos param em `maxTextosPorDia` por dia, para caber na cota gratuita. Execuções sem vaga nova não chamam o Gemini.
 - A conferência de vaga aberta na Gupy lê a página pública da vaga, que não é uma API documentada. Quando a página muda de formato, o bot não encerra nada (trata como "não sei").
 - Trocar a chave do hash (`ALFREDO_SECRETARIO_HASH_KEY` ou, sem ela, `ALFREDO_SECRETARIO_BOT_TOKEN`) faz vagas vistas nos últimos dias reaparecerem uma vez.
+
+## Perfil
+
+A aba **Perfil** (`/perfil`) junta num lugar só o que os Alfredos sabem de você:
+
+- **Topo:** foto e nome do GitHub (ou os que você preencher em **Editar perfil**), uma linha sobre você, cidade, texto "Sobre" e os números do ano: contribuições, repositórios, estrelas, seguidores e posts.
+- **GitHub:** o gráfico de contribuições do último ano (igual ao do GitHub, nas cores do tema), sequência atual, maior sequência, dias com commit, melhor dia, as linguagens dos seus projetos e os projetos fixados (ou os mais recentes, sem token com GraphQL).
+- **LinkedIn:** o LinkedIn não tem API para ler os seus posts. Cole o link de cada post (o de **Copiar link do post**, o do feed ou o código **Incorporar**) e ele aparece incorporado, com imagem e reações. Até 100 posts.
+- **Contas e links:** LinkedIn, e-mail, portfólio, Instagram, YouTube, X, WhatsApp ou qualquer site, mais o GitHub e a Steam, que entram sozinhos. Só endereços `https://` e e-mails viram link.
+- **Carreira:** o funil das candidaturas, as vagas esperando você, a melhor aderência de vaga e o que o Sentinela vigia (repositórios, dependências e alertas abertos).
+- **Jogos:** tamanho da lista de desejos da Steam, jogos da lista em promoção, jogos grátis para pegar e os mais jogados nas últimas duas semanas.
+
+O workflow **Alfredos Perfil** (`npm run alfredos:perfil`) roda a cada 3 horas, lê a API pública do GitHub, o gráfico de contribuições e o perfil público da Steam, e grava um resumo em `profile_snapshots` pela função `ingest` (operação `profile_put`). O que você edita no app fica em `profiles` e `linkedin_posts`, só seu (RLS). Para testar sem publicar: `npm run alfredos:perfil -- --dry-run`.
 
 ## Como executar manualmente
 

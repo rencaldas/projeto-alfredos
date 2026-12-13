@@ -3,7 +3,7 @@ import { LABELS, mediaUrl, type BotKey, type Msg } from '../lib/model';
 import { storeLogo } from '../lib/storeLogos';
 
 const ICONS: Record<string, string> = {
-  dashboard: 'i-dashboard', all: 'i-inbox', news: 'i-news', game: 'i-game', security: 'i-shield', job: 'i-job', saved: 'i-bookmark', archived: 'i-archive'
+  dashboard: 'i-dashboard', all: 'i-inbox', news: 'i-news', game: 'i-game', security: 'i-shield', job: 'i-job', saved: 'i-bookmark', archived: 'i-archive', profile: 'i-user'
 };
 
 export const Icon = ({ name }: { name: string }) => (
