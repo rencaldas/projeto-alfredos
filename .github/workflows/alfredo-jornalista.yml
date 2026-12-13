@@ -2,15 +2,15 @@ name: Alfredo Jornalista
 
 on:
   schedule:
-    - cron: '7 * * * *'
+    - cron: '7 */2 * * *'
   workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: alfredo-jornalista
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   enviar-noticias:
@@ -22,20 +22,11 @@ jobs:
       - name: Baixar repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - name: Preparar bot
+        uses: ./.github/actions/preparar-bot
         with:
-          node-version: '24'
-
-      - name: Validar configuracao
-        run: |
-          if [ -z "${ALFREDOS_INGEST_URL}" ] || [ -z "${ALFREDOS_INGEST_SECRET}" ]; then
-            echo "::error::O app e o unico canal: configure ALFREDOS_INGEST_URL e ALFREDOS_INGEST_SECRET."
-            exit 1
-          fi
-        env:
-          ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
-          ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}
+          ingest-url: ${{ secrets.ALFREDOS_INGEST_URL }}
+          ingest-secret: ${{ secrets.ALFREDOS_INGEST_SECRET }}
 
       - name: Executar Alfredo Jornalista
         run: npm run alfredo:jornalista
@@ -46,18 +37,3 @@ jobs:
           NEWS_MAX_ITEMS: ${{ vars.NEWS_MAX_ITEMS }}
           ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
           ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}
-
-      - name: Versionar historico
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/state/news-history.json
-
-          if git diff --cached --quiet; then
-            echo "Historico sem alteracoes."
-            exit 0
-          fi
-
-          git commit -m "Atualiza historico do Alfredo Jornalista"
-          git pull --rebase origin "$GITHUB_REF_NAME"
-          git push origin HEAD:"$GITHUB_REF_NAME"
