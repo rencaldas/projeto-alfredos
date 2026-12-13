@@ -32,7 +32,16 @@ export function buildNewsMessage(item) {
       comments: discussion ? count(item.comments) : undefined,
       points: count(item.points),
       published_at: toIso(item.publishedAt),
-      media: item.image ? [{ url: item.image, type: 'image', alt: title }] : undefined
+      media: item.image ? [{ url: item.image, type: 'image', alt: title }] : undefined,
+      attachments: otherSources(item.outrasFontes)
     }
   };
+}
+
+function otherSources(list) {
+  const links = (Array.isArray(list) ? list : [])
+    .filter((other) => other?.link && /^https?:\/\//.test(other.link))
+    .slice(0, 6)
+    .map((other) => ({ title: clip(`${other.source}: ${other.title}`, 200), url: other.link, type: 'cobertura' }));
+  return links.length ? links : undefined;
 }
