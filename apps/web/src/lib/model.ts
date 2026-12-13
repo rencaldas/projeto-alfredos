@@ -13,7 +13,7 @@ export const FOLLOW_UP_DAYS = 10;
 export const BOT_KEYS: BotKey[] = ['game', 'news', 'job', 'security'];
 export const BOT_OF: Record<string, BotKey> = { jornalista: 'news', gamer: 'game', sentinela: 'security', secretario: 'job' };
 export const LABELS: Record<Category, string> = {
-  dashboard: 'Painel', all: 'Mensagens', news: 'Jornalista', game: 'Gamer', security: 'Sentinela', job: 'Secretário', saved: 'Salvos', archived: 'Arquivadas'
+  dashboard: 'Início', all: 'Mensagens', news: 'Jornalista', game: 'Gamer', security: 'Sentinela', job: 'Secretário', saved: 'Salvos', archived: 'Arquivadas'
 };
 export const TAGLINES: Record<BotKey, string> = {
   game: 'Caça jogos grátis e promoções boas para você',
@@ -310,53 +310,25 @@ export function dashboardData(all: Msg[], now = new Date()) {
 
 export type DashSection = 'wishlist' | 'week' | 'focus' | 'applications' | 'activity';
 
-export interface DashRank {
-  key: DashSection;
-  /** 3 pede atenção agora, 2 tem novidade não lida, 1 rotina, 0 vazia. */
-  weight: number;
-  /** Por que a vitrine subiu; só quando pede atenção. */
-  reason?: string;
-}
+/** Ordem fixa das vitrines do Início, igual na web e no Android. */
+export const DASH_SECTIONS: DashSection[] = ['wishlist', 'focus', 'week', 'applications', 'activity'];
 
 /**
- * Ordem das vitrines do painel: o que pede atenção sobe, a rotina e as vitrines vazias descem.
- * No empate vale a ordem fixa de antes, para o painel não trocar de lugar à toa.
+ * Avisos das vitrines do Início: o que pede atenção agora (jogo acabando, alerta alto, follow-up, bot com problema).
+ * O aviso aparece no título da vitrine e não muda a ordem.
  */
-export function dashboardOrder(all: Msg[], attention: number, { native = false, now = new Date() } = {}): DashRank[] {
+export function dashboardFlags(all: Msg[], attention: number, now = new Date()): Partial<Record<DashSection, string>> {
   const data = dashboardData(all, now);
   const apps = applicationsData(all, now);
-  const unreadSide = data.side.filter((m) => !m.read);
-  const highAlert = unreadSide.find((m) => m.kind === 'security_alert' && m.priority === 'high');
-  const hasJobs = all.some((m) => m.kind === 'job' && !m.archived);
-  const closingJob = apps.pending.find((m) => endsSoon(m, now));
-  const ranks: Record<DashSection, DashRank> = {
-    wishlist: data.wishlist.some((m) => !m.read && endsSoon(m, now))
-      ? { key: 'wishlist', weight: 3, reason: 'Promoção acabando' }
-      : { key: 'wishlist', weight: data.wishlist.some((m) => !m.read) ? 2 : data.wishlist.length ? 1 : 0 },
-    week: { key: 'week', weight: 1 },
-    focus: data.focus && !data.focus.read && endsSoon(data.focus, now)
-      ? { key: 'focus', weight: 3, reason: isSale(data.focus) ? 'Promoção acabando' : 'Grátis por pouco tempo' }
-      : highAlert
-        ? { key: 'focus', weight: 3, reason: 'Alerta de segurança alto' }
-        : { key: 'focus', weight: (data.focus && !data.focus.read) || unreadSide.length ? 2 : data.focus || data.side.length ? 1 : 0 },
-    applications: apps.followUp.length
-      ? { key: 'applications', weight: 3, reason: apps.followUp.length === 1 ? 'Uma vaga pede follow-up' : `${apps.followUp.length} vagas pedem follow-up` }
-      : closingJob
-        ? { key: 'applications', weight: 3, reason: 'Inscrições fechando' }
-        : { key: 'applications', weight: apps.pending.some((m) => !m.read) ? 2 : hasJobs ? 1 : 0 },
-    activity: attention > 0
-      ? { key: 'activity', weight: 3, reason: attention === 1 ? 'Um bot precisa de atenção' : `${attention} bots precisam de atenção` }
-      : { key: 'activity', weight: 1 }
-  };
-  const base: DashSection[] = native
-    ? ['wishlist', 'focus', 'week', 'applications', 'activity']
-    : ['wishlist', 'week', 'focus', 'applications', 'activity'];
-  return base.map((key) => ranks[key]).sort((a, b) => b.weight - a.weight);
-}
-
-export function greeting(now = new Date()) {
-  const hour = now.getHours();
-  return hour < 12 ? 'Bom dia!' : hour < 18 ? 'Boa tarde!' : 'Boa noite!';
+  const highAlert = data.side.find((m) => !m.read && m.kind === 'security_alert' && m.priority === 'high');
+  const flags: Partial<Record<DashSection, string>> = {};
+  if (data.wishlist.some((m) => !m.read && endsSoon(m, now))) flags.wishlist = 'Promoção acabando';
+  if (data.focus && !data.focus.read && endsSoon(data.focus, now)) flags.focus = isSale(data.focus) ? 'Promoção acabando' : 'Grátis por pouco tempo';
+  else if (highAlert) flags.focus = 'Alerta de segurança alto';
+  if (apps.followUp.length) flags.applications = apps.followUp.length === 1 ? 'Uma vaga pede follow-up' : `${apps.followUp.length} vagas pedem follow-up`;
+  else if (apps.pending.some((m) => endsSoon(m, now))) flags.applications = 'Inscrições fechando';
+  if (attention > 0) flags.activity = attention === 1 ? 'Um bot precisa de atenção' : `${attention} bots precisam de atenção`;
+  return flags;
 }
 
 export function phrase(m: Msg): string {

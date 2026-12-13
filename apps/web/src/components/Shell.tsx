@@ -12,14 +12,13 @@ interface ShellProps {
   category: Category | 'settings' | 'applications';
   activeBot?: BotKey | null;
   messages: Msg[];
-  host?: ReactNode;
   children: ReactNode;
 }
 
 const TABS: Category[] = ['dashboard', 'all', 'saved', 'archived'];
 const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
 
-export function Shell({ category, activeBot = null, messages, host, children }: ShellProps) {
+export function Shell({ category, activeBot = null, messages, children }: ShellProps) {
   const navigate = useNavigate();
   const inList = category === 'saved' || category === 'archived';
   const showBots = category === 'all' || inList || isBot(category);
@@ -58,12 +57,12 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
       </div>
       <header className={`topbar${isNative ? '' : ' show-bots'}`} id="topbar">
         <div className="topbar-inner">
-          <button className="brand" type="button" onClick={() => go('dashboard')} aria-label="alfredos, ir para o painel">
+          <button className="brand" type="button" onClick={() => go('dashboard')} aria-label="alfredos, ir para o início">
             <svg className="brand-logo" aria-hidden="true"><use href="#logo-alfredos" /></svg><span>alfredos</span>
           </button>
           <nav className="top-tabs" aria-label="Principal">
             <button className={`top-tab${tabActive('dashboard') ? ' active' : ''}`} type="button" aria-current={tabActive('dashboard') ? 'page' : undefined} onClick={() => go('dashboard')}>
-              <Icon name="dashboard" />Painel
+              <Icon name="dashboard" />Início
             </button>
             <button className={`top-tab${tabActive('all') ? ' active' : ''}`} type="button" aria-current={tabActive('all') ? 'page' : undefined} onClick={() => go('all')}>
               <Icon name="all" />Mensagens<span className="count">{unreadCount(messages)}</span>
@@ -90,7 +89,6 @@ export function Shell({ category, activeBot = null, messages, host, children }: 
       </header>
 
       <main ref={main} className={`content${dock ? ' has-dock' : ''}`} id="main">
-        {host}
         <nav className="bot-row" aria-label="Alfredos" hidden={!showBots || isNative}>
           {BOT_KEYS.map((key) => {
             const pool = messages.filter((m) => !m.archived && m.bot === key);

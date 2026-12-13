@@ -3,13 +3,13 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearch
 import { useQueryClient } from '@tanstack/react-query';
 import { isDemo, useBotRuns, useInbox, useRealtime, useSession } from './lib/data';
 import { supabase } from './lib/supabase';
-import { hideSplash, isNative, listenNative, syncStatusBar } from './lib/native';
+import { hideSplash, listenNative, syncStatusBar } from './lib/native';
 import { botFromSlug, categoryFromSlug } from './lib/routes';
 import { clearWidgets, pushWidgets, syncGithubOnce, useWidgetSync } from './lib/widgetSync';
 import { startPush, unregisterPush } from './lib/push';
 import type { Category } from './lib/model';
 import { Shell } from './components/Shell';
-import { Dashboard, Host } from './components/Dashboard';
+import { Dashboard } from './components/Dashboard';
 import { Inbox } from './components/Inbox';
 import { Login } from './components/Login';
 import { Settings } from './components/Settings';
@@ -78,7 +78,7 @@ function Screen({ category }: { category: Category | 'message' | 'settings' | 'a
   }
 
   return (
-    <Shell category={resolved} activeBot={listBot} messages={inbox.messages} host={resolved === 'dashboard' && !isNative && !inbox.isPending && !inbox.isError ? <Host messages={inbox.messages} /> : undefined}>
+    <Shell category={resolved} activeBot={listBot} messages={inbox.messages}>
       {content}
     </Shell>
   );
