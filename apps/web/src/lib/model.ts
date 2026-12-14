@@ -233,13 +233,13 @@ export const isFreeGame = (m: Msg) => m.kind === 'game' && !isSale(m);
 
 export function shelves(visible: Msg[], pinned: Set<string>, { splitWishlist = false, splitFree = false } = {}) {
   const wishlist = splitWishlist ? visible.filter((m) => !m.expired && isWishlist(m)) : [];
-  const free = splitFree ? visible.filter((m) => !m.expired && isFreeGame(m)) : [];
+  const free = splitFree ? visible.filter((m) => !m.expired && isFreeGame(m) && !m.read) : [];
   const current = visible.filter((m) => !m.expired && !wishlist.includes(m) && !free.includes(m));
   return {
     wishlist,
     free,
-    fresh: current.filter((m) => !m.read || pinned.has(m.id)),
-    seen: current.filter((m) => m.read && !pinned.has(m.id)),
+    fresh: current.filter((m) => !m.read || (pinned.has(m.id) && !(splitFree && isFreeGame(m)))),
+    seen: current.filter((m) => m.read && (!pinned.has(m.id) || (splitFree && isFreeGame(m)))),
     ended: visible.filter((m) => m.expired)
   };
 }

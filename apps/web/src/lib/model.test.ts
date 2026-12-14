@@ -303,11 +303,11 @@ describe('lista de desejos da Steam', () => {
     const free = toMsg(row({ id: 'f1', bot: 'gamer', kind: 'game', title: 'Grátis', payload: { offer: 'free', store: 'Epic Games Store', url: 'https://example.com/' } }), NOW);
     const oldFree = toMsg(row({ id: 'f0', bot: 'gamer', kind: 'game', title: 'Grátis sem tipo', read_at: '2026-12-11T13:00:00-03:00', payload: { url: 'https://example.com/' } }), NOW);
     const gone = toMsg(row({ id: 'f2', bot: 'gamer', kind: 'game', status: 'expired', payload: { offer: 'free' } }), NOW);
-    const split = shelves([wish, free, sale, oldFree, gone], new Set(), { splitWishlist: true, splitFree: true });
+    const split = shelves([wish, free, sale, oldFree, gone], new Set(['f0']), { splitWishlist: true, splitFree: true });
     expect(split.wishlist.map((m) => m.id)).toEqual(['w1']);
-    expect(split.free.map((m) => m.id)).toEqual(['f1', 'f0']);
+    expect(split.free.map((m) => m.id)).toEqual(['f1']);
     expect(split.fresh.map((m) => m.id)).toEqual(['s1']);
-    expect(split.seen).toEqual([]);
+    expect(split.seen.map((m) => m.id)).toEqual(['f0']);
     expect(split.ended.map((m) => m.id)).toEqual(['f2']);
     expect(shelves([free, sale], new Set()).free).toEqual([]);
   });
