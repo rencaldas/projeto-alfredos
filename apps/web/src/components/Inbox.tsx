@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  LABELS, cardKicker, dayLabel, isSale, isWishlist, plural, shelves, storeOffers, sourceOf, timeLabel, visibleMessages,
+  LABELS, cardKicker, dayLabel, gamePromotionShelves, isSale, isWishlist, plural, shelves, storeOffers, sourceOf, timeLabel, visibleMessages,
   type BotKey, type Category, type Msg, type StateField, type ViewFilter
 } from '../lib/model';
 import { Link } from 'react-router';
@@ -45,6 +45,12 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const visible = useMemo(() => visibleMessages(messages, { category, bot, filter, query, sort, pinned }), [messages, category, bot, filter, query, sort, pinned]);
   const splitGames = category === 'game' || category === 'all';
   const { wishlist, free, fresh, seen, ended } = shelves(visible, pinned, { splitWishlist: splitGames, splitFree: splitGames });
+  const freshPromotions = fresh.filter((m) => m.kind === 'game' && m.p.offer === 'discount');
+  const priceShelves = gamePromotionShelves(freshPromotions);
+  const popularPromotions = [...freshPromotions]
+    .sort((a, b) => Number(b.p.reviews ?? 0) - Number(a.p.reviews ?? 0) || Number(b.p.rating ?? 0) - Number(a.p.rating ?? 0))
+    .slice(0, 8);
+  const historicalLowPromotions = freshPromotions.filter((m) => m.p.historical_low === true);
   // Na tela do Gamer, sem busca nem filtro, as vitrines de jogos aparecem mesmo vazias e dizem que não há nada.
   const showEmptyGames = category === 'game' && filter === 'all' && !query.trim();
   const byId = (id: string) => messages.find((m) => m.id === id);
@@ -235,7 +241,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   };
 
   const shelf = (label: string, list: Msg[], readShelf: boolean, extra = '', note = '', empty?: { title: string; text: string }) => (list.length > 0 || empty) && (
-    <section className={`shelf ${readShelf ? 'read-shelf' : ''} ${extra}`}>
+    <section key={label} className={`shelf ${readShelf ? 'read-shelf' : ''} ${extra}`}>
       <div className="shelf-head">{!readShelf && <span className="pulse" aria-hidden="true" />}<h2>{label}</h2><span className="shelf-count">{list.length}</span>{note && <span className="shelf-note">{note}</span>}</div>
       {list.length > 0 ? <div className="shelf-grid">{list.map(card)}</div> : empty && <DashEmpty icon="i-game" title={empty.title} text={empty.text} />}
     </section>
@@ -289,11 +295,25 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
       <div>
         {visible.length > 0 ? (
           <>
-            {shelf('Sua lista de desejos', wishlist, false, 'wish-shelf', 'Jogos que você quer, em promoção agora em qualquer loja',
+            {shelf('Sua lista de desejos', wishlist, false, 'wish-shelf carousel-shelf', 'Jogos que você quer, em promoção agora em qualquer loja',
               showEmptyGames ? { title: 'Nenhum jogo da sua lista em promoção', text: 'Quando um jogo da sua lista de desejos da Steam entrar em promoção em qualquer loja, ele aparece aqui.' } : undefined)}
             {shelf('Jogos grátis', free, false, 'free-shelf', 'Jogos de graça por tempo limitado na Epic, na Steam e na GOG',
               showEmptyGames ? { title: 'Nenhum jogo grátis agora', text: 'O Alfredo Gamer procura a cada 30 minutos. Quando achar um jogo de graça, ele aparece aqui.' } : undefined)}
-            {shelf(category === 'game' ? 'Promoções novas' : 'Novas', fresh, false)}
+            {category === 'game'
+              ? fresh.length > 0 && (
+                <section className="game-promo-group" aria-labelledby="promo-title">
+                  <div className="shelf-head">
+                    <span className="pulse" aria-hidden="true" />
+                    <h2 id="promo-title">Promoções novas</h2>
+                    <span className="shelf-count">{freshPromotions.length}</span>
+                    <span className="shelf-note">As faixas são cumulativas; jogos baratos também aparecem nos limites maiores.</span>
+                  </div>
+                  {priceShelves.map(({ label, messages: items }) => shelf(label, items, false, 'carousel-shelf price-shelf'))}
+                  {shelf('Mais populares', popularPromotions, false, 'carousel-shelf popular-shelf', 'Ordenadas pelo número de avaliações na Steam')}
+                  {shelf('Menor preço histórico', historicalLowPromotions, false, 'carousel-shelf historical-shelf')}
+                </section>
+              )
+              : shelf('Novas', fresh, false)}
             {shelf(category === 'game' ? 'Promoções já lidas' : 'Já lidas', seen, true)}
             {shelf(category === 'job' ? 'Vagas encerradas' : category === 'game' ? 'Ofertas encerradas' : 'Encerradas', ended, true, 'ended-shelf')}
           </>
