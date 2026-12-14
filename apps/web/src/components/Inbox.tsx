@@ -6,7 +6,7 @@ import {
 import { Link } from 'react-router';
 import { useSetState } from '../lib/data';
 import { APPLICATIONS_PATH } from '../lib/routes';
-import { Badge, CardMedia, DashEmpty, DealTag, Icon, useToast, WishlistCardContent } from './ui';
+import { Badge, CarouselControls, CardCover, CardMedia, DashEmpty, DealTag, DragScroll, Icon, useToast, WishlistCardContent } from './ui';
 import { Detail } from './Detail';
 import { swipeEntering } from '../lib/swipeNav';
 
@@ -184,7 +184,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
       </>
     ) : deal ? (
       <>
-        <span className="deal-cover"><CardMedia m={m} /></span>
+        <span className="deal-cover"><CardCover m={m} /></span>
         {selectMode && <span className="select-check"><Icon name="i-check" /></span>}
         <span className="deal-copy">
           <span className="showcase-kicker">{isNew && <span className="new-tag">Nova</span>}{cardKicker(m)}</span>
@@ -246,12 +246,25 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     );
   };
 
-  const shelf = (label: string, list: Msg[], readShelf: boolean, extra = '', note = '', empty?: { title: string; text: string }) => (list.length > 0 || empty) && (
-    <section key={label} className={`shelf ${readShelf ? 'read-shelf' : ''} ${extra}`}>
-      <div className="shelf-head">{!readShelf && <span className="pulse" aria-hidden="true" />}<h2>{label}</h2><span className="shelf-count">{list.length}</span>{note && <span className="shelf-note">{note}</span>}</div>
-      {list.length > 0 ? <div className="shelf-grid">{list.map(card)}</div> : empty && <DashEmpty icon="i-game" title={empty.title} text={empty.text} />}
-    </section>
-  );
+  const shelf = (label: string, list: Msg[], readShelf: boolean, extra = '', note = '', empty?: { title: string; text: string }) => {
+    const isCarousel = extra.split(/\s+/).includes('carousel-shelf');
+    return (list.length > 0 || empty) && (
+      <section key={label} className={`shelf ${readShelf ? 'read-shelf' : ''} ${extra}`}>
+        <div className="shelf-head">
+          {!readShelf && <span className="pulse" aria-hidden="true" />}
+          <h2>{label}</h2>
+          <span className="shelf-count">{list.length}</span>
+          {note && <span className="shelf-note">{note}</span>}
+          {isCarousel && list.length > 1 && <CarouselControls scope=".shelf" label={label} />}
+        </div>
+        {list.length > 0
+          ? isCarousel
+            ? <DragScroll className="shelf-grid">{list.map(card)}</DragScroll>
+            : <div className="shelf-grid">{list.map(card)}</div>
+          : empty && <DashEmpty icon="i-game" title={empty.title} text={empty.text} />}
+      </section>
+    );
+  };
 
   return (
     <section className={`inbox${selectMode ? ' selecting' : ''}`}>
