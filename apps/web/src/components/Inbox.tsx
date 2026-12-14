@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  LABELS, cardKicker, dayLabel, gamePromotionShelves, isSale, isWishlist, plural, shelves, storeOffers, sourceOf, timeLabel, visibleMessages,
+  LABELS, cardKicker, dayLabel, gamePromotionShelves, isSale, isWishlist, plural, shelves, sourceOf, timeLabel, visibleMessages,
   type BotKey, type Category, type Msg, type StateField, type ViewFilter
 } from '../lib/model';
 import { Link } from 'react-router';
 import { useSetState } from '../lib/data';
 import { APPLICATIONS_PATH } from '../lib/routes';
-import { Badge, CardMedia, DashEmpty, DealTag, Icon, useToast } from './ui';
+import { Badge, CardMedia, DashEmpty, DealTag, Icon, useToast, WishlistCardContent } from './ui';
 import { Detail } from './Detail';
 import { swipeEntering } from '../lib/swipeNav';
 
@@ -168,15 +168,21 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const card = (m: Msg) => {
     const isOpen = open === m.id && !selectMode;
     const isNew = !m.read;
+    const wishlistCard = isWishlist(m);
     const i = index++;
-    const offer = m.kind === 'game' && !isWishlist(m) && !selectMode ? m.p.url ?? null : null;
+    const offer = m.kind === 'game' && !wishlistCard && !selectMode ? m.p.url ?? null : null;
     const deal = isSale(m);
     const dealNote = [
       m.p.store ? `na ${m.p.store}` : '',
-      isWishlist(m) ? (storeOffers(m).length > 1 ? `${storeOffers(m).length} lojas em promoção` : '') : m.p.rating ? `${m.p.rating}% positivas` : '',
+      m.p.rating ? `${m.p.rating}% positivas` : '',
       `${dayLabel(m.at).toLowerCase()} · ${timeLabel(m.at)}`
     ].filter(Boolean);
-    const head = deal ? (
+    const head = wishlistCard ? (
+      <>
+        <WishlistCardContent m={m} />
+        {selectMode && <span className="select-check"><Icon name="i-check" /></span>}
+      </>
+    ) : deal ? (
       <>
         <span className="deal-cover"><CardMedia m={m} /></span>
         {selectMode && <span className="select-check"><Icon name="i-check" /></span>}
@@ -226,9 +232,9 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     }
     return (
       <article key={m.id} data-card={m.id}
-        className={['showcase', deal && 'deal-card', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', isOpen && 'open', chosen.has(m.id) && 'chosen', m.expired && 'expired', !animate && 'still', snapId === m.id && 'snap'].filter(Boolean).join(' ')}
+        className={['showcase', wishlistCard && 'wish-card wish-message-card', deal && !wishlistCard && 'deal-card', `bot-${m.bot}`, isNew ? 'is-new' : 'is-read', isOpen && 'open', chosen.has(m.id) && 'chosen', m.expired && 'expired', !animate && 'still', snapId === m.id && 'snap'].filter(Boolean).join(' ')}
         style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}>
-        <button type="button" className="showcase-head" onClick={() => toggleCard(m.id)} aria-expanded={isOpen}
+        <button type="button" className={`showcase-head${wishlistCard ? ' wish-message-head' : ''}`} onClick={() => toggleCard(m.id)} aria-expanded={isOpen}
           aria-pressed={selectMode ? chosen.has(m.id) : undefined} aria-label={`${selectMode ? 'Selecionar' : isOpen ? 'Fechar' : 'Abrir'}: ${m.title}`}>
           {head}
           {!selectMode && <span className="showcase-chevron" aria-hidden="true"><Icon name="i-chevron" /></span>}
@@ -299,8 +305,11 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
               showEmptyGames ? { title: 'Nenhum jogo da sua lista em promoção', text: 'Quando um jogo da sua lista de desejos da Steam entrar em promoção em qualquer loja, ele aparece aqui.' } : undefined)}
             {shelf('Jogos grátis', free, false, 'free-shelf', 'Jogos de graça por tempo limitado na Epic, na Steam e na GOG',
               showEmptyGames ? { title: 'Nenhum jogo grátis agora', text: 'O Alfredo Gamer procura a cada 30 minutos. Quando achar um jogo de graça, ele aparece aqui.' } : undefined)}
-            {category === 'game'
-              ? fresh.length > 0 && (
+            {category === 'game' && (
+              <>
+                {shelf('Mais populares', popularPromotions, false, 'carousel-shelf popular-shelf', 'Ordenadas pelo número de avaliações na Steam')}
+                {shelf('Menor preço histórico', historicalLowPromotions, false, 'carousel-shelf historical-shelf')}
+                {fresh.length > 0 && (
                 <section className="game-promo-group" aria-labelledby="promo-title">
                   <div className="shelf-head">
                     <span className="pulse" aria-hidden="true" />
@@ -309,12 +318,12 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
                     <span className="shelf-note">As faixas são cumulativas; jogos baratos também aparecem nos limites maiores.</span>
                   </div>
                   {priceShelves.map(({ label, messages: items }) => shelf(label, items, false, 'carousel-shelf price-shelf'))}
-                  {shelf('Mais populares', popularPromotions, false, 'carousel-shelf popular-shelf', 'Ordenadas pelo número de avaliações na Steam')}
-                  {shelf('Menor preço histórico', historicalLowPromotions, false, 'carousel-shelf historical-shelf')}
                 </section>
-              )
-              : shelf('Novas', fresh, false)}
-            {shelf(category === 'game' ? 'Promoções já lidas' : 'Já lidas', seen, true)}
+                )}
+              </>
+            )}
+            {category !== 'game' && shelf('Novas', fresh, false)}
+            {shelf(category === 'game' ? 'Promoções já lidas' : 'Já lidas', seen, true, category === 'game' ? 'carousel-shelf' : '')}
             {shelf(category === 'job' ? 'Vagas encerradas' : category === 'game' ? 'Ofertas encerradas' : 'Encerradas', ended, true, 'ended-shelf')}
           </>
         ) : (

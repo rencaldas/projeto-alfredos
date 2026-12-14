@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { LABELS, mediaUrl, type BotKey, type Msg } from '../lib/model';
+import { LABELS, directLink, gameCta, isHistoricalLow, mediaUrl, storeOffers, type BotKey, type Msg } from '../lib/model';
 import { storeLogo } from '../lib/storeLogos';
 
 const ICONS: Record<string, string> = {
@@ -58,6 +58,22 @@ export function CardMedia({ m }: { m: Msg }) {
   const fallback = <span className="card-media feature-media-fallback" aria-hidden="true"><BotArtwork bot={m.bot} /></span>;
   const url = mediaUrl(m);
   return url ? <Img className="card-media" src={url} fallback={fallback} /> : fallback;
+}
+
+export function WishlistCardContent({ m }: { m: Msg }) {
+  const offers = storeOffers(m);
+  return (
+    <>
+      <span className="wish-cover"><CardMedia m={m} /></span>
+      <span className="wish-copy">
+        <span className="mini-kicker">{isHistoricalLow(m) ? 'Menor preço já visto' : `${m.p.discount ?? ''}% de desconto`}</span>
+        <strong>{m.title}</strong>
+        <span className="price-row"><b>{m.p.price}</b>{m.p.discount ? <em className="wish">-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</span>
+        <small>{[m.p.store ? `na ${m.p.store}` : '', offers.length > 1 ? `${offers.length} lojas em promoção` : ''].filter(Boolean).join(' · ')}</small>
+        <span className="wish-cta">{offers.length > 1 ? 'Comparar lojas' : gameCta(m)}<Icon name={directLink(m) ? 'i-external' : 'i-chevron'} /></span>
+      </span>
+    </>
+  );
 }
 
 export function Thumb({ m, bot }: { m?: Msg; bot: BotKey }) {
