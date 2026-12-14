@@ -15,10 +15,17 @@ const fcm = fcmAccount ? createFcmClient(fcmAccount) : null;
 const deps = {
   async recentOwned(userId: string, ids: string[]) {
     const since = new Date(Date.now() - DISMISS_WINDOW_MS).toISOString();
-    const { data, error } = await supabase.from('messages').select('id')
-      .eq('owner_id', userId).in('id', ids).gte('published_at', since);
+    const [{ data, error }, { data: grants, error: grantsError }] = await Promise.all([
+      supabase.from('messages').select('id, owner_id, bot')
+        .in('id', ids).gte('published_at', since),
+      supabase.from('bot_access').select('owner_id, bot').eq('member_id', userId)
+    ]);
     if (error) throw error;
-    return (data ?? []).map((row) => row.id as string);
+    if (grantsError) throw grantsError;
+    const allowed = new Set((grants ?? []).map((grant) => `${grant.owner_id}:${grant.bot}`));
+    return (data ?? [])
+      .filter((row) => row.owner_id === userId || allowed.has(`${row.owner_id}:${row.bot}`))
+      .map((row) => row.id as string);
   },
   async send(userId: string, data: Record<string, string>) {
     if (!fcm) return { devices: 0, sent: 0 };

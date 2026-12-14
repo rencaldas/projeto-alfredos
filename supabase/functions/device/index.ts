@@ -16,10 +16,15 @@ const deps = {
     return data ? { userId: data.user_id as string } : null;
   },
   async findMessage(userId: string, id: string) {
-    const { data, error } = await supabase.from('messages').select('id, bot, kind, title, summary, payload')
-      .eq('id', id).eq('owner_id', userId).maybeSingle();
+    const { data, error } = await supabase.from('messages').select('id, owner_id, bot, kind, title, summary, payload')
+      .eq('id', id).maybeSingle();
     if (error) throw error;
-    return data;
+    if (!data) return null;
+    if (data.owner_id === userId) return data;
+    const { data: grant, error: grantError } = await supabase.from('bot_access').select('owner_id')
+      .eq('owner_id', data.owner_id).eq('member_id', userId).eq('bot', data.bot).maybeSingle();
+    if (grantError) throw grantError;
+    return grant ? data : null;
   },
   async setState(userId: string, id: string, field: 'read' | 'saved', value: boolean) {
     const { data, error } = await supabase.rpc('set_message_state_for', { p_user: userId, p_message_ids: [id], p_field: field, p_value: value });
