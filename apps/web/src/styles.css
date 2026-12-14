@@ -269,6 +269,9 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .shelf.ended-shelf { margin-top: 56px; padding-top: 26px; border-top: 1px dashed var(--line); }
 .shelf.read-shelf .shelf-count { background: transparent; border: 1px solid var(--line); color: var(--muted); }
 .shelf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.carousel-shelf .shelf-grid { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+.carousel-shelf .shelf-grid::-webkit-scrollbar { display: none; }
+.carousel-shelf .showcase { flex: 0 0 min(86%, 420px); scroll-snap-align: start; }
 .showcase { --card-bg: color-mix(in srgb, var(--bot) 9%, var(--card-base)); position: relative; scroll-margin-top: 86px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--bot) 42%, transparent); border-radius: 20px; background: var(--card-bg); transition: border-color .25s, box-shadow .3s, opacity .3s, transform .25s; animation: rise-in .5s cubic-bezier(.22,1,.36,1) both; }
 :root[data-theme="dark"] .showcase { --card-bg: color-mix(in srgb, var(--bot) 16%, var(--card-base)); }
 .showcase.still { animation: none; }
@@ -349,7 +352,7 @@ a.showcase-head { color: var(--text); text-decoration: none; }
   .nav-bots { padding-left: 0; border-left: 0; gap: 6px; }
   .nav-bot .bot-badge { width: 32px; height: 32px; border-radius: 10px; }
   .nav-bot .bot-badge svg { width: 18px; height: 18px; }
-  .content { padding: 16px 14px 100px; }
+  .content { padding: 16px 14px calc(140px + env(safe-area-inset-bottom, 0px)); }
   .bot-row { grid-template-columns: 1fr 1fr; }
   .feature-grid { grid-template-columns: 1fr; }
   .feature-main { min-height: 330px; }
@@ -590,7 +593,7 @@ html.native .content { touch-action: pan-y pinch-zoom; }
   .dock-bot.active { border-color: var(--bot); background: color-mix(in srgb, var(--bot) 26%, var(--surface)); box-shadow: inset 0 0 0 1px var(--bot); }
   .dock-bot:active { transform: scale(.97); }
   .dock-count { position: absolute; top: 6px; right: 8px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--bot); color: #fff; font-size: 11px; line-height: 20px; text-align: center; }
-  .content.has-dock { padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)); }
+  .content.has-dock { padding-bottom: calc(232px + env(safe-area-inset-bottom, 0px)); }
   .content.has-dock > :is(.dashboard, .inbox, .state-box, .settings) { margin-top: 0; }
 }
 
@@ -710,10 +713,11 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 /* Lista de desejos do Gamer */
 .shelf-note { flex-basis: 100%; color: var(--muted); font-size: 12px; }
 .wish-shelf .shelf-head { flex-wrap: wrap; }
+.wish-shelf .shelf-head .pulse, .game-promo-group .shelf-head .pulse, .game-price-shelf .shelf-head .pulse { background: #ff4fa8; }
 /* A lista de desejos não escurece os cards já vistos: fica com a cor do Início. */
 .wish-shelf .showcase.is-read { opacity: 1; }
 .wish-shelf .showcase.is-read:not(.expired) .card-media { filter: none; }
-.deal-tag.wish b { background: #6b3f8f; color: #f0d4ff; }
+.deal-tag.wish b { background: color-mix(in srgb, var(--bot, #ff4fa8) 38%, #172232); color: var(--bot-ink, #ffa6d3); }
 .store-offers { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .store-offers li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
 .store-offers li.best { border-color: var(--bot-ink, var(--line)); }
@@ -733,30 +737,30 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .wish-section .section-head h2 { display: flex; align-items: center; gap: 10px; }
 .wish-section .section-head p { margin-top: 4px; }
 .wish-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 16px; }
-.wish-card { --wish: #c06bff; display: grid; width: 100%; margin: 0; padding: 0; font: inherit; cursor: pointer; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: stretch; overflow: hidden; border: 1px solid color-mix(in srgb, var(--wish) 60%, transparent); border-radius: 17px; background: linear-gradient(135deg, color-mix(in srgb, var(--wish) 16%, var(--card-base)), var(--card-base) 70%); color: var(--text); text-align: left; text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
+.wish-card { --wish: var(--bot, #ff4fa8); display: grid; width: 100%; margin: 0; padding: 0; font: inherit; cursor: pointer; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: stretch; overflow: hidden; border: 1px solid color-mix(in srgb, var(--wish) 60%, transparent); border-radius: 17px; background: linear-gradient(135deg, color-mix(in srgb, var(--wish) 16%, var(--card-base)), var(--card-base) 70%); color: var(--text); text-align: left; text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
 .wish-card:hover { border-color: var(--wish); transform: translateY(-2px); box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--wish) 70%, transparent); }
-.wish-cover { position: relative; display: block; aspect-ratio: 460 / 215; align-self: center; overflow: hidden; background: #0b1119; }
+.wish-cover { position: relative; display: block; min-width: 0; aspect-ratio: 460 / 215; align-self: stretch; overflow: hidden; background: var(--card-base); line-height: 0; }
 .wish-cover .card-media { position: static; inset: auto; z-index: auto; display: block; width: 100%; height: 100%; object-fit: cover; }
 .wish-card:hover .wish-cover .card-media { transform: scale(1.03); }
 .wish-cover .store-badge { top: 10px; right: auto; left: 10px; width: 34px; height: 34px; border-radius: 9px; }
 .wish-cover .store-badge svg { width: 22px; height: 22px; }
 .wish-cover .deal-tag { top: auto; right: 10px; bottom: 10px; height: 28px; font-size: 13px; line-height: 28px; }
 .wish-copy { display: flex; flex-direction: column; gap: 5px; justify-content: center; min-width: 0; padding: 14px 22px; }
-.wish-copy .mini-kicker { color: #7a2fb5; font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.wish-copy .mini-kicker { color: var(--bot-ink, #ff4fa8); font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
 .wish-copy strong { font: 700 22px/1.15 "Space Grotesk", sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .price-row { display: flex; gap: 10px; align-items: baseline; }
 .price-row b { font-size: 20px; color: #3d7a12; }
 .price-row s { color: var(--muted); font-size: 13px; }
 .price-row em { align-self: center; padding: 2px 7px; border-radius: 4px; background: #1f4f7a; color: #8fd0ff; font-size: 12px; font-style: normal; font-weight: 800; }
-.price-row em.wish { background: #6b3f8f; color: #f0d4ff; }
+.price-row em.wish { background: color-mix(in srgb, var(--bot, #ff4fa8) 38%, #172232); color: var(--bot-ink, #ffa6d3); }
 .price-row .ended-text { color: var(--muted); font-size: 14px; font-weight: 700; }
 .wish-copy small { color: var(--muted); font-size: 13px; }
-.wish-cta { display: inline-flex; gap: 6px; align-items: center; margin-top: 4px; color: #7a2fb5; font-size: 13px; font-weight: 700; }
+.wish-cta { display: inline-flex; gap: 6px; align-items: center; margin-top: 4px; color: var(--bot-ink, #ff4fa8); font-size: 13px; font-weight: 700; }
 .wish-cta svg { width: 14px; height: 14px; }
 :root[data-theme="dark"] .price-row b { color: #c6f15a; }
-:root[data-theme="dark"] .wish-copy .mini-kicker, :root[data-theme="dark"] .wish-cta { color: #d9a8ff; }
 @media (max-width: 720px) {
   .wish-card { grid-template-columns: 1fr; }
+  .wish-cover { aspect-ratio: 460 / 215; }
   .wish-copy { padding: 14px 16px 16px; }
   .wish-copy strong { font-size: 19px; }
 }
@@ -766,7 +770,7 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .showcase.deal-card .showcase-head::after { display: none; }
 .showcase.deal-card.open .showcase-head { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); }
 .showcase.deal-card.open .deal-copy .showcase-title { font-size: clamp(20px, 1.8vw, 26px); }
-.deal-cover { position: relative; display: block; aspect-ratio: 460 / 215; overflow: hidden; background: #0b1119; }
+.deal-cover { position: relative; display: block; min-width: 0; aspect-ratio: 460 / 215; align-self: stretch; overflow: hidden; background: var(--card-base); line-height: 0; }
 .showcase-head .deal-cover .card-media { position: static; inset: auto; z-index: auto; display: block; width: 100%; height: 100%; object-fit: cover; }
 .showcase.deal-card .select-check { top: 12px; left: 12px; transform: none; }
 .deal-copy { display: flex; flex-direction: column; gap: 5px; justify-content: center; min-width: 0; padding: 12px 60px 12px 20px; }
@@ -781,7 +785,7 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
   .deal-copy { padding: 12px 56px 14px 16px; }
 }
 
-/* Painel: ordem dinâmica, vitrines vazias e carrossel no Android */
+/* Painel: ordem dinâmica, vitrines vazias e carrosséis mobile */
 .section-flag { display: inline-block; margin-left: 10px; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, #f59e0b 22%, transparent); color: #9a5500; font-size: 11px; font-weight: 800; line-height: 1.6; letter-spacing: .05em; text-transform: uppercase; vertical-align: middle; }
 :root[data-theme="dark"] .section-flag { color: #ffc766; }
 .dash-empty { display: flex; flex: 1 0 100%; align-items: center; gap: 14px; padding: 18px 20px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); }
@@ -792,14 +796,17 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .feature-main.feature-empty:hover { filter: none; }
 .feature-main.feature-empty .feature-fallback svg { width: 120px; height: 120px; opacity: .35; }
 .feature-card.unread .mini-kicker::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--bot); vertical-align: 1px; }
-.dashboard.is-native .wish-grid { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
-.dashboard.is-native .wish-grid::-webkit-scrollbar { display: none; }
-.dashboard.is-native .wish-card { flex: 0 0 min(86%, 420px); scroll-snap-align: start; grid-template-columns: 1fr; }
 @media (max-width: 900px) {
+  .dashboard .wish-grid { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+  .dashboard .wish-grid::-webkit-scrollbar { display: none; }
+  .dashboard .wish-card { flex: 0 0 min(86%, 420px); scroll-snap-align: start; grid-template-columns: 1fr; }
+  .dashboard .wish-grid, .carousel-shelf .shelf-grid { margin-inline: -14px; padding-inline: 14px; scroll-padding-inline: 14px; }
+  .game-promo-group .shelf + .shelf { margin-top: 24px; }
+  .carousel-shelf .shelf-grid { overflow-y: hidden; }
   .dashboard.is-native .feature-stack { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
   .dashboard.is-native .feature-stack::-webkit-scrollbar { display: none; }
   .dashboard.is-native .feature-card { flex: 0 0 min(86%, 420px); scroll-snap-align: start; }
-  .dashboard.is-native :is(.wish-grid, .feature-stack) { margin-inline: -14px; padding-inline: 14px; scroll-padding-inline: 14px; }
+  .dashboard.is-native .feature-stack { margin-inline: -14px; padding-inline: 14px; scroll-padding-inline: 14px; }
 }
 .section-flag { white-space: nowrap; }
 @media (max-width: 620px) { .section-flag { display: table; margin: 6px 0 0; } }
@@ -807,6 +814,10 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 /* Vitrine de jogos grátis do Gamer */
 .free-shelf .shelf-head { flex-wrap: wrap; }
 .free-shelf .shelf-head .pulse { background: #7bb52b; }
+.game-promo-group { margin-top: 40px; }
+.game-promo-group > .shelf-head { flex-wrap: wrap; }
+.game-promo-group > .shelf-head .pulse { flex: none; }
+.game-promo-group .shelf-note { flex-basis: 100%; }
 .shelf .dash-empty { margin-top: 2px; }
 
 .profile { --bot: #3f8dec; --bot-deep: #0b3d87; --bot-ink: var(--blue-text); margin-top: 34px; padding-bottom: 8px; }
