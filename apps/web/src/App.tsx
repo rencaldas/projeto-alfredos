@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { isDemo, useBotRuns, useInbox, useRealtime, useSession } from './lib/data';
+import { isDemo, useBotAccess, useBotRuns, useInbox, useRealtime, useSession, type BotAccess } from './lib/data';
 import { supabase } from './lib/supabase';
 import { hideSplash, listenNative, syncStatusBar } from './lib/native';
 import { botFromSlug, categoryFromSlug } from './lib/routes';
 import { clearWidgets, pushWidgets, syncGithubOnce, useWidgetSync } from './lib/widgetSync';
 import { startPush, unregisterPush } from './lib/push';
-import type { Category } from './lib/model';
+import { BOT_KEYS, type BotKey, type Category } from './lib/model';
 import { Shell } from './components/Shell';
 import { Dashboard } from './components/Dashboard';
 import { Inbox } from './components/Inbox';
@@ -32,11 +32,11 @@ function useTheme(): [Theme, () => void] {
 
 type Place = Category | 'settings' | 'applications' | 'profile';
 
-function Screen({ category }: { category: Place | 'message' }) {
+function Screen({ category, access }: { category: Place | 'message'; access: BotAccess }) {
   const [theme, toggleTheme] = useTheme();
   const client = useQueryClient();
   const inbox = useInbox();
-  const runs = useBotRuns();
+  const runs = useBotRuns(access.bots);
   const { id } = useParams();
   const [search] = useSearchParams();
   const location = useLocation();
@@ -74,7 +74,7 @@ function Screen({ category }: { category: Place | 'message' }) {
   } else if (resolved === 'applications') {
     content = <Applications messages={inbox.messages} />;
   } else if (resolved === 'dashboard') {
-    content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} />;
+    content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} allowedBots={access.bots} />;
   } else {
     content = (
       <Inbox key={location.pathname + location.search} category={resolved} bot={listBot} messages={inbox.messages}
@@ -83,16 +83,18 @@ function Screen({ category }: { category: Place | 'message' }) {
   }
 
   return (
-    <Shell category={resolved} activeBot={listBot} messages={inbox.messages}>
+    <Shell category={resolved} activeBot={listBot} messages={inbox.messages} allowedBots={access.bots} isOwner={access.isOwner}>
       {content}
     </Shell>
   );
 }
 
-function InboxRoute() {
+function InboxRoute({ access }: { access: BotAccess }) {
   const { slug } = useParams();
   const category = categoryFromSlug(slug);
-  return category ? <Screen category={category} /> : <Navigate to="/caixa" replace />;
+  const bot = category && (BOT_KEYS as Category[]).includes(category) ? category as BotKey : null;
+  if (bot && !access.bots.includes(bot)) return <Navigate to="/" replace />;
+  return category ? <Screen category={category} access={access} /> : <Navigate to="/caixa" replace />;
 }
 
 function useNativeBridge() {
@@ -124,6 +126,7 @@ function useNativeBridge() {
 
 export function App() {
   const session = useSession();
+  const access = useBotAccess(Boolean(session));
   useRealtime(Boolean(session) && !isDemo);
   useNativeBridge();
   useEffect(() => { if (session !== undefined) hideSplash(); }, [session]);
@@ -132,15 +135,32 @@ export function App() {
   useEffect(() => { if (userId && !isDemo) startPush(); }, [userId]);
   if (session === undefined) return null;
   if (!session) return <Login />;
+  if (access.isPending) return null;
+  if (access.isError || !access.data) {
+    return (
+      <main className="content" id="main">
+        <div className="empty state-box" role="alert">
+          <Icon name="i-close" /><h3>Não consegui carregar suas permissões</h3>
+          <p>Confira a conexão e tente de novo.</p>
+          <button className="primary-btn" type="button" onClick={() => access.refetch()}>Tentar de novo</button>
+        </div>
+      </main>
+    );
+  }
+  const userAccess = access.data;
   return (
     <Routes>
-      <Route path="/" element={<Screen category="dashboard" />} />
-      <Route path="/caixa" element={<InboxRoute />} />
-      <Route path="/caixa/:slug" element={<InboxRoute />} />
-      <Route path="/m/:id" element={<Screen category="message" />} />
-      <Route path="/ajustes" element={<Screen category="settings" />} />
-      <Route path="/candidaturas" element={<Screen category="applications" />} />
-      <Route path="/perfil" element={<Screen category="profile" />} />
+      <Route path="/" element={<Screen category="dashboard" access={userAccess} />} />
+      <Route path="/caixa" element={<InboxRoute access={userAccess} />} />
+      <Route path="/caixa/:slug" element={<InboxRoute access={userAccess} />} />
+      <Route path="/m/:id" element={<Screen category="message" access={userAccess} />} />
+      <Route path="/ajustes" element={<Screen category="settings" access={userAccess} />} />
+      <Route path="/candidaturas" element={userAccess.bots.includes('job')
+        ? <Screen category="applications" access={userAccess} />
+        : <Navigate to="/" replace />} />
+      <Route path="/perfil" element={userAccess.isOwner
+        ? <Screen category="profile" access={userAccess} />
+        : <Navigate to="/" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

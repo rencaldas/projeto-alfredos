@@ -12,6 +12,8 @@ interface ShellProps {
   category: Category | 'settings' | 'applications' | 'profile';
   activeBot?: BotKey | null;
   messages: Msg[];
+  allowedBots: BotKey[];
+  isOwner: boolean;
   children: ReactNode;
 }
 
@@ -21,8 +23,9 @@ const tabPath = (key: Tab) => (key === 'profile' ? PROFILE_PATH : pathFor(key));
 const tabLabel = (key: Tab) => (key === 'profile' ? 'Perfil' : key === 'archived' ? 'Arquivo' : LABELS[key]);
 const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
 
-export function Shell({ category, activeBot = null, messages, children }: ShellProps) {
+export function Shell({ category, activeBot = null, messages, allowedBots, isOwner, children }: ShellProps) {
   const navigate = useNavigate();
+  const tabs = isOwner ? TABS : TABS.filter((tab) => tab !== 'profile');
   const inList = category === 'saved' || category === 'archived';
   const showBots = category === 'all' || inList || isBot(category);
   const currentBot = isBot(category) ? category : inList ? activeBot : null;
@@ -44,9 +47,9 @@ export function Shell({ category, activeBot = null, messages, children }: ShellP
   });
 
   const main = useRef<HTMLElement>(null);
-  usePageSwipe(main, TABS.findIndex(tabActive), TABS.length, (index) => {
+  usePageSwipe(main, tabs.findIndex(tabActive), tabs.length, (index) => {
     tapFeedback();
-    navigate(tabPath(TABS[index]));
+    navigate(tabPath(tabs[index]));
     window.scrollTo({ top: 0, behavior: 'instant' });
   });
   useLayoutEffect(() => (main.current ? enterPage(main.current) : undefined), [category]);
@@ -70,12 +73,14 @@ export function Shell({ category, activeBot = null, messages, children }: ShellP
             <button className={`top-tab${tabActive('all') ? ' active' : ''}`} type="button" aria-current={tabActive('all') ? 'page' : undefined} onClick={() => go('all')}>
               <Icon name="all" />Mensagens<span className="count">{unreadCount(messages)}</span>
             </button>
-            <button className={`top-tab${tabActive('profile') ? ' active' : ''}`} type="button" aria-current={tabActive('profile') ? 'page' : undefined} onClick={() => go('profile')}>
-              <Icon name="profile" />Perfil
-            </button>
+            {isOwner && (
+              <button className={`top-tab${tabActive('profile') ? ' active' : ''}`} type="button" aria-current={tabActive('profile') ? 'page' : undefined} onClick={() => go('profile')}>
+                <Icon name="profile" />Perfil
+              </button>
+            )}
           </nav>
           <nav className="nav-bots" aria-label="Alfredos">
-            {BOT_KEYS.map((key) => {
+            {allowedBots.map((key) => {
               const unread = unreadCount(messages, key);
               return (
                 <button key={key} type="button" className={`nav-bot bot-${key}${currentBot === key ? ' active' : ''}`} title={`Alfredo ${LABELS[key]}`} onClick={() => pickBot(key)}>
@@ -96,7 +101,7 @@ export function Shell({ category, activeBot = null, messages, children }: ShellP
 
       <main ref={main} className={`content${dock ? ' has-dock' : ''}`} id="main">
         <nav className="bot-row" aria-label="Alfredos" hidden={!showBots || isNative}>
-          {BOT_KEYS.map((key) => {
+          {allowedBots.map((key) => {
             const pool = messages.filter((m) => !m.archived && m.bot === key);
             const unread = unreadCount(messages, key);
             return (
@@ -120,7 +125,7 @@ export function Shell({ category, activeBot = null, messages, children }: ShellP
       <div className="bottom-stack">
       {dock && (
         <nav className="bot-dock" aria-label="Alfredos">
-          {BOT_KEYS.map((key) => {
+          {allowedBots.map((key) => {
             const unread = unreadCount(messages, key);
             return (
               <button key={key} type="button" className={`dock-bot bot-${key}${currentBot === key ? ' active' : ''}`} aria-current={currentBot === key ? 'page' : undefined} onClick={() => pickBot(key)}>
@@ -132,7 +137,7 @@ export function Shell({ category, activeBot = null, messages, children }: ShellP
         </nav>
       )}
       <nav className="bottom-nav" aria-label="Navegação">
-        {TABS.map((key) => (
+        {tabs.map((key) => (
           <button key={key} type="button" className={tabActive(key) ? 'active' : ''} aria-current={tabActive(key) ? 'page' : undefined} onClick={() => go(key)}>
             <Icon name={key} /><span>{tabLabel(key)}</span>
           </button>

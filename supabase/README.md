@@ -10,6 +10,7 @@ Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as m
 | `migrations/20261212190000_device_actions.sql` | Chave por aparelho (o banco guarda só o hash) e `set_message_state_for`, só para `service_role`. |
 | `migrations/20261212210000_cleanup_messages.sql` | `cleanup_messages`: arquiva notícias com mais de 30 dias, jogos encerrados há mais de 1 dia e relatórios do Sentinela com mais de 14 dias. Nada é apagado e o que foi salvo fica. |
 | `migrations/20261213120000_estado_e_candidaturas.sql` | Tabela `bot_state` com o estado dos bots (o que já foi publicado ou avaliado), sem acesso pelo app; tabela `job_applications` com a situação de cada candidatura (RLS por dono, só em mensagens do tipo vaga) e `set_job_application`; a visão `inbox` ganha `application_status`, `applied_at` e `application_status_at`; `job_applications` entra no tempo real. |
+| `migrations/20261214130000_bot_access.sql` | Compartilhamento por Alfredo, com RLS para mensagens e execuções, estado e candidaturas próprios por usuário, além de `my_bot_access()` para a interface. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC, núcleo da ingestão, push pelo FCM v1 e núcleos de `device` e `dismiss`. Não dependem de Deno e são testados no Node. |
 | `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get` e `state_put` dos bots (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
 | `functions/device/` | Chamada pelo Android direto da notificação, com o token e a chave do aparelho: `preview` devolve o texto completo e `state` marca como lida ou salva. |
@@ -27,7 +28,7 @@ O push usa a API HTTP v1 do Firebase Cloud Messaging com a conta de serviço no 
 npm test
 ```
 
-`tests/db.test.mjs` aplica as migrações num Postgres real (PGlite, sem Docker) e confere: anônimo não lê nada, cada dono só vê o que é dele, usuário logado não cria nem edita conteúdo, idempotência por `source_key` e estado por usuário. `tests/ingest.test.mjs` cobre assinatura, prazo, tamanho, contrato e o cliente `scripts/publisher.mjs`. `tests/push.test.mjs`, `tests/device.test.mjs` e `tests/dismiss.test.mjs` cobrem o push, as ações da notificação e a sincronia entre aparelhos.
+`tests/db.test.mjs` aplica as migrações num Postgres real (PGlite, sem Docker) e confere: anônimo não lê nada, cada dono só vê o que é dele, usuário logado não cria nem edita conteúdo, idempotência por `source_key`, estado por usuário e compartilhamento seletivo sem acesso ao Sentinela. `tests/ingest.test.mjs` cobre assinatura, prazo, tamanho, contrato e o cliente `scripts/publisher.mjs`. `tests/push.test.mjs`, `tests/device.test.mjs` e `tests/dismiss.test.mjs` cobrem o push, as ações da notificação e a sincronia entre aparelhos.
 
 ## Estado dos bots
 
@@ -49,7 +50,7 @@ Na primeira execução depois da mudança, quando o documento ainda não existe,
 ## Para ligar no projeto remoto (cada passo com confirmação)
 
 1. Aplicar a migração no projeto `alfredos`.
-2. Criar o usuário único no Auth e desativar novos cadastros.
+2. Criar o usuário principal no Auth e desativar novos cadastros públicos. Usuários adicionais devem ser convidados individualmente no Auth.
 3. Gerar o segredo de ingestão (ao menos 32 caracteres) e gravar os secrets da função: `ALFREDOS_INGEST_SECRET` e `ALFREDOS_OWNER_ID` (id do usuário). `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` já existem nas funções. Os dois valores ficam em `.env.local` (ignorado pelo git) e sobem sem aparecer na tela com `npx supabase secrets set --env-file .env.local --remote=<ref>`, depois de `npx supabase login`.
 4. Publicar as funções `ingest`, `device` e `dismiss` com `verify_jwt = false` (ver `config.toml`) e gravar o secret `FCM_SERVICE_ACCOUNT` para o push.
 5. No GitHub, criar os secrets `ALFREDOS_INGEST_URL` e `ALFREDOS_INGEST_SECRET` para os workflows.
@@ -67,3 +68,21 @@ O segredo de ingestão nunca vai para o repositório nem para o app.
 1. Aplicar `20261213120000_estado_e_candidaturas.sql`.
 2. Publicar de novo a função `ingest`, que passa a aceitar `state_get`, `state_put` e o campo `application_deadline` das vagas.
 3. Só então fazer o merge dos bots e dos workflows. Ao contrário, os bots falham ao ler o estado (422) e o app falha ao ler a visão `inbox` sem as colunas novas.
+
+### Compartilhar Alfredos com outro usuário
+
+1. Aplicar `20261214130000_bot_access.sql`.
+2. Em Authentication → Users, criar um usuário separado com e-mail e senha inicial e copiar o UUID. Se houver opção de confirmação de e-mail, confirme a conta. Não compartilhe a conta principal nem uma chave `service_role`; entregue a senha inicial por um canal seguro.
+3. No SQL Editor do projeto, substituir os UUIDs pelos valores de `ALFREDOS_OWNER_ID` e do usuário convidado e executar somente os `INSERT`s dos bots autorizados:
+
+   ```sql
+   insert into public.bot_access (owner_id, member_id, bot) values
+     ('<ALFREDOS_OWNER_ID>', '<UUID_DO_CONVIDADO>', 'gamer'),
+     ('<ALFREDOS_OWNER_ID>', '<UUID_DO_CONVIDADO>', 'jornalista'),
+     ('<ALFREDOS_OWNER_ID>', '<UUID_DO_CONVIDADO>', 'secretario')
+   on conflict do nothing;
+   ```
+
+4. Publicar novamente as funções `ingest`, `device` e `dismiss`, e publicar a nova versão do app. O convidado entra com o próprio e-mail e senha; não precisa de acesso ao painel do projeto.
+
+O usuário pode ler mensagens e execuções dos bots concedidos, marcar mensagens como lidas/salvas/arquivadas e gerenciar suas próprias candidaturas. Sem uma linha explícita em `bot_access`, não recebe mensagens, execuções nem notificações daquele bot. O Perfil permanece por usuário e não é compartilhado. O app esconde as áreas não concedidas, e as políticas RLS continuam bloqueando acesso direto ao banco.

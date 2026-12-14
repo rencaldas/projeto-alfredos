@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { tapFeedback } from './native';
-import { toMsg, type ApplicationStatus, type BotRun, type InboxRow, type StateField } from './model';
+import { BOT_KEYS, toMsg, type ApplicationStatus, type BotKey, type BotRun, type InboxRow, type StateField } from './model';
 
 export const isDemo = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo');
 
@@ -16,14 +16,15 @@ async function fetchInbox(): Promise<InboxRow[]> {
   return (data ?? []) as InboxRow[];
 }
 
-const RUN_BOTS = ['jornalista', 'gamer', 'sentinela', 'secretario'];
+const BOT_NAMES: Record<BotKey, string> = { news: 'jornalista', game: 'gamer', security: 'sentinela', job: 'secretario' };
+const BOT_KEYS_BY_NAME: Record<string, BotKey> = { jornalista: 'news', gamer: 'game', sentinela: 'security', secretario: 'job' };
 
-async function fetchRuns(): Promise<BotRun[]> {
+async function fetchRuns(bots: BotKey[]): Promise<BotRun[]> {
   if (isDemo) return (await import('./demo')).demoRuns();
-  const results = await Promise.all(RUN_BOTS.map((bot) => supabase
+  const results = await Promise.all(bots.map((bot) => supabase
     .from('bot_runs')
     .select('bot, status, started_at, finished_at, published_count')
-    .eq('bot', bot)
+    .eq('bot', BOT_NAMES[bot])
     .order('started_at', { ascending: false })
     .limit(3)));
   const failed = results.find((result) => result.error);
@@ -38,9 +39,35 @@ export function useInbox() {
   return { ...query, messages };
 }
 
-export function useBotRuns() {
+export interface BotAccess {
+  isOwner: boolean;
+  bots: BotKey[];
+}
+
+export function useBotAccess(enabled: boolean) {
+  return useQuery({
+    queryKey: ['bot_access'],
+    queryFn: async (): Promise<BotAccess> => {
+      if (isDemo) return { isOwner: true, bots: BOT_KEYS };
+      const { data, error } = await supabase.rpc('my_bot_access');
+      if (error) throw error;
+      const row = (data as Array<{ is_owner: boolean; bots: string[] }> | null)?.[0];
+      if (!row) throw new Error('O banco não retornou as permissões do usuário.');
+      const bots = row.bots.map((bot) => BOT_KEYS_BY_NAME[bot]).filter((bot): bot is BotKey => Boolean(bot));
+      return { isOwner: row.is_owner, bots: row.is_owner ? BOT_KEYS : bots };
+    },
+    enabled
+  });
+}
+
+export function useBotRuns(bots: BotKey[]) {
   const live = useLive();
-  return useQuery({ queryKey: ['bot_runs'], queryFn: fetchRuns, refetchInterval: live ? 600_000 : 120_000, staleTime: 30_000 });
+  return useQuery({
+    queryKey: ['bot_runs', bots],
+    queryFn: () => fetchRuns(bots),
+    refetchInterval: live ? 600_000 : 120_000,
+    staleTime: 30_000
+  });
 }
 
 interface StateChange { ids: string[]; field: StateField; value: boolean }

@@ -307,3 +307,77 @@ test('perfil: no máximo 100 posts do LinkedIn por dono', async () => {
   await assert.rejects(as(db, 'authenticated', USER_A, () => db.query(
     `insert into public.linkedin_posts (user_id, urn, url) values ($1, 'urn:li:share:7999999999999999999', 'https://www.linkedin.com/x')`, [USER_A])), /limite de 100/);
 });
+
+test('acesso compartilhado: só os bots autorizados, com estado e candidaturas próprios', async () => {
+  const db = await freshDatabase();
+  const ids = await as(db, 'service_role', null, async () => {
+    const gamer = await ingest(db, USER_A, 'game:shared', { bot: 'gamer', kind: 'game' });
+    const journalist = await ingest(db, USER_A, 'news:shared', { bot: 'jornalista', kind: 'news' });
+    const secretary = await ingest(db, USER_A, 'job:shared', { bot: 'secretario', kind: 'job' });
+    const sentinel = await ingest(db, USER_A, 'security:private', { bot: 'sentinela', kind: 'security_alert' });
+    await db.query(`insert into public.profiles (user_id, display_name) values ($1, 'Perfil privado')`, [USER_A]);
+    await db.query(
+      `insert into public.bot_state (owner_id, bot, name, value) values ($1, 'sentinela', 'alertas-enviados', '{}'::jsonb)`,
+      [USER_A]
+    );
+    for (const bot of ['gamer', 'jornalista', 'secretario', 'sentinela']) {
+      await db.query(
+        `select public.record_bot_run($1, $2, $3, now(), now(), 'success', 1, '{}'::jsonb)`,
+        [USER_A, bot, `run:${bot}`]
+      );
+    }
+    await db.query(
+      `insert into public.bot_access (owner_id, member_id, bot)
+       values ($1, $2, 'gamer'), ($1, $2, 'jornalista'), ($1, $2, 'secretario')`,
+      [USER_A, USER_B]
+    );
+    return {
+      gamer: gamer.message_id,
+      journalist: journalist.message_id,
+      secretary: secretary.message_id,
+      sentinel: sentinel.message_id
+    };
+  });
+
+  const access = await as(db, 'authenticated', USER_B, () => db.query(
+    'select is_owner, array_to_json(bots) as bots from public.my_bot_access()'
+  ));
+  assert.equal(access.rows[0].is_owner, false);
+  assert.deepEqual(access.rows[0].bots.sort(), ['gamer', 'jornalista', 'secretario']);
+
+  const visible = await as(db, 'authenticated', USER_B, () => db.query('select bot from public.inbox'));
+  assert.deepEqual(visible.rows.map((row) => row.bot).sort(), ['gamer', 'jornalista', 'secretario']);
+  const runs = await as(db, 'authenticated', USER_B, () => db.query('select bot from public.bot_runs'));
+  assert.deepEqual(runs.rows.map((row) => row.bot).sort(), ['gamer', 'jornalista', 'secretario']);
+
+  await as(db, 'authenticated', USER_B, () =>
+    db.query(`select public.set_message_state($1::uuid[], 'read', true)`, [[ids.gamer]]));
+  await as(db, 'authenticated', USER_B, () =>
+    db.query(`select public.set_message_state($1::uuid[], 'read', true)`, [[ids.sentinel]]));
+  const state = await as(db, 'authenticated', USER_B, () => db.query(
+    `select read_at from public.inbox where id = $1`, [ids.gamer]));
+  assert.ok(state.rows[0].read_at);
+  const privateState = await as(db, 'authenticated', USER_B, () => db.query(
+    `select count(*)::int as n from public.message_state where user_id = $1 and message_id = $2`, [USER_B, ids.sentinel]));
+  assert.equal(privateState.rows[0].n, 0);
+
+  const deviceState = await as(db, 'service_role', null, () =>
+    db.query(`select public.set_message_state_for($1, $2::uuid[], 'saved', true) as n`, [USER_B, [ids.secretary]]));
+  assert.equal(deviceState.rows[0].n, 1);
+
+  await as(db, 'authenticated', USER_B, () =>
+    db.query(`select public.set_job_application($1, 'applied')`, [ids.secretary]));
+  const application = await as(db, 'authenticated', USER_B, () => db.query(
+    `select application_status from public.inbox where id = $1`, [ids.secretary]));
+  assert.equal(application.rows[0].application_status, 'applied');
+
+  const ownerVisible = await as(db, 'authenticated', USER_A, () => db.query('select bot from public.inbox'));
+  assert.deepEqual(ownerVisible.rows.map((row) => row.bot).sort(), ['gamer', 'jornalista', 'secretario', 'sentinela']);
+  const privateProfile = await as(db, 'authenticated', USER_B, () => db.query('select * from public.profiles'));
+  assert.equal(privateProfile.rows.length, 0);
+  await assert.rejects(as(db, 'authenticated', USER_B, () => db.query('select * from public.bot_state')), /permission denied/);
+
+  await assert.rejects(as(db, 'authenticated', USER_B, () => db.query(
+    `insert into public.bot_access (owner_id, member_id, bot) values ($1, $2, 'sentinela')`, [USER_A, USER_B]
+  )), /row-level security/);
+});
