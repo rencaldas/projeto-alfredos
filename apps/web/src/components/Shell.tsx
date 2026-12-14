@@ -18,7 +18,7 @@ interface ShellProps {
 }
 
 type Tab = Category | 'profile';
-const TABS: Tab[] = ['dashboard', 'all', 'profile', 'saved', 'archived'];
+const TABS: Tab[] = ['dashboard', 'all', 'saved', 'archived', 'profile'];
 const tabPath = (key: Tab) => (key === 'profile' ? PROFILE_PATH : pathFor(key));
 const tabLabel = (key: Tab) => (key === 'profile' ? 'Perfil' : key === 'archived' ? 'Arquivo' : LABELS[key]);
 const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
