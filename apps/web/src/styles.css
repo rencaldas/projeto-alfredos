@@ -731,7 +731,6 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 }
 .wish-section .section-head { align-items: center; }
 .wish-section .section-head h2 { display: flex; align-items: center; gap: 10px; }
-.wish-section .section-head h2::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #c06bff; box-shadow: 0 0 0 4px #c06bff33; }
 .wish-section .section-head p { margin-top: 4px; }
 .wish-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 16px; }
 .wish-card { --wish: #c06bff; display: grid; width: 100%; margin: 0; padding: 0; font: inherit; cursor: pointer; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: stretch; overflow: hidden; border: 1px solid color-mix(in srgb, var(--wish) 60%, transparent); border-radius: 17px; background: linear-gradient(135deg, color-mix(in srgb, var(--wish) 16%, var(--card-base)), var(--card-base) 70%); color: var(--text); text-align: left; text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
