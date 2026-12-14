@@ -24,16 +24,25 @@ function pushNew(owner: string, message: Record<string, unknown>, id: string) {
 async function sendToDevices(owner: string, data: Record<string, string> | null) {
   if (!fcm || !data) return;
   try {
-    const { data: devices, error } = await supabase.from('devices').select('token').eq('user_id', owner).is('disabled_at', null).limit(20);
-    if (error) throw error;
+    const { data: grants, error: grantError } = await supabase.from('bot_access').select('member_id')
+      .eq('owner_id', owner).eq('bot', data.bot);
+    if (grantError) throw grantError;
+    const recipients = new Set([owner, ...(grants ?? []).map((grant) => grant.member_id as string)]);
+    let deviceCount = 0;
     let sent = 0;
-    for (const { token } of devices ?? []) {
-      const result = await fcm.send(token, data, { urgent: urgentPush(data) });
-      if (result.ok) { sent += 1; continue; }
-      if (result.unregistered) await supabase.from('devices').delete().eq('token', token);
-      console.log(JSON.stringify({ event: 'push_failed', status: result.status, removed: result.unregistered }));
+    for (const userId of recipients) {
+      const { data: devices, error } = await supabase.from('devices').select('token')
+        .eq('user_id', userId).is('disabled_at', null).limit(20);
+      if (error) throw error;
+      deviceCount += devices?.length ?? 0;
+      for (const { token } of devices ?? []) {
+        const result = await fcm.send(token, data, { urgent: urgentPush(data) });
+        if (result.ok) { sent += 1; continue; }
+        if (result.unregistered) await supabase.from('devices').delete().eq('token', token);
+        console.log(JSON.stringify({ event: 'push_failed', status: result.status, removed: result.unregistered }));
+      }
     }
-    console.log(JSON.stringify({ event: 'push', bot: data.bot, kind: data.kind, devices: devices?.length ?? 0, sent }));
+    console.log(JSON.stringify({ event: 'push', bot: data.bot, kind: data.kind, devices: deviceCount, sent }));
   } catch (error) {
     console.error(JSON.stringify({ event: 'push_error', name: (error as Error)?.name ?? 'Error' }));
   }
