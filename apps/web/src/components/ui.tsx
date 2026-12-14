@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { LABELS, directLink, gameCta, isHistoricalLow, mediaUrl, storeOffers, type BotKey, type Msg } from '../lib/model';
 import { storeLogo } from '../lib/storeLogos';
 
@@ -9,6 +9,83 @@ const ICONS: Record<string, string> = {
 export const Icon = ({ name }: { name: string }) => (
   <svg aria-hidden="true"><use href={`#${ICONS[name] ?? name}`} /></svg>
 );
+
+export function CarouselControls({ scope, label, className = '' }: { scope: string; label: string; className?: string }) {
+  const scroll = (event: ReactMouseEvent<HTMLButtonElement>, direction: number) => {
+    const track = event.currentTarget.closest(scope)?.querySelector<HTMLElement>('.carousel-track');
+    if (track) track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: 'smooth' });
+  };
+  return (
+    <div className={`carousel-controls ${className}`} role="group" aria-label={`Controles de ${label}`}>
+      <button type="button" className="carousel-prev" aria-label={`Rolar ${label} para trás`} onClick={(event) => scroll(event, -1)}><Icon name="i-chevron" /></button>
+      <button type="button" className="carousel-next" aria-label={`Rolar ${label} para frente`} onClick={(event) => scroll(event, 1)}><Icon name="i-chevron" /></button>
+    </div>
+  );
+}
+
+export function DragScroll({ children, className }: { children: ReactNode; className: string }) {
+  const track = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ target: HTMLDivElement; pointerId: number; startX: number; startScrollLeft: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+
+  const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || event.currentTarget.scrollWidth <= event.currentTarget.clientWidth) return;
+    drag.current = { target: event.currentTarget, pointerId: event.pointerId, startX: event.clientX, startScrollLeft: event.currentTarget.scrollLeft, moved: false };
+  };
+
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      const current = drag.current;
+      if (!current || event.pointerId !== current.pointerId) return;
+      const distance = event.clientX - current.startX;
+      if (!current.moved && Math.abs(distance) > 5) {
+        current.moved = true;
+        current.target.classList.add('is-dragging');
+      }
+      if (current.moved) {
+        event.preventDefault();
+        current.target.scrollLeft = current.startScrollLeft - distance;
+      }
+    };
+
+    const end = (event: PointerEvent) => {
+      const current = drag.current;
+      if (!current || event.pointerId !== current.pointerId) return;
+      current.target.classList.remove('is-dragging');
+      if (current.moved) {
+        suppressClick.current = true;
+        window.setTimeout(() => { suppressClick.current = false; }, 0);
+      }
+      drag.current = null;
+    };
+
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={track}
+      className={`${className} carousel-track`}
+      onPointerDown={startDrag}
+      onClickCapture={(event) => {
+        if (!suppressClick.current) return;
+        event.preventDefault();
+        event.stopPropagation();
+        suppressClick.current = false;
+      }}
+      onDragStart={(event) => event.preventDefault()}
+    >
+      {children}
+    </div>
+  );
+}
 
 /** Cabeçalho das vitrines do Início. `flag` é o aviso do que pede atenção na vitrine. */
 export function SectionHead({ id, title, note, flag, action }: { id: string; title: string; note: string; flag?: string; action?: ReactNode }) {
@@ -60,11 +137,22 @@ export function CardMedia({ m }: { m: Msg }) {
   return url ? <Img className="card-media" src={url} fallback={fallback} /> : fallback;
 }
 
+export function CardCover({ m }: { m: Msg }) {
+  const url = mediaUrl(m);
+  if (!url) return <CardMedia m={m} />;
+  return (
+    <span className="card-cover-media" aria-hidden="true">
+      <Img className="card-cover-backdrop" src={url} fallback={<span className="card-cover-backdrop-fallback" />} />
+      <Img className="card-cover-image" src={url} fallback={<span className="card-cover-fallback"><BotArtwork bot={m.bot} /></span>} />
+    </span>
+  );
+}
+
 export function WishlistCardContent({ m }: { m: Msg }) {
   const offers = storeOffers(m);
   return (
     <>
-      <span className="wish-cover"><CardMedia m={m} /></span>
+      <span className="wish-cover"><CardCover m={m} /></span>
       <span className="wish-copy">
         <span className="mini-kicker">{isHistoricalLow(m) ? 'Menor preço já visto' : `${m.p.discount ?? ''}% de desconto`}</span>
         <strong>{m.title}</strong>
