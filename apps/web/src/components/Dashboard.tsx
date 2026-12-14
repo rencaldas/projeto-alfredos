@@ -8,7 +8,7 @@ import {
 import { messagePath, pathFor } from '../lib/routes';
 import { useSetState } from '../lib/data';
 import { isNative } from '../lib/native';
-import { BotArtwork, Badge, CardMedia, DashEmpty, DealTag, Icon, SectionHead, Thumb, WishlistCardContent } from './ui';
+import { BotArtwork, Badge, CarouselControls, CardMedia, DashEmpty, DealTag, DragScroll, Icon, SectionHead, Thumb, WishlistCardContent } from './ui';
 import { ApplicationsSummary } from './Applications';
 
 function DashLink({ m, className, children }: { m: Msg; className: string; children: ReactNode }) {
@@ -77,18 +77,21 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
     wishlist: (
       <section className="dash-section wish-section" aria-labelledby="wish-title">
         <SectionHead id="wish-title" title="Sua lista de desejos" note="Jogos que você quer, em promoção agora" flag={flag('wishlist')}
-          action={<button type="button" className="filter-btn" onClick={() => navigate(pathFor('game'))}>Ver no Gamer</button>} />
+          action={<div className="wish-section-actions">
+            {data.wishlist.length > 1 && <CarouselControls scope=".wish-section" label="lista de desejos" className="wish-carousel-controls" />}
+            <button type="button" className="filter-btn" onClick={() => navigate(pathFor('game'))}>Ver no Gamer</button>
+          </div>} />
         {data.wishlist.length === 0
           ? <DashEmpty icon="i-game" title="Nenhum jogo da sua lista em promoção"
               text="Quando um jogo da sua lista de desejos da Steam entrar em promoção em qualquer loja, ele aparece aqui." />
           : (
-            <div className="wish-grid">
+            <DragScroll className="wish-grid">
               {data.wishlist.map((m) => (
                 <DashLink key={m.id} m={m} className={`wish-card bot-${m.bot}`}>
                   <WishlistCardContent m={m} />
                 </DashLink>
               ))}
-            </div>
+            </DragScroll>
           )}
       </section>
     ),
