@@ -2,13 +2,13 @@ import { useNavigate } from 'react-router';
 import { Fragment, type ReactNode } from 'react';
 import {
   LABELS, RUN_LABEL, SCHEDULE_LABEL, alertCount, botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta,
-  isAlertGroup, latestRuns, needsAttention, storeOffers,
+  isAlertGroup, latestRuns, needsAttention,
   mediaUrl, timeLabel, type BotKey, type BotRun, type DashSection, type Msg
 } from '../lib/model';
 import { messagePath, pathFor } from '../lib/routes';
 import { useSetState } from '../lib/data';
 import { isNative } from '../lib/native';
-import { BotArtwork, Badge, CardMedia, DashEmpty, DealTag, Icon, SectionHead, Thumb } from './ui';
+import { BotArtwork, Badge, CardMedia, DashEmpty, DealTag, Icon, SectionHead, Thumb, WishlistCardContent } from './ui';
 import { ApplicationsSummary } from './Applications';
 
 function DashLink({ m, className, children }: { m: Msg; className: string; children: ReactNode }) {
@@ -85,14 +85,7 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
             <div className="wish-grid">
               {data.wishlist.map((m) => (
                 <DashLink key={m.id} m={m} className={`wish-card bot-${m.bot}`}>
-                  <span className="wish-cover"><CardMedia m={m} /></span>
-                  <span className="wish-copy">
-                    <span className="mini-kicker">{m.p.historical_low ? 'Menor preço já visto' : `${m.p.discount ?? ''}% de desconto`}</span>
-                    <strong>{m.title}</strong>
-                    <span className="price-row"><b>{m.p.price}</b>{m.p.discount ? <em className="wish">-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</span>
-                    <small>{[m.p.store ? `na ${m.p.store}` : '', storeOffers(m).length > 1 ? `${storeOffers(m).length} lojas em promoção` : ''].filter(Boolean).join(' · ')}</small>
-                    <span className="wish-cta">{storeOffers(m).length > 1 ? 'Comparar lojas' : gameCta(m)}<Icon name={directLink(m) ? 'i-external' : 'i-chevron'} /></span>
-                  </span>
+                  <WishlistCardContent m={m} />
                 </DashLink>
               ))}
             </div>
