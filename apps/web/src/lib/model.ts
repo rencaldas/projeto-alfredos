@@ -122,6 +122,40 @@ export const isWishlist = (m: Msg) => m.kind === 'game' && m.p.offer === 'wishli
 
 export const isSale = (m: Msg) => m.kind === 'game' && (m.p.offer === 'discount' || m.p.offer === 'wishlist');
 
+export const priceAmount = (value: unknown): number | null => {
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null;
+  const formatted = String(value ?? '').replace(/[^\d,.-]/g, '');
+  if (!formatted) return null;
+  const amount = Number(formatted.includes(',') ? formatted.replace(/\./g, '').replace(',', '.') : formatted);
+  return Number.isFinite(amount) && amount >= 0 ? amount : null;
+};
+
+export interface GamePromotionShelf {
+  label: string;
+  messages: Msg[];
+}
+
+export function gamePromotionShelves(messages: Msg[]): GamePromotionShelf[] {
+  const deals = messages
+    .filter((m) => !m.expired && m.kind === 'game' && m.p.offer === 'discount')
+    .map((m) => ({ message: m, price: priceAmount(m.p.price) }));
+  const limits = [10, 20, 50, 100];
+  return [
+    ...limits.map((limit) => ({
+      label: `Promoções até R$ ${limit}`,
+      messages: deals.filter(({ price }) => price !== null && price <= limit).map(({ message }) => message)
+    })),
+    {
+      label: 'Promoções acima de R$ 100',
+      messages: deals.filter(({ price }) => price !== null && price > 100).map(({ message }) => message)
+    },
+    {
+      label: 'Outras promoções',
+      messages: deals.filter(({ price }) => price === null).map(({ message }) => message)
+    }
+  ];
+}
+
 export interface StoreOffer { store: string; price?: string; regular_price?: string; discount?: number; url: string }
 
 export const storeOffers = (m: Msg): StoreOffer[] =>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
+  botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta, gamePromotionShelves, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
   unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
@@ -329,6 +329,30 @@ describe('menor preço já visto', () => {
       payload: { offer: 'discount', store: 'Steam', url: 'https://example.com/', price: 'R$ 7,39', discount: 80, historical_low: true }
     }), NOW);
     expect(cardKicker(low)).toBe('Menor preço já visto');
+  });
+
+  describe('vitrines de promoções por preço', () => {
+    it('cria faixas cumulativas e preserva preços ausentes e acima do limite', () => {
+      const deals = msgs(
+        row({ id: '10', bot: 'gamer', kind: 'game', payload: { offer: 'discount', price: 'R$ 10,00' } }),
+        row({ id: '10.01', bot: 'gamer', kind: 'game', payload: { offer: 'discount', price: 'R$ 10,01' } }),
+        row({ id: '20', bot: 'gamer', kind: 'game', payload: { offer: 'discount', price: 'R$ 20,00' } }),
+        row({ id: '50', bot: 'gamer', kind: 'game', payload: { offer: 'discount', price: 'R$ 50,00' } }),
+        row({ id: '100', bot: 'gamer', kind: 'game', payload: { offer: 'discount', price: 'R$ 100,00' } }),
+        row({ id: 'over', bot: 'gamer', kind: 'game', payload: { offer: 'discount', price: 'R$ 1.234,56' } }),
+        row({ id: 'missing', bot: 'gamer', kind: 'game', payload: { offer: 'discount' } }),
+        row({ id: 'free', bot: 'gamer', kind: 'game', payload: { offer: 'free', price: 'R$ 0,00' } }),
+        row({ id: 'wish', bot: 'gamer', kind: 'game', payload: { offer: 'wishlist', price: 'R$ 5,00' } })
+      );
+      const result = gamePromotionShelves(deals);
+
+      expect(result[0].messages.map((m) => m.id)).toEqual(['10']);
+      expect(result[1].messages.map((m) => m.id)).toEqual(['10', '10.01', '20']);
+      expect(result[2].messages.map((m) => m.id)).toEqual(['10', '10.01', '20', '50']);
+      expect(result[3].messages.map((m) => m.id)).toEqual(['10', '10.01', '20', '50', '100']);
+      expect(result[4].messages.map((m) => m.id)).toEqual(['over']);
+      expect(result[5].messages.map((m) => m.id)).toEqual(['missing']);
+    });
   });
 });
 
