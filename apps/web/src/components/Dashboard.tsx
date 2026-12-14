@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { Fragment, type ReactNode } from 'react';
 import {
-  BOT_KEYS, LABELS, RUN_LABEL, SCHEDULE_LABEL, alertCount, botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta,
+  LABELS, RUN_LABEL, SCHEDULE_LABEL, alertCount, botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta,
   isAlertGroup, latestRuns, needsAttention, storeOffers,
   mediaUrl, timeLabel, type BotKey, type BotRun, type DashSection, type Msg
 } from '../lib/model';
@@ -63,12 +63,12 @@ function FocusCard({ focus }: { focus?: Msg }) {
   );
 }
 
-export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] }) {
+export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; runs: BotRun[]; allowedBots: BotKey[] }) {
   const navigate = useNavigate();
   const data = dashboardData(messages);
   const lastRuns = latestRuns(runs);
   const runText = (run?: BotRun) => (run ? `${dayLabel(new Date(run.started_at))} · ${timeLabel(new Date(run.started_at))}` : 'Ainda sem execução registrada');
-  const health = BOT_KEYS.map((bot) => ({ bot, run: lastRuns.get(bot), state: botHealth(bot, lastRuns.get(bot)) }));
+  const health = allowedBots.map((bot) => ({ bot, run: lastRuns.get(bot), state: botHealth(bot, lastRuns.get(bot)) }));
   const attention = health.filter((item) => needsAttention(item.state)).length;
   const flags = dashboardFlags(messages, attention);
   const flag = (key: DashSection) => flags[key];
@@ -102,9 +102,9 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
 
     week: (
       <section className="dash-section" aria-labelledby="week-title">
-        <SectionHead id="week-title" title="Nesta semana" note="Um retrato dos quatro Alfredos nos últimos 7 dias" />
+        <SectionHead id="week-title" title="Nesta semana" note={`Um retrato dos ${allowedBots.length} Alfredos nos últimos 7 dias`} />
         <div className="week-rail">
-          {(['game', 'news', 'job', 'security'] as BotKey[]).map((bot) => (
+          {(['game', 'news', 'job', 'security'] as BotKey[]).filter((bot) => allowedBots.includes(bot)).map((bot) => (
             <button key={bot} type="button" className={`week-item bot-${bot}`} onClick={() => navigate(pathFor(bot))}>
               <span className="week-art" aria-hidden="true"><svg><use href={`#b-${bot}`} /></svg></span>
               <span className="week-label"><Badge bot={bot} /><span><span className="who">Alfredo</span><strong>{LABELS[bot]}</strong></span></span>
@@ -182,7 +182,9 @@ export function Dashboard({ messages, runs }: { messages: Msg[]; runs: BotRun[] 
 
   return (
     <div className={`dashboard${isNative ? ' is-native' : ''}`}>
-      {DASH_SECTIONS.map((key) => <Fragment key={key}>{sections[key]}</Fragment>)}
+      {DASH_SECTIONS
+        .filter((key) => (key !== 'wishlist' || allowedBots.includes('game')) && (key !== 'applications' || allowedBots.includes('job')))
+        .map((key) => <Fragment key={key}>{sections[key]}</Fragment>)}
     </div>
   );
 }
