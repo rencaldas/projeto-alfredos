@@ -42,7 +42,7 @@ export function BellIcon({ count }: { count: number }) {
 
 export const bellLabel = (count: number) => (count ? `Notificações: ${count} ${count === 1 ? 'mensagem nova' : 'mensagens novas'}` : 'Notificações');
 
-/** Rodapé do card. No jogo, a loja já aparece no selo; no alerta, o projeto já é o título. */
+/** Rodapé do card. No jogo, a loja já aparece embaixo do preço; no alerta, o projeto já é o título. */
 const footText = (m: Msg) => [m.kind === 'game' || m.bot === 'security' ? '' : sourceOf(m), `${dayLabel(m.at)} · ${timeLabel(m.at)}`].filter(Boolean).join(' · ');
 
 function PanelBody({ feed, close, bots }: { feed: Msg[]; close: () => void; bots: BotKey[] }) {
@@ -70,7 +70,7 @@ function PanelBody({ feed, close, bots }: { feed: Msg[]; close: () => void; bots
         {shown.length === 0 && <DashEmpty icon="i-bell" title="Nada por aqui ainda" text={`Quando ${bot ? `o Alfredo ${LABELS[bot]}` : 'um Alfredo'} publicar algo, aparece aqui.`} />}
         {shown.map((m) => (
           <MessageLink key={m.id} m={m} onOpen={close} className={`feature-card bot-${m.bot}${m.read ? ' seen' : ''}`}>
-            <FeatureCardContent m={m} isNew={!m.read} foot={<><Badge bot={m.bot} size="sm" /><span>{footText(m)}</span></>} />
+            <FeatureCardContent m={m} priced isNew={!m.read} foot={<><Badge bot={m.bot} size="sm" /><span>{footText(m)}</span></>} />
           </MessageLink>
         ))}
       </div>
