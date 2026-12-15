@@ -23,6 +23,18 @@ export function createStateStore(bot, { env = process.env, fetchImpl = fetch, dr
       return legacyPath ? readLegacy(legacyPath, log) : null;
     },
 
+    /** Opiniões do dono sobre as mensagens deste bot, da mais nova à mais antiga. Sem elas o bot segue normalmente. */
+    async opinions() {
+      if (!remote) return [];
+      try {
+        const data = await remote.getFeedback(bot);
+        return Array.isArray(data?.opinions) ? data.opinions : [];
+      } catch (error) {
+        log.warn(`[opiniões] não consegui ler: ${describe(error)}. Seguindo sem elas.`);
+        return [];
+      }
+    },
+
     async save(name, value) {
       if (dryRun || !remote) return false;
       try {
@@ -41,6 +53,7 @@ export function memoryStore(initial = {}) {
     remote: true,
     data,
     load: async (name) => (data.has(name) ? structuredClone(data.get(name)) : null),
+    opinions: async () => [],
     save: async (name, value) => { data.set(name, structuredClone(value)); return true; }
   };
 }

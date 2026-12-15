@@ -1,6 +1,7 @@
 import { loadHistory, markSent, saveHistory, wasSent } from './history.mjs';
 import { boolEnv, optionalEnv, requireEnv } from './env.mjs';
 import { generateStructuredReport } from './gemini.mjs';
+import { opinionsPrompt } from './opinioes.mjs';
 import { searchGupyJobs } from './gupy.mjs';
 import { searchGithubJobs } from './github-jobs.mjs';
 import { filterJobs, hashJobId, jobOrigin, loadVagasConfig, pickBalanced, trimAtSentence, workplaceLabel } from './vagas.mjs';
@@ -172,6 +173,7 @@ async function collectGithubJobs() {
 }
 
 async function scoreJobs(jobs) {
+  const opinions = opinionsPrompt(await store.opinions(), { subject: 'vagas' });
   const listing = jobs
     .map((job, index) =>
       [
@@ -192,6 +194,7 @@ async function scoreJobs(jobs) {
     '1. Se o candidato cumpre os requisitos obrigatórios com experiência que ESTÁ no perfil. Ferramenta ou tecnologia exigida como central (ex.: em nível avançado) que o perfil não cita derruba a nota para 4 ou menos.',
     '2. Se o nível é compatível com o momento do candidato. Vagas para profissionais experientes, pleno com muitos anos exigidos ou sênior recebem nota baixa.',
     '3. Se a vaga tem relação com o trabalho atual do candidato e com o objetivo de carreira descrito no perfil.',
+    'As opiniões do candidato sobre vagas anteriores, quando houver, só ajustam a nota; não compensam requisito obrigatório que falta no perfil.',
     'Use apenas o que está escrito no perfil. Não presuma experiências que não estão lá.',
     'O "motivo" deve ter uma frase curta e direta, citando o principal ponto a favor ou contra.',
     'Responda exclusivamente no formato JSON do schema, avaliando todas as vagas, usando o mesmo "id" recebido.',
@@ -199,6 +202,7 @@ async function scoreJobs(jobs) {
     '## Perfil do candidato',
     perfil,
     '',
+    ...(opinions ? [opinions, ''] : []),
     '## Vagas',
     listing
   ].join('\n');
