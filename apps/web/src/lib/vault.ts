@@ -15,6 +15,8 @@ export interface AlfredosPlugin {
   widgetsClear(): Promise<void>;
   widgetsStatus(): Promise<WidgetsStatus>;
   widgetsPin(options: { kind: WidgetKind }): Promise<{ requested: boolean }>;
+  botsLock(): Promise<{ enabled: boolean }>;
+  setBotsLock(options: { enabled: boolean }): Promise<{ enabled: boolean }>;
   githubConfig(options: { username: string; lockScreen: boolean }): Promise<void>;
   notificationsStatus(): Promise<NotificationsStatus>;
   notificationsRequest(): Promise<NotificationsStatus>;
@@ -29,7 +31,7 @@ export interface AlfredosPlugin {
   lockWallpaper(options: { enabled: boolean; position: WallpaperPosition; weeks: WallpaperWeeks }): Promise<WallpaperStatus>;
   lockWallpaperPhoto(options: { data?: string }): Promise<WallpaperStatus>;
 }
-export type WidgetKind = 'summary' | 'game' | 'inbox' | 'github';
+export type WidgetKind = 'bots' | 'summary' | 'game' | 'inbox' | 'github';
 export interface WidgetsStatus { pinSupported: boolean; placed: Record<WidgetKind, number> }
 export interface NotificationsStatus { granted: boolean; enabled: boolean }
 export interface PromptText { title?: string; subtitle?: string; cancel?: string }

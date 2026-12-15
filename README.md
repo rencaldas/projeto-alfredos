@@ -59,7 +59,8 @@ Um único código (React + TypeScript + Vite) em três lugares:
 - **Tela bloqueada:** vagas e alertas aparecem só com texto genérico.
 - **Gestos:** arrastar a tela troca de seção, puxar para baixo atualiza e toda ação tem "Desfazer".
 - **Digital** para entrar de novo, com a sessão guardada num cofre do Android Keystore.
-- **Widgets:** Resumo dos Alfredos, Caixa de entrada, Jogo grátis e Contribuições no GitHub.
+- **Widgets:** Novidades de cada Alfredo, Resumo dos Alfredos, Caixa de entrada, Jogo grátis e Contribuições no GitHub.
+- **Novidades de cada Alfredo na tela de bloqueio:** um cartão fixo e sem som, ou o próprio widget nos Androids que aceitam. Atualiza com o app fechado.
 - **Gráfico de contribuições do GitHub** na tela de bloqueio, como cartão fixo ou papel de parede.
 - **Atalhos no ícone** (Não lidas, Jogos grátis, Vagas) e links `alfredos://m/{id}`.
 

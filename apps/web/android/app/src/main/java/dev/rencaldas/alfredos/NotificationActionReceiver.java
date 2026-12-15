@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import androidx.core.app.NotificationManagerCompat;
+import java.util.Collections;
 
 public class NotificationActionReceiver extends BroadcastReceiver {
     static final String ACTION = "dev.rencaldas.alfredos.NOTIFICATION_ACTION";
@@ -32,7 +33,10 @@ public class NotificationActionReceiver extends BroadcastReceiver {
             try {
                 boolean ok = DeviceApi.setState(context, id, field, true);
                 if (ok && "saved".equals(field)) DeviceApi.setState(context, id, "read", true);
-                if (ok) NotificationManagerCompat.from(context).cancel(tag, 0);
+                if (ok) {
+                    NotificationManagerCompat.from(context).cancel(tag, 0);
+                    WidgetStore.removeNews(context, Collections.singleton(id));
+                }
             } finally {
                 pending.finish();
             }
