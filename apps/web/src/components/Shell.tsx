@@ -6,6 +6,7 @@ import { isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { PROFILE_PATH, listPath, pathFor } from '../lib/routes';
 import { enterPage, usePageSwipe } from '../lib/swipeNav';
+import { BellIcon, NotificationsPanel, bellLabel, useNotifications } from './Notifications';
 import { Badge, Icon } from './ui';
 
 interface ShellProps {
@@ -18,28 +19,34 @@ interface ShellProps {
 }
 
 type Tab = Category | 'profile';
-const TABS: Tab[] = ['dashboard', 'all', 'saved', 'archived', 'profile'];
+const TABS: Tab[] = ['dashboard', 'all', 'saved', 'profile'];
 const tabPath = (key: Tab) => (key === 'profile' ? PROFILE_PATH : pathFor(key));
-const tabLabel = (key: Tab) => (key === 'profile' ? 'Perfil' : key === 'archived' ? 'Arquivo' : LABELS[key]);
+const tabLabel = (key: Tab) => (key === 'profile' ? 'Perfil' : LABELS[key]);
 const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
 
 export function Shell({ category, activeBot = null, messages, allowedBots, isOwner, children }: ShellProps) {
   const navigate = useNavigate();
   const tabs = isOwner ? TABS : TABS.filter((tab) => tab !== 'profile');
-  const inList = category === 'saved' || category === 'archived';
+  const inList = category === 'saved';
   const showBots = category === 'all' || inList || isBot(category);
   const currentBot = isBot(category) ? category : inList ? activeBot : null;
 
   const top = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   const go = (key: Tab) => { navigate(tabPath(key)); top(); };
   const showBot = (bot: BotKey | null) => {
-    if (inList) navigate(listPath(category as 'saved' | 'archived', bot), { replace: true });
+    if (inList) navigate(listPath(bot), { replace: true });
     else navigate(pathFor(bot ?? 'all'));
     top();
   };
   const pickBot = (bot: BotKey) => showBot(bot === currentBot ? null : bot);
   const tabActive = (key: Tab) => key === category || (key === 'all' && isBot(category));
   const dock = isNative && showBots;
+  const bell = useNotifications(messages);
+  const tabButton = (key: Tab) => (
+    <button key={key} type="button" className={tabActive(key) ? 'active' : ''} aria-current={tabActive(key) ? 'page' : undefined} onClick={() => go(key)}>
+      <Icon name={key} /><span>{tabLabel(key)}</span>
+    </button>
+  );
   const client = useQueryClient();
   const { pull, busy } = usePullToRefresh(async () => {
     tapFeedback();
@@ -91,8 +98,8 @@ export function Shell({ category, activeBot = null, messages, allowedBots, isOwn
             })}
           </nav>
           <div className="top-actions">
+            <button className={`top-link${bell.open ? ' active' : ''}`} type="button" aria-label={bellLabel(bell.count)} title="Notificações" aria-haspopup="dialog" onClick={bell.show}><BellIcon count={bell.count} /></button>
             <button className={`top-link${category === 'saved' ? ' active' : ''}`} type="button" aria-label="Salvos" title="Salvos" onClick={() => go('saved')}><Icon name="saved" /></button>
-            <button className={`top-link${category === 'archived' ? ' active' : ''}`} type="button" aria-label="Arquivadas" title="Arquivadas" onClick={() => go('archived')}><Icon name="archived" /></button>
             <button className={`top-link settings-link${category === 'settings' ? ' active' : ''}`} type="button" aria-label="Ajustes" title="Ajustes"
               aria-current={category === 'settings' ? 'page' : undefined} onClick={() => navigate('/ajustes')}><Icon name="i-settings" /></button>
           </div>
@@ -137,13 +144,14 @@ export function Shell({ category, activeBot = null, messages, allowedBots, isOwn
         </nav>
       )}
       <nav className="bottom-nav" aria-label="Navegação">
-        {tabs.map((key) => (
-          <button key={key} type="button" className={tabActive(key) ? 'active' : ''} aria-current={tabActive(key) ? 'page' : undefined} onClick={() => go(key)}>
-            <Icon name={key} /><span>{tabLabel(key)}</span>
-          </button>
-        ))}
+        {tabs.filter((key) => key !== 'profile').map(tabButton)}
+        <button type="button" className={bell.open ? 'active' : ''} aria-label={bellLabel(bell.count)} aria-haspopup="dialog" onClick={bell.show}>
+          <BellIcon count={bell.count} /><span>Notificações</span>
+        </button>
+        {tabs.filter((key) => key === 'profile').map(tabButton)}
       </nav>
       </div>
+      <NotificationsPanel {...bell} bots={allowedBots} />
     </>
   );
 }

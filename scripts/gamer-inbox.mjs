@@ -1,4 +1,5 @@
 import { clip, sourceKeyFor } from './app-inbox.mjs';
+import { titleKey } from './opinioes.mjs';
 
 const RETENTION_DAYS = 60;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -63,7 +64,7 @@ export async function saveAppState(state) {
   state.needsSave = false;
 }
 
-export async function syncGamesToApp({ inbox, giveaways, state, now = new Date() }) {
+export async function syncGamesToApp({ inbox, giveaways, state, now = new Date(), rejected = new Set() }) {
   const summary = { evaluated: giveaways.length, published: 0, skipped: 0 };
   if (!inbox.enabled) return summary;
 
@@ -71,6 +72,10 @@ export async function syncGamesToApp({ inbox, giveaways, state, now = new Date()
   for (const game of giveaways) {
     const message = buildGameMessage(game);
     activeKeys.add(message.source_key);
+    if (!state.games[message.source_key] && rejected.has(titleKey(message.title))) {
+      summary.skipped += 1;
+      continue;
+    }
     const result = await inbox.publish(message);
     if (!result) {
       summary.skipped += 1;

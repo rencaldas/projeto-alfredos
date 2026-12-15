@@ -1,7 +1,7 @@
 import { BOT_KEYS, type BotKey, type Category } from './model';
 
 const SLUG_TO_CATEGORY: Record<string, Category> = {
-  gamer: 'game', jornalista: 'news', sentinela: 'security', secretario: 'job', salvos: 'saved', arquivadas: 'archived'
+  gamer: 'game', jornalista: 'news', sentinela: 'security', secretario: 'job', salvos: 'saved'
 };
 const CATEGORY_TO_SLUG = Object.fromEntries(Object.entries(SLUG_TO_CATEGORY).map(([slug, category]) => [category, slug])) as Record<Category, string>;
 
@@ -22,6 +22,6 @@ export function botFromSlug(slug: string | null): BotKey | null {
   return category && (BOT_KEYS as Category[]).includes(category) ? (category as BotKey) : null;
 }
 
-export function listPath(category: 'saved' | 'archived', bot: BotKey | null): string {
-  return bot ? `${pathFor(category)}?alfredo=${CATEGORY_TO_SLUG[bot]}` : pathFor(category);
+export function listPath(bot: BotKey | null): string {
+  return bot ? `${pathFor('saved')}?alfredo=${CATEGORY_TO_SLUG[bot]}` : pathFor('saved');
 }

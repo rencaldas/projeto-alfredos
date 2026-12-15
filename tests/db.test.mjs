@@ -381,3 +381,39 @@ test('acesso compartilhado: só os bots autorizados, com estado e candidaturas p
     `insert into public.bot_access (owner_id, member_id, bot) values ($1, $2, 'sentinela')`, [USER_A, USER_B]
   )), /row-level security/);
 });
+
+test('opiniões: o dono vota, muda e desfaz; conta como lida e aparece na caixa', async () => {
+  const db = await freshDatabase();
+  const { message_id: job } = await as(db, 'service_role', null, () => ingest(db, USER_A, 'job:v1', { bot: 'secretario', kind: 'job', title: 'Vaga', payload: { company: 'Acme' } }));
+  const vote = (value, reason = null, user = USER_A, id = job) => as(db, 'authenticated', user, () => db.query('select public.set_message_vote($1, $2::smallint, $3)', [id, value, reason]));
+  const row = async () => (await as(db, 'authenticated', USER_A, () => db.query('select vote, vote_reason, read_at is not null as read, saved_at from public.inbox'))).rows[0];
+
+  await vote(-1, 'level');
+  assert.deepEqual(await row(), { vote: -1, vote_reason: 'level', read: true, saved_at: null });
+  await vote(1);
+  assert.deepEqual(await row(), { vote: 1, vote_reason: null, read: true, saved_at: null });
+  await vote(null);
+  assert.deepEqual(await row(), { vote: null, vote_reason: null, read: true, saved_at: null });
+
+  await assert.rejects(vote(2), /voto inválido/);
+  await assert.rejects(vote(1, 'level'), /motivo só vale/);
+  await assert.rejects(vote(-1, 'preguiça'), /vote_reason_valid/);
+  await assert.rejects(vote(1, null, USER_B), /não encontrada/);
+});
+
+test('opiniões: não existem em alertas, e só a service_role lê as do dono', async () => {
+  const db = await freshDatabase();
+  const ids = await as(db, 'service_role', null, async () => ({
+    alert: (await ingest(db, USER_A, 'alert:1', { bot: 'sentinela', kind: 'security_alert' })).message_id,
+    news: (await ingest(db, USER_A, 'news:1', { bot: 'jornalista', kind: 'news', title: 'Notícia', payload: { source: 'InfoQ' } })).message_id
+  }));
+  await db.query("insert into public.bot_access (owner_id, member_id, bot) values ($1, $2, 'jornalista')", [USER_A, USER_B]);
+  const vote = (user, id, value) => as(db, 'authenticated', user, () => db.query('select public.set_message_vote($1, $2::smallint)', [id, value]));
+  await assert.rejects(vote(USER_A, ids.alert, 1), /não aceita opinião/);
+  await vote(USER_A, ids.news, 1);
+  await vote(USER_B, ids.news, -1);
+
+  const read = () => db.query("select title, vote, reason, source from public.bot_feedback($1, 'jornalista')", [USER_A]);
+  assert.deepEqual((await as(db, 'service_role', null, read)).rows, [{ title: 'Notícia', vote: 1, reason: null, source: 'InfoQ' }]);
+  await assert.rejects(as(db, 'authenticated', USER_A, read), /permission denied/);
+});

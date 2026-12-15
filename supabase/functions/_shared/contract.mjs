@@ -376,6 +376,12 @@ export function validateRequest(input) {
     return { ok: true, value: op === 'state_get' ? { op, bot, name } : { op, bot, name, value } };
   }
 
+  if (op === 'feedback_get') {
+    const errors = extra(['op', 'bot']);
+    const bot = oneOf(BOTS, { required: true })(input.bot, 'bot', errors);
+    return errors.length ? { ok: false, errors } : { ok: true, value: { op, bot } };
+  }
+
   if (op === 'profile_put') {
     const errors = extra(['op', 'source', 'value']);
     const source = oneOf(PROFILE_SOURCES, { required: true })(input.source, 'source', errors);
@@ -384,5 +390,5 @@ export function validateRequest(input) {
     return errors.length ? { ok: false, errors } : { ok: true, value: { op, source, value } };
   }
 
-  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get, state_put ou profile_put'] };
+  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get, state_put, feedback_get ou profile_put'] };
 }

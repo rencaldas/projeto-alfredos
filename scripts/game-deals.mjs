@@ -1,4 +1,5 @@
 import { clip, sourceKeyFor } from './app-inbox.mjs';
+import { titleKey } from './opinioes.mjs';
 
 const CHEAPSHARK_DEALS = 'https://www.cheapshark.com/api/1.0/deals?storeID=1&onSale=1&steamRating=80&pageSize=60&sortBy=';
 export const CHEAPSHARK_URLS = ['Reviews', 'Deal%20Rating', 'Metacritic'].map((sort) => CHEAPSHARK_DEALS + sort);
@@ -167,11 +168,11 @@ export async function saveDealsState(state) {
   state.needsSave = false;
 }
 
-export async function syncDeals({ inbox, state, rules = DEFAULT_RULES, getJson = fetchJson, now = new Date(), exclude = new Set() }) {
+export async function syncDeals({ inbox, state, rules = DEFAULT_RULES, getJson = fetchJson, now = new Date(), exclude = new Set(), rejected = new Set() }) {
   const summary = { evaluated: 0, published: 0, expired: 0, skipped: 0 };
   if (!inbox.enabled) return summary;
 
-  const candidates = pickCandidates(await cheapSharkDeals(getJson), rules).filter((deal) => !exclude.has(String(deal.appid)));
+  const candidates = pickCandidates(await cheapSharkDeals(getJson), rules).filter((deal) => !exclude.has(String(deal.appid)) && !rejected.has(titleKey(deal.title)));
   summary.evaluated = candidates.length;
   const shortlist = candidates.slice(0, MAX_LOOKUPS);
   await markHistoricalLows(shortlist, getJson);

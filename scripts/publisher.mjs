@@ -50,6 +50,7 @@ export function createPublisher({ url, secret, fetchImpl = fetch, retries = 3, t
     recordRun: (run) => send({ op: 'run', run }),
     getState: (bot, name) => send({ op: 'state_get', bot, name }),
     putState: (bot, name, value) => send({ op: 'state_put', bot, name, value }),
+    getFeedback: (bot) => send({ op: 'feedback_get', bot }),
     putProfile: (source, value) => send({ op: 'profile_put', source, value })
   };
 }
