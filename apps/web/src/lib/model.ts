@@ -333,7 +333,16 @@ export const endsSoon = (m: Msg, now = new Date(), hours = URGENT_HOURS) => {
 
 const unreadFirst = (a: Msg, b: Msg) => Number(a.read) - Number(b.read);
 
-export function dashboardData(all: Msg[], now = new Date()) {
+/** Quantos cartões acompanham o destaque quando a conta só tem o Gamer. */
+const GAMER_SIDE = 3;
+
+/** Alterna as duas listas, começando pela primeira; quando uma acaba, segue com a outra. */
+const alternate = (first: Msg[], second: Msg[]) =>
+  Array.from({ length: Math.max(first.length, second.length) }, (_, i) => [first[i], second[i]]).flat().filter((m): m is Msg => Boolean(m));
+
+export const isGamerOnly = (bots: BotKey[]) => bots.length === 1 && bots[0] === 'game';
+
+export function dashboardData(all: Msg[], now = new Date(), gamerOnly = false) {
   const active = all.filter((m) => !m.archived).sort((a, b) => b.at.valueOf() - a.at.valueOf());
   const shown = active.filter((m) => !m.expired);
   // Não lido primeiro; entre eles, o que acaba antes; no empate, o mais novo (a ordem de `shown`).
@@ -350,16 +359,23 @@ export function dashboardData(all: Msg[], now = new Date()) {
   const openAlerts = shown.filter((m) => m.kind === 'security_alert');
   const security = openAlerts.find((m) => !m.read && m.priority === 'high') ?? openAlerts.find((m) => !m.read) ?? openAlerts.find((m) => m.priority === 'high');
   const job = featured.filter((m) => m.kind === 'job').sort((a, b) => unreadFirst(a, b) || (b.p.score ?? 0) - (a.p.score ?? 0))[0];
-  const otherGame = available.find((m) => !isWishlist(m) && m.id !== focus?.id);
-  const side = [news, security, job, otherGame]
-    .filter((m): m is Msg => Boolean(m) && m!.id !== focus?.id)
-    .sort(unreadFirst);
+  // Sem os outros Alfredos, a lateral é só de jogos: grátis e promoções alternados, começando pelo que o destaque não é.
+  const others = available.filter((m) => !isWishlist(m) && m.id !== focus?.id);
+  const free = others.filter(isFreeGame);
+  const sales = others.filter((m) => !isFreeGame(m));
+  const games = focus && isFreeGame(focus) ? alternate(sales, free) : alternate(free, sales);
+  const side = gamerOnly
+    ? games.sort(unreadFirst).slice(0, GAMER_SIDE)
+    : [news, security, job, others[0]]
+      .filter((m): m is Msg => Boolean(m) && m!.id !== focus?.id)
+      .sort(unreadFirst);
 
   const week = active.filter((m) => now.valueOf() - m.at.valueOf() <= WEEK_MS);
   const report = active.find((m) => m.kind === 'security_report');
   const alerts = week.filter((m) => m.kind === 'security_alert').reduce((total, m) => total + alertCount(m), 0);
   const jobs = week.filter((m) => m.kind === 'job');
-  const games = active.filter((m) => m.kind === 'game');
+  const allGames = active.filter((m) => m.kind === 'game');
+  const openGames = allGames.filter((m) => !m.expired);
   const newsWeek = week.filter((m) => m.kind === 'news');
 
   return {
@@ -371,10 +387,25 @@ export function dashboardData(all: Msg[], now = new Date()) {
     week: {
       security: { value: alerts, title: alerts === 1 ? 'alerta novo' : 'alertas novos', note: `${report?.p.repositories ?? 0} repositórios na última auditoria` },
       job: { value: jobs.length, title: jobs.length === 1 ? 'vaga selecionada' : 'vagas selecionadas', note: `Melhor aderência: ${Math.max(0, ...jobs.map((m) => m.p.score ?? 0))}/10` },
-      game: { value: games.filter((m) => !m.expired).length, title: games.filter((m) => !m.expired).length === 1 ? 'jogo disponível' : 'jogos disponíveis', note: `${plural(games.filter((m) => m.expired).length, 'oferta encerrada', 'ofertas encerradas')} no histórico` },
+      game: { value: openGames.length, title: openGames.length === 1 ? 'jogo disponível' : 'jogos disponíveis', note: `${plural(allGames.length - openGames.length, 'oferta encerrada', 'ofertas encerradas')} no histórico` },
       news: { value: newsWeek.length, title: newsWeek.length === 1 ? 'pauta relevante' : 'pautas relevantes', note: plural(new Set(newsWeek.map((m) => m.p.source)).size, 'fonte', 'fontes diferentes') }
-    }
+    },
+    offers: offerTotals(openGames)
   };
+}
+
+/** Os jogos disponíveis separados por tipo de oferta, para o "Nesta semana" de quem só tem o Gamer. */
+function offerTotals(open: Msg[]) {
+  const wish = open.filter(isWishlist);
+  const free = open.filter(isFreeGame);
+  const sales = open.filter((m) => isSale(m) && !isWishlist(m));
+  const best = (list: Msg[]) => Math.max(0, ...list.map((m) => m.p.discount ?? 0));
+  const bestNote = (list: Msg[]) => (best(list) ? `Maior desconto: ${best(list)}%` : 'Nada no momento');
+  return [
+    { key: 'wishlist', label: 'Lista de desejos', value: wish.length, title: wish.length === 1 ? 'jogo em promoção' : 'jogos em promoção', note: bestNote(wish) },
+    { key: 'free', label: 'Jogos grátis', value: free.length, title: free.length === 1 ? 'jogo para pegar' : 'jogos para pegar', note: free.length ? plural(free.filter((m) => !m.read).length, 'ainda não lido', 'ainda não lidos') : 'Nada no momento' },
+    { key: 'sales', label: 'Promoções', value: sales.length, title: sales.length === 1 ? 'promoção boa' : 'promoções boas', note: bestNote(sales) }
+  ];
 }
 
 export type DashSection = 'wishlist' | 'week' | 'focus' | 'applications' | 'activity';

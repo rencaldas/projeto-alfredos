@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import { Fragment, type ReactNode } from 'react';
 import {
   LABELS, RUN_LABEL, SCHEDULE_LABEL, botHealth, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta,
-  latestRuns, needsAttention,
+  isGamerOnly, latestRuns, needsAttention,
   mediaUrl, timeLabel, type BotKey, type BotRun, type DashSection, type Msg
 } from '../lib/model';
 import { messagePath, pathFor } from '../lib/routes';
@@ -48,7 +48,8 @@ function FocusCard({ focus }: { focus?: Msg }) {
 
 export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; runs: BotRun[]; allowedBots: BotKey[] }) {
   const navigate = useNavigate();
-  const data = dashboardData(messages);
+  const gamerOnly = isGamerOnly(allowedBots);
+  const data = dashboardData(messages, undefined, gamerOnly);
   const lastRuns = latestRuns(runs);
   const runText = (run?: BotRun) => (run ? `${dayLabel(new Date(run.started_at))} · ${timeLabel(new Date(run.started_at))}` : 'Ainda sem execução registrada');
   const health = allowedBots.map((bot) => ({ bot, run: lastRuns.get(bot), state: botHealth(bot, lastRuns.get(bot)) }));
@@ -80,9 +81,18 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
 
     week: (
       <section className="dash-section" aria-labelledby="week-title">
-        <SectionHead id="week-title" title="Nesta semana" note={allowedBots.length === 1 ? `Um retrato do Alfredo ${LABELS[allowedBots[0]]} nos últimos 7 dias` : `Um retrato dos ${allowedBots.length} Alfredos nos últimos 7 dias`} />
-        <div className="week-rail">
-          {(['game', 'news', 'job', 'security'] as BotKey[]).filter((bot) => allowedBots.includes(bot)).map((bot) => (
+        <SectionHead id="week-title" title={gamerOnly ? 'Agora no Gamer' : 'Nesta semana'} note={gamerOnly ? 'O que está valendo, por tipo de oferta' : allowedBots.length === 1 ? `Um retrato do Alfredo ${LABELS[allowedBots[0]]} nos últimos 7 dias` : `Um retrato dos ${allowedBots.length} Alfredos nos últimos 7 dias`} />
+        <div className={`week-rail${gamerOnly ? ' by-offer' : ''}`}>
+          {gamerOnly && data.offers.map((offer) => (
+            <button key={offer.key} type="button" className="week-item bot-game" onClick={() => navigate(pathFor('game'))}>
+              <span className="week-art" aria-hidden="true"><svg><use href="#b-game" /></svg></span>
+              <span className="week-label"><Badge bot="game" /><span><span className="who">Gamer</span><strong>{offer.label}</strong></span></span>
+              <strong className="week-value">{offer.value}</strong>
+              <span className="week-title">{offer.title}</span>
+              <span className="week-note">{offer.note}</span>
+            </button>
+          ))}
+          {!gamerOnly && (['game', 'news', 'job', 'security'] as BotKey[]).filter((bot) => allowedBots.includes(bot)).map((bot) => (
             <button key={bot} type="button" className={`week-item bot-${bot}`} onClick={() => navigate(pathFor(bot))}>
               <span className="week-art" aria-hidden="true"><svg><use href={`#b-${bot}`} /></svg></span>
               <span className="week-label"><Badge bot={bot} /><span><span className="who">Alfredo</span><strong>{LABELS[bot]}</strong></span></span>
@@ -102,7 +112,7 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
           <FocusCard focus={data.focus} />
           <div className="feature-stack">
             {data.side.length === 0 && (
-              <DashEmpty icon="i-inbox" title="Nada mais em foco" text={allowedBots.some((bot) => bot !== 'game') ? 'Notícias, alertas e vagas novas aparecem aqui ao lado do jogo.' : 'Outra promoção ou jogo grátis aparece aqui ao lado.'} />
+              <DashEmpty icon="i-inbox" title="Nada mais em foco" text={gamerOnly ? 'Outra promoção ou jogo grátis aparece aqui ao lado.' : 'Notícias, alertas e vagas novas aparecem aqui ao lado do jogo.'} />
             )}
             {data.side.map((m) => (
               <MessageLink key={m.id} m={m} className={`feature-card bot-${m.bot}${m.expired ? ' expired' : ''}`}>
@@ -133,7 +143,7 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
           ))}
           {data.shown.length === 0 && <DashEmpty icon="i-inbox" title="Nada na caixa por enquanto" text="Assim que um Alfredo publicar algo, aparece aqui." />}
         </div>
-        <aside className="bot-panel">
+        <aside className={`bot-panel${health.length === 1 ? ' single' : ''}`}>
           <h2>{health.length === 1 ? (attention ? 'O bot precisa de atenção' : 'O bot está ativo') : attention === 0 ? 'Os bots estão ativos' : attention === 1 ? 'Um bot precisa de atenção' : `${attention} bots precisam de atenção`}</h2>
           <p>{health.length === 1 ? 'Última execução registrada.' : 'Última execução registrada de cada um.'}</p>
           {health.map(({ bot, run, state }) => (
