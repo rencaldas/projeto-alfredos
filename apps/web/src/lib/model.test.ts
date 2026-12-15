@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta, gamePromotionShelves, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
-  unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers,
+  canVote, botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta, gamePromotionShelves, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
+  alertText, bellFeed, newSince, projectOf, unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
 
@@ -61,18 +61,17 @@ describe('visibleMessages', () => {
     expect(ids(view())).toEqual(['job', 'news']);
   });
 
-  it('mostra só arquivadas em Arquivadas', () => {
-    expect(ids(view({ category: 'archived' }))).toEqual(['archived-saved']);
+  it('abre pelo link uma mensagem que a limpeza já tirou da caixa', () => {
+    expect(ids(view({ pinned: new Set(['archived-saved']) }))).toContain('archived-saved');
   });
 
   it('mantém em Salvos o que foi salvo e depois arquivado', () => {
     expect(ids(view({ category: 'saved' }))).toEqual(['archived-saved']);
   });
 
-  it('filtra Salvos e Arquivadas por Alfredo', () => {
+  it('filtra Salvos por Alfredo', () => {
     expect(ids(view({ category: 'saved', bot: 'news' }))).toEqual(['archived-saved']);
     expect(ids(view({ category: 'saved', bot: 'job' }))).toEqual([]);
-    expect(ids(view({ category: 'archived', bot: 'game' }))).toEqual([]);
   });
 
   it('mostra encerradas no Gamer', () => {
@@ -111,6 +110,28 @@ describe('prateleiras e contagens', () => {
   it('conta não lidas sem arquivadas nem encerradas', () => {
     expect(unreadCount(all)).toBe(1);
     expect(unreadCount(all, 'game')).toBe(0);
+  });
+});
+
+describe('sino de notificações', () => {
+  const at = (hour: number) => `2026-12-11T${String(hour).padStart(2, '0')}:00:00-03:00`;
+  const feed = bellFeed(msgs(
+    row({ id: 'noticia', published_at: at(8) }),
+    row({ id: 'promocao', bot: 'gamer', kind: 'game', published_at: at(11), payload: { offer: 'discount', price: 'R$ 9,99' } }),
+    row({ id: 'vaga-lida', bot: 'secretario', kind: 'job', published_at: at(10), read_at: NOW.toISOString() }),
+    row({ id: 'relatorio', bot: 'sentinela', kind: 'security_report', published_at: at(9) }),
+    row({ id: 'limpa', published_at: at(12), archived_at: NOW.toISOString() }),
+    row({ id: 'encerrado', bot: 'gamer', kind: 'game', status: 'expired', published_at: at(12) })
+  ));
+
+  it('junta os cards de todos os Alfredos, do mais novo para o mais antigo, sem encerrados', () => {
+    expect(feed.map((m) => m.id)).toEqual(['promocao', 'vaga-lida', 'relatorio', 'noticia']);
+  });
+
+  it('conta as não lidas que chegaram depois da última visita', () => {
+    expect(newSince(feed, 0)).toBe(3);
+    expect(newSince(feed, Date.parse(at(9)))).toBe(1);
+    expect(newSince(feed, Date.parse(at(11)))).toBe(0);
   });
 });
 
@@ -332,7 +353,7 @@ describe('menor preço já visto', () => {
   });
 
   describe('vitrines de promoções por preço', () => {
-    it('cria faixas cumulativas e preserva preços ausentes e acima do limite', () => {
+    it('põe cada jogo em uma faixa só e deixa de fora o que passa de R$ 100', () => {
       const deals = msgs(
         row({ id: '10', bot: 'gamer', kind: 'game', payload: { offer: 'discount', price: 'R$ 10,00' } }),
         row({ id: '10.01', bot: 'gamer', kind: 'game', payload: { offer: 'discount', price: 'R$ 10,01' } }),
@@ -347,11 +368,17 @@ describe('menor preço já visto', () => {
       const result = gamePromotionShelves(deals);
 
       expect(result[0].messages.map((m) => m.id)).toEqual(['10']);
-      expect(result[1].messages.map((m) => m.id)).toEqual(['10', '10.01', '20']);
-      expect(result[2].messages.map((m) => m.id)).toEqual(['10', '10.01', '20', '50']);
-      expect(result[3].messages.map((m) => m.id)).toEqual(['10', '10.01', '20', '50', '100']);
-      expect(result[4].messages.map((m) => m.id)).toEqual(['over']);
-      expect(result[5].messages.map((m) => m.id)).toEqual(['missing']);
+      expect(result[1].messages.map((m) => m.id)).toEqual(['10.01', '20']);
+      expect(result[2].messages.map((m) => m.id)).toEqual(['50']);
+      expect(result[3].messages.map((m) => m.id)).toEqual(['100']);
+      expect(result[4].messages.map((m) => m.id)).toEqual(['missing']);
+      expect(result.flatMap((s) => s.messages.map((m) => m.id))).not.toContain('over');
+    });
+
+    it('ordena cada faixa do mais barato ao mais caro', () => {
+      const deal = (id: string, price: string) => row({ id, bot: 'gamer', kind: 'game', payload: { offer: 'discount', price } });
+      const result = gamePromotionShelves(msgs(deal('c', 'R$ 47,49'), deal('a', 'R$ 20,99'), deal('b', 'R$ 25,00')));
+      expect(result[2].messages.map((m) => m.id)).toEqual(['a', 'b', 'c']);
     });
   });
 });
@@ -364,6 +391,14 @@ describe('alertas agrupados do Sentinela', () => {
   const single = row({
     id: 's1', bot: 'sentinela', kind: 'security_alert', title: 'Atualização de b',
     payload: { alert_type: 'update', update_type: 'major', repository: 'rencaldas/outro', dependency: 'b' }
+  });
+
+  it('separa o projeto do que aconteceu nele', () => {
+    const [g, s] = msgs({ ...group, summary: '3 atualizações.' }, { ...single, summary: 'Versão instalada 1; última versão 2.' });
+    expect(projectOf(g)).toEqual({ owner: 'rencaldas', name: 'app' });
+    expect(alertText(g)).toBe('3 atualizações.');
+    expect(alertText(s)).toBe('b · Versão instalada 1; última versão 2.');
+    expect(projectOf(msgs(row())[0])).toBeNull();
   });
 
   it('mostra quantos alertas o grupo tem', () => {
@@ -455,5 +490,24 @@ describe('candidaturas', () => {
     expect(deadlineLabel(job('a', {}, { application_deadline: '2026-12-20T12:00:00Z' }), NOW)).toBe('Inscrições até 20/12');
     expect(deadlineLabel(job('b', {}, { application_deadline: '2026-12-01T12:00:00Z' }), NOW)).toBe('Inscrições encerradas');
     expect(deadlineLabel(job('c'), NOW)).toBeUndefined();
+  });
+});
+
+describe('opinião', () => {
+  it('vale para notícia, vaga e jogo, mas não para alerta nem lista de desejos', () => {
+    const can = (over: Partial<InboxRow>) => canVote(toMsg(row(over), NOW));
+    expect(can({ bot: 'jornalista', kind: 'news' })).toBe(true);
+    expect(can({ bot: 'secretario', kind: 'job' })).toBe(true);
+    expect(can({ bot: 'gamer', kind: 'game', payload: { offer: 'discount' } })).toBe(true);
+    expect(can({ bot: 'gamer', kind: 'game', payload: { offer: 'wishlist' } })).toBe(false);
+    expect(can({ bot: 'sentinela', kind: 'security_alert' })).toBe(false);
+  });
+
+  it('o que não agradou sai de Em foco', () => {
+    const news = [
+      toMsg(row({ id: 'ruim', bot: 'jornalista', kind: 'news', vote: -1, published_at: '2026-12-11T11:00:00-03:00' }), NOW),
+      toMsg(row({ id: 'boa', bot: 'jornalista', kind: 'news', published_at: '2026-12-11T09:00:00-03:00' }), NOW)
+    ];
+    expect(dashboardData(news, NOW).side.map((m) => m.id)).toEqual(['boa']);
   });
 });

@@ -1,19 +1,23 @@
 export type BotKey = 'news' | 'game' | 'security' | 'job';
 export type Kind = 'news' | 'game' | 'job' | 'security_alert' | 'security_report';
-export type Category = 'dashboard' | 'all' | BotKey | 'saved' | 'archived';
-export type StateField = 'read' | 'saved' | 'archived';
+export type Category = 'dashboard' | 'all' | BotKey | 'saved';
+export type StateField = 'read' | 'saved';
+export type Vote = 1 | -1;
+export type VoteReason = 'level' | 'stack' | 'location' | 'company';
 export type ApplicationStatus = 'applied' | 'interview' | 'offer' | 'rejected' | 'withdrawn';
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = ['applied', 'interview', 'offer', 'rejected', 'withdrawn'];
 export const APPLICATION_LABEL: Record<ApplicationStatus, string> = {
   applied: 'Candidatei', interview: 'Entrevista', offer: 'Proposta', rejected: 'Recusada', withdrawn: 'Desisti'
 };
+export const VOTE_REASONS: VoteReason[] = ['level', 'stack', 'location', 'company'];
+export const VOTE_REASON_LABEL: Record<VoteReason, string> = { level: 'Nível', stack: 'Tecnologia', location: 'Local', company: 'Empresa' };
 export const FOLLOW_UP_DAYS = 10;
 
 export const BOT_KEYS: BotKey[] = ['game', 'news', 'job', 'security'];
 export const BOT_OF: Record<string, BotKey> = { jornalista: 'news', gamer: 'game', sentinela: 'security', secretario: 'job' };
 export const LABELS: Record<Category, string> = {
-  dashboard: 'Início', all: 'Mensagens', news: 'Jornalista', game: 'Gamer', security: 'Sentinela', job: 'Secretário', saved: 'Salvos', archived: 'Arquivadas'
+  dashboard: 'Início', all: 'Mensagens', news: 'Jornalista', game: 'Gamer', security: 'Sentinela', job: 'Secretário', saved: 'Salvos'
 };
 export const TAGLINES: Record<BotKey, string> = {
   game: 'Caça jogos grátis e promoções boas para você',
@@ -40,6 +44,8 @@ export interface InboxRow {
   application_status?: ApplicationStatus | null;
   applied_at?: string | null;
   application_status_at?: string | null;
+  vote?: Vote | null;
+  vote_reason?: VoteReason | null;
 }
 
 export interface Application {
@@ -59,9 +65,12 @@ export interface Msg {
   at: Date;
   read: boolean;
   saved: boolean;
+  /** Tirada da caixa pela limpeza automática do banco; só continua visível em Salvos. */
   archived: boolean;
   expired: boolean;
   application: Application | null;
+  vote: Vote | null;
+  voteReason: VoteReason | null;
 }
 
 export interface BotRun {
@@ -95,7 +104,9 @@ export function toMsg(row: InboxRow, now = new Date()): Msg {
           appliedAt: new Date(row.applied_at ?? row.published_at),
           statusAt: new Date(row.application_status_at ?? row.applied_at ?? row.published_at)
         }
-      : null
+      : null,
+    vote: row.vote ?? null,
+    voteReason: row.vote_reason ?? null
   };
 }
 
@@ -120,6 +131,9 @@ export const timeLabel = (date: Date) => new Intl.DateTimeFormat('pt-BR', { hour
 
 export const isWishlist = (m: Msg) => m.kind === 'game' && m.p.offer === 'wishlist';
 
+/** Notícias, vagas e jogos aceitam opinião. Alertas não são questão de gosto, e a lista de desejos já foi escolhida por você. */
+export const canVote = (m: Msg) => (m.kind === 'news' || m.kind === 'job' || m.kind === 'game') && !isWishlist(m);
+
 export const isSale = (m: Msg) => m.kind === 'game' && (m.p.offer === 'discount' || m.p.offer === 'wishlist');
 
 export const priceAmount = (value: unknown): number | null => {
@@ -132,27 +146,28 @@ export const priceAmount = (value: unknown): number | null => {
 
 export interface GamePromotionShelf {
   label: string;
+  /** Limite de preço da vitrine; ausente em "Outras promoções". */
+  limit?: number;
   messages: Msg[];
 }
 
+const PRICE_LIMITS = [10, 20, 50, 100];
+
+/**
+ * Cada promoção entra em uma vitrine só, a de menor limite que cobre o preço, da mais barata para a mais cara.
+ * Acima do último limite não há vitrine.
+ */
 export function gamePromotionShelves(messages: Msg[]): GamePromotionShelf[] {
   const deals = messages
     .filter((m) => !m.expired && m.kind === 'game' && m.p.offer === 'discount')
     .map((m) => ({ message: m, price: priceAmount(m.p.price) }));
-  const limits = [10, 20, 50, 100];
+  const priced = deals
+    .filter((deal): deal is { message: Msg; price: number } => deal.price !== null)
+    .sort((a, b) => a.price - b.price);
+  const between = (above: number, limit: number) => priced.filter(({ price }) => price > above && price <= limit).map(({ message }) => message);
   return [
-    ...limits.map((limit) => ({
-      label: `Promoções até R$ ${limit}`,
-      messages: deals.filter(({ price }) => price !== null && price <= limit).map(({ message }) => message)
-    })),
-    {
-      label: 'Promoções acima de R$ 100',
-      messages: deals.filter(({ price }) => price !== null && price > 100).map(({ message }) => message)
-    },
-    {
-      label: 'Outras promoções',
-      messages: deals.filter(({ price }) => price === null).map(({ message }) => message)
-    }
+    ...PRICE_LIMITS.map((limit, i) => ({ label: `Promoções até R$ ${limit}`, limit, messages: between(PRICE_LIMITS[i - 1] ?? -1, limit) })),
+    { label: 'Outras promoções', messages: deals.filter(({ price }) => price === null).map(({ message }) => message) }
   ];
 }
 
@@ -214,6 +229,17 @@ export function cardNote(m: Msg, now = new Date()): string {
   }
 }
 
+/** Projeto de que um alerta do Sentinela fala: "rencaldas/liac-club" vira dono e nome. */
+export function projectOf(m: Msg): { owner: string; name: string } | null {
+  if (m.kind !== 'security_alert' || typeof m.p.repository !== 'string' || !m.p.repository) return null;
+  const cut = m.p.repository.lastIndexOf('/');
+  return { owner: m.p.repository.slice(0, Math.max(cut, 0)), name: m.p.repository.slice(cut + 1) };
+}
+
+/** O que aconteceu no projeto, sem repetir o nome dele, que já é o título do card. */
+export const alertText = (m: Msg): string =>
+  (isAlertGroup(m) ? m.summary : [m.p.dependency, m.summary].filter(Boolean).join(' · '));
+
 export const sourceOf = (m: Msg): string => m.p.source || m.p.company || m.p.store || m.p.repository || '';
 
 export function jobSource(m: Msg): string | undefined {
@@ -248,13 +274,13 @@ export interface ViewFilter {
   pinned: Set<string>;
 }
 
-export const showsExpired = (category: Category) => category === 'game' || category === 'job' || category === 'saved' || category === 'archived';
+export const showsExpired = (category: Category) => category === 'game' || category === 'job' || category === 'saved';
 
 export function visibleMessages(all: Msg[], v: ViewFilter): Msg[] {
   const q = v.query.trim().toLocaleLowerCase('pt-BR');
   return all
-    .filter((m) => (v.category === 'archived' ? m.archived : v.category === 'saved' || !m.archived))
-    .filter((m) => v.category === 'all' || v.category === 'archived' || (v.category === 'saved' && m.saved) || m.bot === v.category)
+    .filter((m) => v.category === 'saved' || !m.archived || v.pinned.has(m.id))
+    .filter((m) => v.category === 'all' || (v.category === 'saved' && m.saved) || m.bot === v.category)
     .filter((m) => !v.bot || m.bot === v.bot)
     .filter((m) => !m.expired || showsExpired(v.category))
     .filter((m) => v.filter === 'all' || (v.filter === 'unread' && (!m.read || v.pinned.has(m.id))) || (v.filter === 'saved' && m.saved))
@@ -281,6 +307,13 @@ export function shelves(visible: Msg[], pinned: Set<string>, { splitWishlist = f
 export const unreadCount = (all: Msg[], bot?: BotKey) =>
   all.filter((m) => !m.read && !m.archived && !m.expired && (!bot || m.bot === bot)).length;
 
+/** Tudo o que aparece no sino, de qualquer Alfredo, do mais novo para o mais antigo. */
+export const bellFeed = (all: Msg[]): Msg[] =>
+  all.filter((m) => !m.archived && !m.expired).sort((a, b) => b.at.valueOf() - a.at.valueOf());
+
+/** Quantas chegaram depois da última vez que o painel foi aberto e ainda não foram lidas. */
+export const newSince = (feed: Msg[], seenAt: number) => feed.filter((m) => !m.read && m.at.valueOf() > seenAt).length;
+
 const WEEK_MS = 7 * 86_400_000;
 const HOUR_MS = 3_600_000;
 /** Até quantas horas do fim um jogo grátis ou uma inscrição conta como "acaba em breve". */
@@ -305,16 +338,18 @@ export function dashboardData(all: Msg[], now = new Date()) {
   const shown = active.filter((m) => !m.expired);
   // Não lido primeiro; entre eles, o que acaba antes; no empate, o mais novo (a ordem de `shown`).
   const soonest = (m: Msg) => (endsSoon(m, now) ? hoursLeft(m, now)! : Number.MAX_SAFE_INTEGER);
-  const available = shown.filter((m) => m.kind === 'game').sort((a, b) => unreadFirst(a, b) || soonest(a) - soonest(b));
+  // O que você marcou com 👎 não volta ao destaque.
+  const featured = shown.filter((m) => m.vote !== -1);
+  const available = featured.filter((m) => m.kind === 'game').sort((a, b) => unreadFirst(a, b) || soonest(a) - soonest(b));
   // O destaque grande é sempre um jogo: promoção ou grátis, e da lista de desejos só se não houver outro.
   const focus = available.find((m) => !isWishlist(m)) ?? available[0];
   const wishlist = available.filter((m) => isWishlist(m) && m.id !== focus?.id).slice(0, 6);
-  const newsList = shown.filter((m) => m.kind === 'news');
+  const newsList = featured.filter((m) => m.kind === 'news');
   const hasMedia = (m: Msg) => Boolean(m.p.media?.length);
   const news = newsList.find((m) => !m.read && hasMedia(m)) ?? newsList.find((m) => !m.read) ?? newsList.find(hasMedia) ?? newsList[0];
   const openAlerts = shown.filter((m) => m.kind === 'security_alert');
   const security = openAlerts.find((m) => !m.read && m.priority === 'high') ?? openAlerts.find((m) => !m.read) ?? openAlerts.find((m) => m.priority === 'high');
-  const job = shown.filter((m) => m.kind === 'job').sort((a, b) => unreadFirst(a, b) || (b.p.score ?? 0) - (a.p.score ?? 0))[0];
+  const job = featured.filter((m) => m.kind === 'job').sort((a, b) => unreadFirst(a, b) || (b.p.score ?? 0) - (a.p.score ?? 0))[0];
   const otherGame = available.find((m) => !isWishlist(m) && m.id !== focus?.id);
   const side = [news, security, job, otherGame]
     .filter((m): m is Msg => Boolean(m) && m!.id !== focus?.id)

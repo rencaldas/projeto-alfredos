@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { alertCount, deadlineLabel, endsLabel, gameCta, isAlertGroup, isHistoricalLow, isSale, isWishlist, jobSource, severityLabel, storeOffers, type Msg, type StateField } from '../lib/model';
+import { alertCount, canVote, deadlineLabel, endsLabel, gameCta, isAlertGroup, isHistoricalLow, isSale, isWishlist, jobSource, severityLabel, storeOffers, type Msg, type StateField } from '../lib/model';
 import { APPLICATIONS_PATH } from '../lib/routes';
 import { ApplicationPicker } from './Applications';
 import { Icon, useToast } from './ui';
+import { VoteTools, type VoteHandler } from './Vote';
 
 const Facts = ({ rows }: { rows: [string, ReactNode][] }) => (
   <dl className="fact-box">
@@ -227,7 +228,7 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
   }
 }
 
-export function Detail({ m, onAction }: { m: Msg; onAction: (field: StateField, value: boolean) => void }) {
+export function Detail({ m, onAction, onVote }: { m: Msg; onAction: (field: StateField, value: boolean) => void; onVote: VoteHandler }) {
   const { content, cta } = body(m);
   const Tool = ({ field, icon, label, pressed }: { field: StateField; icon: string; label: string; pressed?: boolean }) => (
     <button className="article-tool" type="button" title={label} aria-pressed={pressed} onClick={() => onAction(field, !m[field])}>
@@ -239,12 +240,12 @@ export function Detail({ m, onAction }: { m: Msg; onAction: (field: StateField, 
       <div className="article">
         {m.summary && <p className="article-lede">{m.summary}</p>}
         {content}
+        {canVote(m) && <VoteTools m={m} onVote={onVote} />}
         <footer className="article-foot">
           {cta}
           <span className="article-tools">
             <Tool field="saved" icon="saved" label={m.saved ? 'Salva' : 'Salvar'} pressed={m.saved} />
             <Tool field="read" icon="i-check" label={m.read ? 'Marcar não lida' : 'Marcar lida'} />
-            <Tool field="archived" icon={m.archived ? 'i-restore' : 'i-archive'} label={m.archived ? 'Restaurar' : 'Arquivar'} />
           </span>
         </footer>
       </div>
