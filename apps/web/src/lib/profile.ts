@@ -20,6 +20,8 @@ export interface RepoCard {
   language: string;
   color: string;
   pushed_at: string;
+  /** Imagem de prévia que você subiu no repositório (Settings › Social preview). */
+  image?: string;
 }
 
 export interface GithubSnapshot {
@@ -146,11 +148,21 @@ export function cleanLinks(links: unknown): ProfileLink[] {
   }).slice(0, MAX_LINKS);
 }
 
+/** O link é o desta conta da Steam, pelo número ou pelo endereço personalizado? */
+export function isSteamProfile(link: ProfileLink, steam: Pick<SteamSnapshot, 'id' | 'url' | 'custom_url'>): boolean {
+  if (link.kind !== 'steam') return false;
+  const clean = (url: string) => url.replace(/\/+$/, '').toLowerCase();
+  if (clean(link.url) === clean(steam.url)) return true;
+  const handle = /\/(?:id|profiles)\/([^/?#]+)/i.exec(link.url)?.[1]?.toLowerCase();
+  return Boolean(handle) && (handle === steam.id || handle === steam.custom_url.toLowerCase());
+}
+
 /** Contas do perfil: as que você cadastrou e as que os bots já conhecem, sem repetir o mesmo endereço. */
 export function profileAccounts(data: ProfileData): ProfileLink[] {
   const auto: ProfileLink[] = [];
   if (data.github?.data.url) auto.push({ kind: 'github', label: '', url: data.github.data.url });
-  if (data.steam?.data.url) auto.push({ kind: 'steam', label: '', url: data.steam.data.url });
+  const steam = data.steam?.data;
+  if (steam?.url && !cleanLinks(data.profile.links).some((link) => isSteamProfile(link, steam))) auto.push({ kind: 'steam', label: '', url: steam.url });
   const blog = data.github?.data.blog ? normalizeLink(data.github.data.blog) : null;
   if (blog) auto.push({ kind: blog.kind, label: blog.kind === 'site' ? 'Portfólio' : '', url: blog.url });
   const key = (url: string) => url.replace(/\/+$/, '').toLowerCase();
@@ -185,6 +197,18 @@ export function parseLinkedInPost(input: string): { urn: string; url: string } |
   if (!id) return null;
   const full = `urn:li:${type}:${id}`;
   return { urn: full, url: `https://www.linkedin.com/feed/update/${full}/` };
+}
+
+/** Acha todos os posts num texto: vários links colados ou o Shares.csv da exportação de dados do LinkedIn. */
+export function parseLinkedInPosts(input: string, max = 100): { urn: string; url: string }[] {
+  const found = new Map<string, { urn: string; url: string }>();
+  const candidates = input.slice(0, 2_000_000).match(/https:\/\/(?:www\.|[a-z]{2}\.)?linkedin\.com\/[^\s"',<>]+/gi) ?? [];
+  for (const candidate of candidates) {
+    const post = parseLinkedInPost(candidate);
+    if (post && !found.has(post.urn)) found.set(post.urn, post);
+    if (found.size >= max) break;
+  }
+  return [...found.values()];
 }
 
 export const linkedinEmbedUrl = (urn: string) => (/^urn:li:(activity|share|ugcPost):\d{10,25}$/.test(urn) ? `https://www.linkedin.com/embed/feed/update/${urn}` : null);
@@ -262,5 +286,43 @@ export function lifeSummary(messages: Msg[], now = new Date()) {
       wishlistOnSale: open.filter(isWishlist).length,
       free: open.filter(isFreeGame).length
     }
+  };
+}
+
+const REPO_THEMES: [RegExp, string][] = [
+  [/alfredo/i, 'logo-alfredos'],
+  [/segur|cripto|cifra|crypt|cipher|security|vulner/i, 'i-lock'],
+  [/e-?mail|\bses\b|smtp|newsletter/i, 'i-mail'],
+  [/dashboard|m[eé]tric|analytic|gr[aá]fico|monitor/i, 'i-chart'],
+  [/marketplace|loja|shop|store|e-?commerce|carrinho/i, 'i-cart'],
+  [/ci[eê]nc|cosm[eé]t|laborat|qu[ií]mic|science|liga acad/i, 'i-flask'],
+  [/portf[oó]lio|portfolio|github\.io|site pessoal|personal/i, 'i-user'],
+  [/jogo|game/i, 'i-game'],
+  [/\bbots?\b|rob[oô]|discord|telegram/i, 'b-all'],
+  [/not[ií]cia|news|blog/i, 'i-news'],
+  [/vaga|job|curr[ií]culo|carreira/i, 'i-job'],
+  [/site|web|landing|hub/i, 'i-globe']
+];
+
+/** Ícone que ilustra a capa do projeto, pelo nome e pela descrição. */
+export function repoTheme(repo: Pick<RepoCard, 'name' | 'description'>): string {
+  const text = `${repo.name.replace(/[-_.]+/g, ' ')} ${repo.description}`;
+  return REPO_THEMES.find(([pattern]) => pattern.test(text))?.[1] ?? 'i-code';
+}
+
+/** Nome do repositório do jeito que se lê: "projeto-alfredos" vira "Projeto Alfredos". */
+export const repoTitle = (name: string) => name.replace(/[-_]+/g, ' ').replace(/\b\p{Ll}/gu, (letter) => letter.toUpperCase());
+
+/** Capa larga do jogo na loja da Steam, a mesma das vitrines do Início. */
+export const steamCover = (appid: string) => (/^\d{1,10}$/.test(appid) ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/header.jpg` : null);
+
+/** O que os quatro Alfredos já fizeram, para o banner do projeto. */
+export function projectSummary(messages: Msg[]) {
+  const report = messages.filter((m) => m.kind === 'security_report').sort((a, b) => b.at.valueOf() - a.at.valueOf())[0];
+  return {
+    game: messages.filter((m) => m.kind === 'game').length,
+    news: messages.filter((m) => m.kind === 'news').length,
+    security: Number(report?.p.repositories) || 0,
+    job: messages.filter((m) => m.kind === 'job').length
   };
 }

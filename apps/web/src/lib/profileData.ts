@@ -39,8 +39,8 @@ async function fetchProfile(): Promise<ProfileData> {
   };
 }
 
-export function useProfile() {
-  return useQuery({ queryKey: KEY, queryFn: fetchProfile, staleTime: 60_000, refetchOnWindowFocus: true });
+export function useProfile(enabled = true) {
+  return useQuery({ queryKey: KEY, queryFn: fetchProfile, staleTime: 60_000, refetchOnWindowFocus: true, enabled });
 }
 
 function useProfileMutation<T>(run: (input: T) => Promise<void>, apply: (data: ProfileData, input: T) => ProfileData) {
@@ -70,13 +70,15 @@ export function useSaveProfile() {
   }, (data, profile) => ({ ...data, profile: { ...profile, links: cleanLinks(profile.links) } }));
 }
 
-export function useAddPost() {
-  return useProfileMutation<{ urn: string; url: string }>(async ({ urn, url }) => {
-    const { error } = await supabase.from('linkedin_posts').insert({ user_id: await userId(), urn, url });
+/** Adiciona um ou vários posts de uma vez (links colados ou o Shares.csv do LinkedIn). */
+export function useAddPosts() {
+  return useProfileMutation<{ urn: string; url: string }[]>(async (posts) => {
+    const user_id = await userId();
+    const { error } = await supabase.from('linkedin_posts').insert(posts.map(({ urn, url }) => ({ user_id, urn, url })));
     if (error) throw error;
-  }, (data, { urn, url }) => ({
+  }, (data, posts) => ({
     ...data,
-    posts: [{ id: `novo-${urn}`, urn, url, note: '', created_at: new Date().toISOString() }, ...data.posts]
+    posts: [...posts.map(({ urn, url }) => ({ id: `novo-${urn}`, urn, url, note: '', created_at: new Date().toISOString() })), ...data.posts]
   }));
 }
 

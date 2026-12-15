@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EMPTY_PROFILE, cleanLinks, contributionWeeks, initials, lifeSummary, linkHandle, linkedinEmbedUrl, normalizeLink, parseLinkedInPost, profileAccounts,
-  safeHref, updatedLabel, type ContributionDay, type ProfileData
+  EMPTY_PROFILE, cleanLinks, contributionWeeks, initials, isSteamProfile, lifeSummary, linkHandle, linkedinEmbedUrl, normalizeLink, parseLinkedInPost, parseLinkedInPosts, profileAccounts,
+  projectSummary, repoTheme, repoTitle, safeHref, steamCover, updatedLabel, type ContributionDay, type ProfileData
 } from './profile';
+import { projectCover } from './projects';
 import { toMsg, type InboxRow } from './model';
 
 const ID = '7212345678901234567';
@@ -142,5 +143,58 @@ describe('lifeSummary', () => {
     expect(life.career).toMatchObject({ applied: 1, interview: 1, offer: 0, waiting: 1, jobs: 2, bestScore: 8 });
     expect(life.code).toEqual({ repositories: 12, dependencies: 340, alerts: 3 });
     expect(life.games).toEqual({ wishlistOnSale: 1, free: 1 });
+    expect(projectSummary(messages)).toEqual({ game: 2, news: 0, security: 12, job: 2 });
+  });
+});
+
+describe('vários posts de uma vez', () => {
+  it('lê links colados e o Shares.csv, sem repetir', () => {
+    const csv = [
+      'Date,ShareLink,ShareCommentary,SharedUrl,MediaUrl,Visibility',
+      `2026-12-01 10:00:00,https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A${ID},"Texto, com vírgula",,,MEMBER_NETWORK`,
+      '2026-11-01 10:00:00,"https://www.linkedin.com/feed/update/urn%3Ali%3AugcPost%3A7200000000000000001",oi,,,MEMBER_NETWORK'
+    ].join('\n');
+    expect(parseLinkedInPosts(csv).map((post) => post.urn)).toEqual([`urn:li:share:${ID}`, 'urn:li:ugcPost:7200000000000000001']);
+    const pasted = `https://www.linkedin.com/posts/fulano_meu-post-activity-${ID}-AbCd?utm=1\nhttps://www.linkedin.com/feed/update/urn:li:activity:${ID}/ e https://exemplo.com`;
+    expect(parseLinkedInPosts(pasted)).toEqual([{ urn: `urn:li:activity:${ID}`, url: `https://www.linkedin.com/feed/update/urn:li:activity:${ID}/` }]);
+    expect(parseLinkedInPosts('nada aqui')).toEqual([]);
+  });
+});
+
+describe('capas do perfil', () => {
+  it('escolhe o desenho do projeto pelo nome e pela descrição', () => {
+    expect(repoTheme({ name: 'projeto-alfredos', description: 'Quatro bots no GitHub Actions' })).toBe('logo-alfredos');
+    expect(repoTheme({ name: 'seslock-holmes', description: 'Dashboard para eventos do Amazon SES e e-mail' })).toBe('i-mail');
+    expect(repoTheme({ name: 'projeto_extensao_vi', description: 'Cifra de blocos simétrica' })).toBe('i-lock');
+    expect(repoTheme({ name: 'liac-club', description: 'Hub de portfólio da Liga Acadêmica de Cosmetologia' })).toBe('i-flask');
+    expect(repoTheme({ name: 'rencaldas.github.io', description: 'Personal portfolio website' })).toBe('i-user');
+    expect(repoTheme({ name: 'Marketplace-Project', description: 'Laravel' })).toBe('i-cart');
+    expect(repoTheme({ name: 'qualquer', description: '' })).toBe('i-code');
+  });
+
+  it('deixa o nome legível e monta a capa da Steam só com appid válido', () => {
+    expect(repoTitle('projeto-alfredos')).toBe('Projeto Alfredos');
+    expect(repoTitle('projeto_extensao_vi')).toBe('Projeto Extensao Vi');
+    expect(steamCover('367520')).toBe('https://cdn.cloudflare.steamstatic.com/steam/apps/367520/header.jpg');
+    expect(steamCover('../x')).toBeNull();
+  });
+});
+
+describe('conta da Steam', () => {
+  const steam = { id: '76561190000000000', url: 'https://steamcommunity.com/profiles/76561190000000000', custom_url: 'Fulano' };
+  it('reconhece o perfil pelo número e pelo endereço personalizado', () => {
+    expect(isSteamProfile({ kind: 'steam', label: '', url: `${steam.url}/` }, steam)).toBe(true);
+    expect(isSteamProfile({ kind: 'steam', label: '', url: 'https://steamcommunity.com/id/fulano' }, steam)).toBe(true);
+    expect(isSteamProfile({ kind: 'steam', label: '', url: 'https://steamcommunity.com/id/outro' }, steam)).toBe(false);
+    expect(isSteamProfile({ kind: 'steam', label: '', url: 'https://store.steampowered.com/' }, { ...steam, custom_url: '' })).toBe(false);
+  });
+});
+
+describe('prints dos projetos', () => {
+  it('acha o print sem ligar para maiúsculas e ignora o resto', () => {
+    expect(projectCover({ name: 'Marketplace-Project' })?.print).toBe('marketplace.webp');
+    expect(projectCover({ name: 'liac-club' })?.title).toBe('LIAC Club');
+    expect(projectCover({ name: 'constructor' })).toBeNull();
+    expect(projectCover({ name: 'outro' })).toBeNull();
   });
 });
