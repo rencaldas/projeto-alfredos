@@ -58,10 +58,16 @@ test('perfil: resume o GitHub sem forks nem arquivados e prefere os repositório
   assert.equal(summary.pinned, false);
   assert.deepEqual(summary.recent.map((r) => r.name), ['b', 'a', 'c']);
 
-  const pinned = [{ name: 'fixado', url: 'https://github.com/dev/fixado', stargazerCount: 2, forkCount: 1, primaryLanguage: { name: 'Rust', color: '#dea584' } }];
+  const pinned = [
+    { name: 'fixado', url: 'https://github.com/dev/fixado', stargazerCount: 2, forkCount: 1, primaryLanguage: { name: 'Rust', color: '#dea584' }, openGraphImageUrl: 'https://opengraph.githubassets.com/x/dev/fixado', usesCustomOpenGraphImage: false },
+    { name: 'capa', url: 'https://github.com/dev/capa', openGraphImageUrl: 'https://repository-images.githubusercontent.com/1/capa', usesCustomOpenGraphImage: true }
+  ];
   const withPins = summarizeGithub({ user, repos, pinned });
   assert.equal(withPins.pinned, true);
-  assert.deepEqual(withPins.repos, [{ name: 'fixado', description: '', url: 'https://github.com/dev/fixado', stars: 2, forks: 1, language: 'Rust', color: '#dea584', pushed_at: '' }]);
+  assert.deepEqual(withPins.repos, [
+    { name: 'fixado', description: '', url: 'https://github.com/dev/fixado', stars: 2, forks: 1, language: 'Rust', color: '#dea584', pushed_at: '', image: '' },
+    { name: 'capa', description: '', url: 'https://github.com/dev/capa', stars: 0, forks: 0, language: '', color: '', pushed_at: '', image: 'https://repository-images.githubusercontent.com/1/capa' }
+  ]);
 });
 
 test('perfil: recusa links que não são https', () => {

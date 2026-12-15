@@ -67,7 +67,8 @@ const repoCard = (repo) => ({
   forks: count(repo.forks_count ?? repo.forkCount),
   language: clip(repo.language ?? repo.primaryLanguage?.name, 40),
   color: clip(repo.primaryLanguage?.color ?? LANGUAGE_COLORS[repo.language] ?? '', 9),
-  pushed_at: clip(repo.pushed_at ?? repo.pushedAt, 30)
+  pushed_at: clip(repo.pushed_at ?? repo.pushedAt, 30),
+  image: repo.usesCustomOpenGraphImage ? httpsUrl(repo.openGraphImageUrl) : ''
 });
 
 export function summarizeGithub({ user, repos = [], pinned = [], contributions = null, now = new Date() }) {
