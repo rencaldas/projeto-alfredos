@@ -30,10 +30,10 @@ describe('arrastar a tela para trocar de seção', () => {
   });
 });
 
-describe('filtro de Alfredo em Salvos e Arquivo', () => {
+describe('filtro de Alfredo em Salvos', () => {
   it('monta e lê o endereço', () => {
-    expect(listPath('saved', 'game')).toBe('/caixa/salvos?alfredo=gamer');
-    expect(listPath('archived', null)).toBe('/caixa/arquivadas');
+    expect(listPath('game')).toBe('/caixa/salvos?alfredo=gamer');
+    expect(listPath(null)).toBe('/caixa/salvos');
     expect(botFromSlug('secretario')).toBe('job');
   });
 

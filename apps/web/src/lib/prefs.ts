@@ -7,6 +7,11 @@ export const DEFAULT_GITHUB_USER = 'rencaldas';
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch {} };
 
+const BELL_SEEN = 'alfredos.sino.visto';
+
+export const bellSeenAt = () => Number(read(BELL_SEEN)) || 0;
+export const setBellSeenAt = (at: number) => write(BELL_SEEN, String(at));
+
 export const widgetDetails = () => read(WIDGET_DETAILS) === '1';
 export const setWidgetDetails = (on: boolean) => write(WIDGET_DETAILS, on ? '1' : '0');
 

@@ -1,30 +1,16 @@
 import { useNavigate } from 'react-router';
 import { Fragment, type ReactNode } from 'react';
 import {
-  LABELS, RUN_LABEL, SCHEDULE_LABEL, alertCount, botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta,
-  isAlertGroup, latestRuns, needsAttention,
+  LABELS, RUN_LABEL, SCHEDULE_LABEL, botHealth, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta,
+  latestRuns, needsAttention,
   mediaUrl, timeLabel, type BotKey, type BotRun, type DashSection, type Msg
 } from '../lib/model';
 import { messagePath, pathFor } from '../lib/routes';
-import { useSetState } from '../lib/data';
 import { isNative } from '../lib/native';
-import { BotArtwork, Badge, CarouselControls, CardMedia, DashEmpty, DealTag, DragScroll, Icon, SectionHead, Thumb, WishlistCardContent } from './ui';
+import { BotArtwork, Badge, DashEmpty, DealTag, FeatureCardContent, GameCover, Icon, SectionHead, Thumb, TileContent } from './ui';
+import { Carousel } from './Carousel';
+import { MessageLink } from './MessageLink';
 import { ApplicationsSummary } from './Applications';
-
-function DashLink({ m, className, children }: { m: Msg; className: string; children: ReactNode }) {
-  const navigate = useNavigate();
-  const setState = useSetState();
-  const url = directLink(m);
-  if (url) {
-    return (
-      <a className={className} href={url} target="_blank" rel="noopener noreferrer"
-        onClick={() => { if (!m.read) setState.mutate({ ids: [m.id], field: 'read', value: true }); }}>
-        {children}
-      </a>
-    );
-  }
-  return <button type="button" className={className} onClick={() => navigate(messagePath(m.id))}>{children}</button>;
-}
 
 function FocusCard({ focus }: { focus?: Msg }) {
   if (!focus) {
@@ -43,13 +29,10 @@ function FocusCard({ focus }: { focus?: Msg }) {
   const label = focus.read ? 'Oferta em destaque' : 'Oferta nova';
   const cta = focus.expired ? 'Abrir mensagem' : gameCta(focus);
   return (
-    <DashLink m={focus} className={`feature-main bot-${focus.bot}${image ? ' has-cover' : ''}`}>
+    <MessageLink m={focus} className={`feature-main bot-${focus.bot}${image ? ' has-cover' : ''}`}>
       {image
         ? (
-          <span className="feature-cover">
-            <img className="feature-cover-blur" src={image} alt="" aria-hidden="true" referrerPolicy="no-referrer" />
-            <img className="feature-cover-img" src={image} alt="" referrerPolicy="no-referrer" />
-          </span>
+          <span className="feature-cover"><GameCover m={focus} /></span>
         )
         : <span className="feature-fallback"><BotArtwork bot={focus.bot} /></span>}
       <DealTag m={focus} />
@@ -59,7 +42,7 @@ function FocusCard({ focus }: { focus?: Msg }) {
         <small>{focus.summary}</small>
         <span className="feature-cta">{cta} <Icon name={directLink(focus) ? 'i-external' : 'i-chevron'} /></span>
       </span>
-    </DashLink>
+    </MessageLink>
   );
 }
 
@@ -77,21 +60,20 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
     wishlist: (
       <section className="dash-section wish-section" aria-labelledby="wish-title">
         <SectionHead id="wish-title" title="Sua lista de desejos" note="Jogos que você quer, em promoção agora" flag={flag('wishlist')}
-          action={<div className="wish-section-actions">
-            {data.wishlist.length > 1 && <CarouselControls scope=".wish-section" label="lista de desejos" className="wish-carousel-controls" />}
-            <button type="button" className="filter-btn" onClick={() => navigate(pathFor('game'))}>Ver no Gamer</button>
-          </div>} />
+          action={<button type="button" className="filter-btn" onClick={() => navigate(pathFor('game'))}>Ver no Gamer</button>} />
         {data.wishlist.length === 0
           ? <DashEmpty icon="i-game" title="Nenhum jogo da sua lista em promoção"
               text="Quando um jogo da sua lista de desejos da Steam entrar em promoção em qualquer loja, ele aparece aqui." />
           : (
-            <DragScroll className="wish-grid">
+            <Carousel label="lista de desejos">
               {data.wishlist.map((m) => (
-                <DashLink key={m.id} m={m} className={`wish-card bot-${m.bot}`}>
-                  <WishlistCardContent m={m} />
-                </DashLink>
+                <article key={m.id} className={`showcase wish still bot-${m.bot}`}>
+                  <MessageLink m={m} className="showcase-head">
+                    <TileContent m={m} />
+                  </MessageLink>
+                </article>
               ))}
-            </DragScroll>
+            </Carousel>
           )}
       </section>
     ),
@@ -123,16 +105,9 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
               <DashEmpty icon="i-inbox" title="Nada mais em foco" text="Notícias, alertas e vagas novas aparecem aqui ao lado do jogo." />
             )}
             {data.side.map((m) => (
-              <DashLink key={m.id} m={m} className={`feature-card bot-${m.bot}${m.expired ? ' expired' : ''}${m.read ? '' : ' unread'}`}>
-                <CardMedia m={m} />
-                <DealTag m={m} />
-                <span className="feature-card-copy">
-                  <span className="mini-kicker">{cardKicker(m)}</span>
-                  <strong>{m.kind !== 'security_alert' ? m.title : isAlertGroup(m) ? `${alertCount(m)} alertas num repositório` : m.p.alert_type === 'update' ? 'Atualização recomendada' : 'Dependência vulnerável'}</strong>
-                  <small>{m.kind === 'news' ? m.summary : cardNote(m)}</small>
-                  <span className="card-bot"><Badge bot={m.bot} size="sm" />Alfredo {LABELS[m.bot]}</span>
-                </span>
-              </DashLink>
+              <MessageLink key={m.id} m={m} className={`feature-card bot-${m.bot}${m.expired ? ' expired' : ''}`}>
+                <FeatureCardContent m={m} />
+              </MessageLink>
             ))}
           </div>
         </div>
