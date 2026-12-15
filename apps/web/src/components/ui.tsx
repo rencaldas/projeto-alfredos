@@ -84,6 +84,31 @@ export function GameCover({ m }: { m: Msg }) {
 /** Nome do projeto em destaque nos alertas do Sentinela. */
 const ProjectName = ({ name }: { name: string }) => <><span className="project-icon"><Icon name="i-repo" /></span><span className="project-name">{name}</span></>;
 
+/** Preço em verde, desconto e preço normal riscado, com a loja embaixo. É o mesmo na lista de desejos, em Mensagens e no sino. */
+function GamePrice({ m, until = false }: { m: Msg; until?: boolean }) {
+  const wish = isWishlist(m);
+  const offers = storeOffers(m);
+  const logo = storeLogo(m.p.store, m.p.platforms);
+  const note = [
+    m.p.store ? `na ${m.p.store}` : '',
+    offers.length > 1 ? `${offers.length} lojas em promoção` : '',
+    !wish && m.p.rating ? `${m.p.rating}% positivas` : '',
+    until && !isSale(m) && !m.expired && m.p.ends_at ? endsLabel(m) : ''
+  ].filter(Boolean).join(' · ');
+  return (
+    <span className="tile-body">
+      <span className="price-row">
+        {m.expired
+          ? <span className="ended-text">{isSale(m) ? 'Promoção encerrada' : 'Oferta encerrada'}</span>
+          : isSale(m)
+            ? <><b>{m.p.price}</b>{m.p.discount ? <em className={wish ? 'wish' : undefined}>-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</>
+            : <><b>Grátis</b><em className="free">-100%</em></>}
+      </span>
+      <span className="tile-note">{logo && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={logo.path} /></svg>}<span>{note}</span></span>
+    </span>
+  );
+}
+
 /**
  * O card único de Mensagens e da lista de desejos do Início. Cada linha tem altura reservada,
  * então todos ficam do mesmo tamanho, com título curto ou longo.
@@ -93,15 +118,9 @@ export function TileContent({ m, isNew = false }: { m: Msg; isNew?: boolean }) {
   const wish = isWishlist(m);
   const project = projectOf(m);
   const offers = storeOffers(m);
-  const logo = game ? storeLogo(m.p.store, m.p.platforms) : null;
   // Jogo grátis mostra até quando dá para resgatar; o resto, quando a mensagem chegou.
   const when = game && !isSale(m) && !m.expired && m.p.ends_at ? endsLabel(m) : `${dayLabel(m.at)} · ${timeLabel(m.at)}`;
   const kicker = wish && !m.expired ? (isHistoricalLow(m) ? 'Menor preço já visto' : `${m.p.discount ?? ''}% de desconto`) : cardKicker(m);
-  const note = [
-    m.p.store ? `na ${m.p.store}` : '',
-    offers.length > 1 ? `${offers.length} lojas em promoção` : '',
-    !wish && m.p.rating ? `${m.p.rating}% positivas` : ''
-  ].filter(Boolean).join(' · ');
   return (
     <>
       <span className="tile-cover">{game ? <GameCover m={m} /> : <CardMedia m={m} />}</span>
@@ -112,18 +131,7 @@ export function TileContent({ m, isNew = false }: { m: Msg; isNew?: boolean }) {
           {m.saved && <span className="saved-flag"><Icon name="saved" />Salva</span>}
         </span>
         {project ? <span className="showcase-title project"><ProjectName name={project.name} /></span> : <span className="showcase-title">{m.title}</span>}
-        {game ? (
-          <span className="tile-body">
-            <span className="price-row">
-              {m.expired
-                ? <span className="ended-text">{isSale(m) ? 'Promoção encerrada' : 'Oferta encerrada'}</span>
-                : isSale(m)
-                  ? <><b>{m.p.price}</b>{m.p.discount ? <em className={wish ? 'wish' : undefined}>-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</>
-                  : <><b>Grátis</b><em className="free">-100%</em></>}
-            </span>
-            <span className="tile-note">{logo && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={logo.path} /></svg>}<span>{note}</span></span>
-          </span>
-        ) : <span className="tile-body tile-summary">{project ? alertText(m) : m.summary}</span>}
+        {game ? <GamePrice m={m} /> : <span className="tile-body tile-summary">{project ? alertText(m) : m.summary}</span>}
         <span className="tile-foot">
           {wish && !m.expired
             ? <span className="tile-cta">{offers.length > 1 ? 'Comparar lojas' : gameCta(m)}</span>
@@ -161,16 +169,18 @@ export function DealTag({ m }: { m: Msg }) {
 }
 
 /** Card deitado com a arte à direita: Em foco, no Início, e o painel do sino. */
-export function FeatureCardContent({ m, isNew = false, foot }: { m: Msg; isNew?: boolean; foot?: ReactNode }) {
+/** `priced` troca a etiqueta de preço do canto pelo preço à esquerda, como na lista de desejos. */
+export function FeatureCardContent({ m, isNew = false, foot, priced = false }: { m: Msg; isNew?: boolean; foot?: ReactNode; priced?: boolean }) {
   const project = projectOf(m);
+  const price = priced && m.kind === 'game';
   return (
     <>
       <CardMedia m={m} />
-      <DealTag m={m} />
+      {!price && <DealTag m={m} />}
       <span className="feature-card-copy">
         <span className="mini-kicker">{isNew && <span className="new-tag">Nova</span>}{cardKicker(m)}</span>
         {project ? <strong className="project"><ProjectName name={project.name} /></strong> : <strong>{m.title}</strong>}
-        <small>{project ? alertText(m) : m.kind === 'news' ? m.summary : cardNote(m)}</small>
+        {price ? <GamePrice m={m} until /> : <small>{project ? alertText(m) : m.kind === 'news' ? m.summary : cardNote(m)}</small>}
         <span className="card-bot">{foot ?? <><Badge bot={m.bot} size="sm" />Alfredo {LABELS[m.bot]}</>}</span>
       </span>
     </>

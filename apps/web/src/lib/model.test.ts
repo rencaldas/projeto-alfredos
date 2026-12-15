@@ -220,6 +220,20 @@ describe('painel', () => {
     expect(dashboardData(all, NOW).side.map((m) => m.id)).toEqual(['j', 'n']);
   });
 
+  it('na conta só com o Gamer, completa a lateral com jogos grátis e promoções alternados', () => {
+    const game = (id: string, payload: Record<string, unknown>, extra = {}) => row({ id, bot: 'gamer', kind: 'game', payload, ...extra });
+    const all = msgs(
+      game('p1', { offer: 'discount', discount: 70 }), game('p2', { offer: 'discount', discount: 90 }), game('p3', { offer: 'discount', discount: 80 }),
+      game('g1', {}), game('g2', {}), game('w', { offer: 'wishlist', discount: 40 }), game('fim', {}, { status: 'expired' })
+    );
+    const d = dashboardData(all, NOW, true);
+    expect(d.focus?.id).toBe('p1');
+    expect(d.side.map((m) => m.id)).toEqual(['g1', 'p2', 'g2']);
+    expect(d.offers.map((o) => [o.key, o.value])).toEqual([['wishlist', 1], ['free', 2], ['sales', 3]]);
+    expect(d.offers[2].note).toBe('Maior desconto: 90%');
+    expect(dashboardData(all, NOW).side).toHaveLength(1);
+  });
+
   it('pega a execução mais recente de cada bot', () => {
     const runs = latestRuns([
       { bot: 'gamer', status: 'failure', started_at: '2026-12-10T10:00:00Z', finished_at: null, published_count: 0 },
