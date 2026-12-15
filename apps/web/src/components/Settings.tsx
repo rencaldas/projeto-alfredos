@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase';
 import { enablePush, openNotificationSettings, quietLabel, registerPush, type QuietHours } from '../lib/push';
 import { POSITIONS, SIZES, shrinkPhoto, wallpaperMessage, type WallpaperPosition, type WallpaperStatus, type WallpaperWeeks } from '../lib/wallpaper';
 import { Alfredos, biometricLoginEnabled, type WidgetKind, type WidgetsStatus } from '../lib/vault';
+import { ChangePassword } from './Password';
 import { Icon, useConfirm, useToast } from './ui';
 
 const WIDGETS: { kind: WidgetKind; name: string; text: string }[] = [
@@ -63,6 +64,7 @@ export function Settings({ access, theme, onToggleTheme, onSignOut, onWidgetsCha
   const [battery, setBattery] = useState<boolean | null>(null);
   const [wall, setWall] = useState<WallpaperStatus | null>(null);
   const [wallBusy, setWallBusy] = useState(false);
+  const [changing, setChanging] = useState(false);
 
   useEffect(() => {
     if (!isNative) return;
@@ -390,7 +392,14 @@ export function Settings({ access, theme, onToggleTheme, onSignOut, onWidgetsCha
       {onSignOut && (
         <section className="settings-card" aria-labelledby="ajustes-conta">
           <h2 id="ajustes-conta">Conta</h2>
-          <button className="primary-btn danger" type="button" onClick={askSignOut}><Icon name="i-logout" />Sair da conta</button>
+          {changing
+            ? <ChangePassword onClose={() => setChanging(false)} />
+            : (
+              <div className="settings-actions">
+                <button className="settings-btn" type="button" onClick={() => setChanging(true)}>Trocar a senha</button>
+                <button className="primary-btn danger" type="button" onClick={askSignOut}><Icon name="i-logout" />Sair da conta</button>
+              </div>
+            )}
         </section>
       )}
 
