@@ -46,6 +46,18 @@
         </provider>
 
         <receiver
+            android:name=".BotsWidget"
+            android:exported="false"
+            android:label="@string/widget_bots_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bots_info" />
+        </receiver>
+
+        <receiver
             android:name=".SummaryWidget"
             android:exported="false"
             android:label="@string/widget_summary_label">
@@ -102,6 +114,14 @@
             android:name=".GitHubRefresh"
             android:exported="false" />
         <receiver
+            android:name=".RestoreReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver
             android:name=".NotificationActionReceiver"
             android:exported="false" />
         <service
@@ -116,4 +136,5 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>

@@ -51,8 +51,7 @@ public class PushService extends FirebaseMessagingService {
         String bot = data.get("bot");
         boolean failure = "bot_failure".equals(data.get("kind"));
         String channel = failure ? "push_saude" : channelFor(bot);
-        if (bot == null || channel == null || !LockScreenCard.canNotify(this)) return;
-        ensureChannels(this);
+        if (bot == null || channel == null) return;
 
         String id = data.get("message_id");
         boolean hasId = !failure && id != null && MESSAGE_ID.matcher(id).matches();
@@ -61,6 +60,18 @@ public class PushService extends FirebaseMessagingService {
         String title = orDefault(data.get("title"), "Nova mensagem do Alfredo");
         String body = orDefault(data.get("body"), "Toque para abrir.");
         boolean isPublic = !failure && ("jornalista".equals(bot) || "gamer".equals(bot));
+        JSONObject preview = !isPublic && hasId ? DeviceApi.preview(this, id) : null;
+        String fullTitle = preview != null ? preview.optString("title") : "";
+        String fullBody = preview != null ? preview.optString("body") : "";
+
+        if (hasId) {
+            boolean showFull = !fullTitle.isEmpty() && BotNews.details(WidgetStore.snapshot(this));
+            long sentAt = remote.getSentTime() > 0 ? remote.getSentTime() : System.currentTimeMillis();
+            WidgetStore.addNews(this, Widgets.key(bot), id, showFull ? fullTitle : title, sentAt);
+        }
+        if (!LockScreenCard.canNotify(this)) return;
+        ensureChannels(this);
+
         boolean urgentSentinel = "sentinela".equals(bot) && "high".equals(data.get("priority"));
         boolean silent = PushPrefs.quietNow(this) && !(urgentSentinel && PushPrefs.sentinelBreaksQuiet(this));
 
@@ -72,9 +83,6 @@ public class PushService extends FirebaseMessagingService {
 
         if (!isPublic && hasId) {
             builder.setPublicVersion(base(channel, bot, silent, route).setContentTitle(title).setContentText(body).build());
-            JSONObject preview = DeviceApi.preview(this, id);
-            String fullTitle = preview != null ? preview.optString("title") : "";
-            String fullBody = preview != null ? preview.optString("body") : "";
             if (!fullTitle.isEmpty()) {
                 builder.setContentTitle(fullTitle).setContentText(fullBody).setStyle(new NotificationCompat.BigTextStyle().bigText(fullBody));
             }
@@ -157,18 +165,23 @@ public class PushService extends FirebaseMessagingService {
         NotificationManager system = context.getSystemService(NotificationManager.class);
         StatusBarNotification[] active = system != null ? system.getActiveNotifications() : new StatusBarNotification[0];
         Set<String> gone = new HashSet<>();
+        Set<String> read = new HashSet<>();
+        boolean all = "1".equals(data.get("all"));
 
-        if ("1".equals(data.get("all"))) {
+        if (all) {
             for (StatusBarNotification item : active) {
                 String tag = item.getTag();
                 if (tag != null && tag.startsWith("m/")) gone.add(tag);
             }
         } else {
             for (String id : orDefault(data.get("ids"), "").split(",")) {
-                if (MESSAGE_ID.matcher(id).matches()) gone.add("m/" + id);
+                if (!MESSAGE_ID.matcher(id).matches()) continue;
+                gone.add("m/" + id);
+                read.add(id);
             }
         }
         for (String tag : gone) manager.cancel(tag, 0);
+        WidgetStore.removeNews(context, all ? null : read);
 
         boolean newsLeft = false;
         for (StatusBarNotification item : active) {

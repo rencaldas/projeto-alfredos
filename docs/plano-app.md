@@ -85,6 +85,7 @@ Assim, textos de vagas e detalhes de repositórios nunca passam pelo Google.
 
 | Widget | Tamanhos | O que mostra | Toque |
 | --- | --- | --- | --- |
+| **Novidades de cada Alfredo** | 4×2, também na tela de bloqueio | Uma linha por bot: número de novas, hora e título da última | Uma nova abre a mensagem; várias abrem a lista filtrada |
 | **Resumo dos Alfredos** | 4×1 e 4×2 | Os quatro bots com ícone, cor e número de novas; a frase curta do Alfredo no tamanho maior | Cada bot abre a lista filtrada |
 | **Jogo grátis** | 2×2 e 4×2 | Capa, nome e "termina em 2 dias"; botão Resgatar. Sem jogo ativo: "Nenhum jogo grátis agora" | Resgatar abre a loja; o resto abre o detalhe |
 | **Caixa de entrada** | 4×2 até 4×4, rolável | Últimas não lidas com ícone do bot e título; botão ✓ para marcar como lida | Abre o detalhe |

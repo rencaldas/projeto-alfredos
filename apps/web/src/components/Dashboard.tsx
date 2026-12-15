@@ -80,7 +80,7 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
 
     week: (
       <section className="dash-section" aria-labelledby="week-title">
-        <SectionHead id="week-title" title="Nesta semana" note={`Um retrato dos ${allowedBots.length} Alfredos nos últimos 7 dias`} />
+        <SectionHead id="week-title" title="Nesta semana" note={allowedBots.length === 1 ? `Um retrato do Alfredo ${LABELS[allowedBots[0]]} nos últimos 7 dias` : `Um retrato dos ${allowedBots.length} Alfredos nos últimos 7 dias`} />
         <div className="week-rail">
           {(['game', 'news', 'job', 'security'] as BotKey[]).filter((bot) => allowedBots.includes(bot)).map((bot) => (
             <button key={bot} type="button" className={`week-item bot-${bot}`} onClick={() => navigate(pathFor(bot))}>
@@ -102,7 +102,7 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
           <FocusCard focus={data.focus} />
           <div className="feature-stack">
             {data.side.length === 0 && (
-              <DashEmpty icon="i-inbox" title="Nada mais em foco" text="Notícias, alertas e vagas novas aparecem aqui ao lado do jogo." />
+              <DashEmpty icon="i-inbox" title="Nada mais em foco" text={allowedBots.some((bot) => bot !== 'game') ? 'Notícias, alertas e vagas novas aparecem aqui ao lado do jogo.' : 'Outra promoção ou jogo grátis aparece aqui ao lado.'} />
             )}
             {data.side.map((m) => (
               <MessageLink key={m.id} m={m} className={`feature-card bot-${m.bot}${m.expired ? ' expired' : ''}`}>
@@ -134,8 +134,8 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
           {data.shown.length === 0 && <DashEmpty icon="i-inbox" title="Nada na caixa por enquanto" text="Assim que um Alfredo publicar algo, aparece aqui." />}
         </div>
         <aside className="bot-panel">
-          <h2>{attention === 0 ? 'Os bots estão ativos' : attention === 1 ? 'Um bot precisa de atenção' : `${attention} bots precisam de atenção`}</h2>
-          <p>Última execução registrada de cada um.</p>
+          <h2>{health.length === 1 ? (attention ? 'O bot precisa de atenção' : 'O bot está ativo') : attention === 0 ? 'Os bots estão ativos' : attention === 1 ? 'Um bot precisa de atenção' : `${attention} bots precisam de atenção`}</h2>
+          <p>{health.length === 1 ? 'Última execução registrada.' : 'Última execução registrada de cada um.'}</p>
           {health.map(({ bot, run, state }) => (
             <div key={bot} className="agent-status">
               <Badge bot={bot} />
