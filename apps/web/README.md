@@ -34,14 +34,23 @@ No app, os links `alfredos://m/{id}` abrem a mensagem, o botão voltar fecha o c
 ## Configuração
 
 A URL do projeto e a chave publicável ficam em `src/config.ts`. A chave publicável pode ir para o navegador, porque o acesso aos dados depende do login e das regras RLS.
-Para apontar para outro projeto, defina `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` em `apps/web/.env.local`.
+Para apontar para outro projeto, defina `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e `VITE_SITE_URL` (o endereço público do app) em `apps/web/.env.local`.
 
 Nenhum segredo entra aqui: a chave de serviço e o segredo de ingestão ficam só nos Secrets do Supabase e do GitHub.
+
+## Entrada e senha
+
+- **Trocar a senha:** em Ajustes → Conta. O app confere a senha atual, grava a nova e desconecta os outros aparelhos. Não depende de e-mail.
+- **Esqueci a senha:** o Supabase manda um link para o e-mail da conta, e o link abre a tela de senha nova no site. Vale uma vez só.
+- **Convite:** o link do convite do Supabase abre a mesma tela, para a pessoa criar a primeira senha.
+
+Os links só funcionam com a Site URL do Supabase apontando para o app. Veja "Links de convite e de senha" em `supabase/README.md`.
 
 ## Estrutura
 
 - `src/lib/model.ts`: converte as linhas da view `inbox` e concentra as regras (prateleiras, encerradas, rótulos, Início).
 - `src/lib/data.ts`: consultas com React Query, a RPC `set_message_state` (com atualização otimista) e o tempo real: cada evento do Realtime só dispara uma nova busca. Sem conexão, volta a buscar a cada minuto.
+- `src/lib/account.ts` e `src/lib/password.ts`: links de convite e de recuperação, troca de senha e mensagens de erro.
 - `src/components/`: Início, caixa de entrada, detalhe de cada tipo de mensagem e login.
 - `public/sw.js`: service worker da PWA. Guarda só a casca do app, nunca as respostas do Supabase.
 - `public/_redirects`: rotas do app no Cloudflare Pages.

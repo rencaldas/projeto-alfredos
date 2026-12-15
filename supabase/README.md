@@ -71,12 +71,21 @@ O segredo de ingestão nunca vai para o repositório nem para o app.
 2. Publicar de novo a função `ingest`, que passa a aceitar `state_get`, `state_put` e o campo `application_deadline` das vagas.
 3. Só então fazer o merge dos bots e dos workflows. Ao contrário, os bots falham ao ler o estado (422) e o app falha ao ler a visão `inbox` sem as colunas novas.
 
+### Links de convite e de senha
+
+O convite e o "Esqueci a senha" mandam um link por e-mail que abre o app na tela de criar a senha. Para o link não cair em `localhost`:
+
+1. Em Authentication → URL Configuration, pôr `https://alfredos-caixa.pages.dev` em **Site URL**.
+2. Só depois mandar o convite. Cada link vale uma vez e vence; se não abrir, mande outro.
+
+O envio de e-mail que vem com o Supabase é só para teste: tem limite baixo por hora e pode recusar endereços de fora da organização. Se o e-mail não chegar, crie o usuário com senha inicial. A pessoa troca essa senha em Ajustes → Conta, sem depender de e-mail.
+
 ### Dar um Gamer próprio a outra pessoa
 
 A pessoa tem a própria lista de desejos, as próprias opiniões e os próprios avisos. Nada do dono aparece para ela, nem o contrário.
 
 1. Aplicar `20261215180000_bot_accounts.sql`, publicar de novo a função `ingest` e só então subir o bot e o app. Se o bot subir antes, ele avisa no log e roda só para o dono.
-2. Em Authentication → Users, criar o usuário com e-mail e senha inicial e copiar o UUID.
+2. Em Authentication → Users, convidar a pessoa ou criar o usuário com e-mail e senha inicial, e copiar o UUID.
 3. Pedir que a pessoa deixe públicos o perfil e os detalhes dos jogos na Steam, e pegar o SteamID64 (os 17 números do perfil).
 4. No SQL Editor:
 
@@ -105,6 +114,6 @@ Aqui a pessoa vê as **mesmas mensagens** do dono. No Gamer, isso inclui a lista
    on conflict do nothing;
    ```
 
-4. Publicar novamente as funções `ingest`, `device` e `dismiss`, e publicar a nova versão do app. O convidado entra com o próprio e-mail e senha; não precisa de acesso ao painel do projeto.
+4. Publicar novamente as funções `ingest`, `device` e `dismiss`, e publicar a nova versão do app. O convidado entra com o próprio e-mail e senha, e pode trocar a senha em Ajustes → Conta; não precisa de acesso ao painel do projeto.
 
 O usuário pode ler mensagens e execuções dos bots concedidos, marcar mensagens como lidas/salvas/arquivadas e gerenciar suas próprias candidaturas. Sem uma linha explícita em `bot_access`, não recebe mensagens, execuções nem notificações daquele bot. O Perfil permanece por usuário e não é compartilhado. O app esconde as áreas não concedidas, e as políticas RLS continuam bloqueando acesso direto ao banco.
