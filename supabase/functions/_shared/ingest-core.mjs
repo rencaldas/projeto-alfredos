@@ -56,6 +56,11 @@ export async function handleIngest(request, deps) {
       log({ event: 'state_put', bot: input.bot, name: input.name, bytes: size });
       return json(200, { ok: true });
     }
+    if (input.op === 'feedback_get') {
+      const opinions = await deps.db.getFeedback(deps.ownerId, input.bot);
+      log({ event: 'feedback_get', bot: input.bot, count: opinions.length });
+      return json(200, { opinions });
+    }
     if (input.op === 'profile_put') {
       await deps.db.putProfile(deps.ownerId, input.source, input.value);
       log({ event: 'profile_put', source: input.source, bytes: size });
