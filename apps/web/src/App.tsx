@@ -43,8 +43,8 @@ function Screen({ category, access }: { category: Place | 'message'; access: Bot
 
   const openId = category === 'message' && id ? decodeURIComponent(id) : null;
   const openMsg = openId ? inbox.messages.find((m) => m.id === openId) : undefined;
-  const resolved: Place = category === 'message' ? (openMsg?.archived ? 'archived' : 'all') : category;
-  const listBot = resolved === 'saved' || resolved === 'archived' ? botFromSlug(search.get('alfredo')) : null;
+  const resolved: Place = category === 'message' ? 'all' : category;
+  const listBot = resolved === 'saved' ? botFromSlug(search.get('alfredo')) : null;
   const inboxReady = !inbox.isPending && !inbox.isError && !isDemo;
   useWidgetSync(inbox.messages, inboxReady);
 

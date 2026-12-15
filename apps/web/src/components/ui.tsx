@@ -1,91 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { LABELS, directLink, gameCta, isHistoricalLow, mediaUrl, storeOffers, type BotKey, type Msg } from '../lib/model';
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { LABELS, alertText, cardKicker, cardNote, dayLabel, endsLabel, gameCta, isHistoricalLow, isSale, isWishlist, mediaUrl, projectOf, sourceOf, storeOffers, timeLabel, type BotKey, type Msg } from '../lib/model';
 import { storeLogo } from '../lib/storeLogos';
 
 const ICONS: Record<string, string> = {
-  dashboard: 'i-dashboard', all: 'i-inbox', news: 'i-news', game: 'i-game', security: 'i-shield', job: 'i-job', saved: 'i-bookmark', archived: 'i-archive', profile: 'i-user'
+  dashboard: 'i-dashboard', all: 'i-inbox', news: 'i-news', game: 'i-game', security: 'i-shield', job: 'i-job', saved: 'i-bookmark', profile: 'i-user'
 };
 
 export const Icon = ({ name }: { name: string }) => (
   <svg aria-hidden="true"><use href={`#${ICONS[name] ?? name}`} /></svg>
 );
-
-export function CarouselControls({ scope, label, className = '' }: { scope: string; label: string; className?: string }) {
-  const scroll = (event: ReactMouseEvent<HTMLButtonElement>, direction: number) => {
-    const track = event.currentTarget.closest(scope)?.querySelector<HTMLElement>('.carousel-track');
-    if (track) track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: 'smooth' });
-  };
-  return (
-    <div className={`carousel-controls ${className}`} role="group" aria-label={`Controles de ${label}`}>
-      <button type="button" className="carousel-prev" aria-label={`Rolar ${label} para trás`} onClick={(event) => scroll(event, -1)}><Icon name="i-chevron" /></button>
-      <button type="button" className="carousel-next" aria-label={`Rolar ${label} para frente`} onClick={(event) => scroll(event, 1)}><Icon name="i-chevron" /></button>
-    </div>
-  );
-}
-
-export function DragScroll({ children, className }: { children: ReactNode; className: string }) {
-  const track = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ target: HTMLDivElement; pointerId: number; startX: number; startScrollLeft: number; moved: boolean } | null>(null);
-  const suppressClick = useRef(false);
-
-  const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || event.currentTarget.scrollWidth <= event.currentTarget.clientWidth) return;
-    drag.current = { target: event.currentTarget, pointerId: event.pointerId, startX: event.clientX, startScrollLeft: event.currentTarget.scrollLeft, moved: false };
-  };
-
-  useEffect(() => {
-    const move = (event: PointerEvent) => {
-      const current = drag.current;
-      if (!current || event.pointerId !== current.pointerId) return;
-      const distance = event.clientX - current.startX;
-      if (!current.moved && Math.abs(distance) > 5) {
-        current.moved = true;
-        current.target.classList.add('is-dragging');
-      }
-      if (current.moved) {
-        event.preventDefault();
-        current.target.scrollLeft = current.startScrollLeft - distance;
-      }
-    };
-
-    const end = (event: PointerEvent) => {
-      const current = drag.current;
-      if (!current || event.pointerId !== current.pointerId) return;
-      current.target.classList.remove('is-dragging');
-      if (current.moved) {
-        suppressClick.current = true;
-        window.setTimeout(() => { suppressClick.current = false; }, 0);
-      }
-      drag.current = null;
-    };
-
-    window.addEventListener('pointermove', move, { passive: false });
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-    };
-  }, []);
-
-  return (
-    <div
-      ref={track}
-      className={`${className} carousel-track`}
-      onPointerDown={startDrag}
-      onClickCapture={(event) => {
-        if (!suppressClick.current) return;
-        event.preventDefault();
-        event.stopPropagation();
-        suppressClick.current = false;
-      }}
-      onDragStart={(event) => event.preventDefault()}
-    >
-      {children}
-    </div>
-  );
-}
 
 /** Cabeçalho das vitrines do Início. `flag` é o aviso do que pede atenção na vitrine. */
 export function SectionHead({ id, title, note, flag, action }: { id: string; title: string; note: string; flag?: string; action?: ReactNode }) {
@@ -124,10 +47,13 @@ export function BotArtwork({ bot }: { bot: BotKey }) {
   return <svg aria-hidden="true"><use href={`#b-${bot}`} /></svg>;
 }
 
-function Img({ src, className, fallback }: { src: string; className?: string; fallback: ReactNode }) {
+function Img({ src, className, fallback, onSize }: { src: string; className?: string; fallback: ReactNode; onSize?: (width: number, height: number) => void }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <>{fallback}</>;
-  return <img className={className} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+  return (
+    <img className={className} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)}
+      onLoad={(event) => onSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)} />
+  );
 }
 
 export function CardMedia({ m }: { m: Msg }) {
@@ -137,28 +63,72 @@ export function CardMedia({ m }: { m: Msg }) {
   return url ? <Img className="card-media" src={url} fallback={fallback} /> : fallback;
 }
 
-export function CardCover({ m }: { m: Msg }) {
+/** Proporção das capas de jogo (460 × 215), a mesma da moldura do card. */
+const COVER_RATIO = 460 / 215;
+
+/** Capa inteira do jogo. Se a imagem vier em outra proporção, um fundo borrado dela mesma completa a moldura. */
+export function GameCover({ m }: { m: Msg }) {
   const url = mediaUrl(m);
-  if (!url) return <CardMedia m={m} />;
+  const [fits, setFits] = useState(true);
+  const fallback = <span className="card-media feature-media-fallback" aria-hidden="true"><BotArtwork bot={m.bot} /></span>;
+  if (!url) return fallback;
   return (
-    <span className="card-cover-media" aria-hidden="true">
-      <Img className="card-cover-backdrop" src={url} fallback={<span className="card-cover-backdrop-fallback" />} />
-      <Img className="card-cover-image" src={url} fallback={<span className="card-cover-fallback"><BotArtwork bot={m.bot} /></span>} />
-    </span>
+    <>
+      {!fits && <img className="game-cover-backdrop" src={url} alt="" aria-hidden="true" referrerPolicy="no-referrer" />}
+      <Img className={`game-cover${fits ? '' : ' odd'}`} src={url} fallback={fallback}
+        onSize={(width, height) => setFits(Math.abs(width / height / COVER_RATIO - 1) < 0.05)} />
+    </>
   );
 }
 
-export function WishlistCardContent({ m }: { m: Msg }) {
+/** Nome do projeto em destaque nos alertas do Sentinela. */
+const ProjectName = ({ name }: { name: string }) => <><span className="project-icon"><Icon name="i-repo" /></span><span className="project-name">{name}</span></>;
+
+/**
+ * O card único de Mensagens e da lista de desejos do Início. Cada linha tem altura reservada,
+ * então todos ficam do mesmo tamanho, com título curto ou longo.
+ */
+export function TileContent({ m, isNew = false }: { m: Msg; isNew?: boolean }) {
+  const game = m.kind === 'game';
+  const wish = isWishlist(m);
+  const project = projectOf(m);
   const offers = storeOffers(m);
+  const logo = game ? storeLogo(m.p.store, m.p.platforms) : null;
+  // Jogo grátis mostra até quando dá para resgatar; o resto, quando a mensagem chegou.
+  const when = game && !isSale(m) && !m.expired && m.p.ends_at ? endsLabel(m) : `${dayLabel(m.at)} · ${timeLabel(m.at)}`;
+  const kicker = wish && !m.expired ? (isHistoricalLow(m) ? 'Menor preço já visto' : `${m.p.discount ?? ''}% de desconto`) : cardKicker(m);
+  const note = [
+    m.p.store ? `na ${m.p.store}` : '',
+    offers.length > 1 ? `${offers.length} lojas em promoção` : '',
+    !wish && m.p.rating ? `${m.p.rating}% positivas` : ''
+  ].filter(Boolean).join(' · ');
   return (
     <>
-      <span className="wish-cover"><CardCover m={m} /></span>
-      <span className="wish-copy">
-        <span className="mini-kicker">{isHistoricalLow(m) ? 'Menor preço já visto' : `${m.p.discount ?? ''}% de desconto`}</span>
-        <strong>{m.title}</strong>
-        <span className="price-row"><b>{m.p.price}</b>{m.p.discount ? <em className="wish">-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</span>
-        <small>{[m.p.store ? `na ${m.p.store}` : '', offers.length > 1 ? `${offers.length} lojas em promoção` : ''].filter(Boolean).join(' · ')}</small>
-        <span className="wish-cta">{offers.length > 1 ? 'Comparar lojas' : gameCta(m)}<Icon name={directLink(m) ? 'i-external' : 'i-chevron'} /></span>
+      <span className="tile-cover">{game ? <GameCover m={m} /> : <CardMedia m={m} />}</span>
+      <span className="tile-copy">
+        <span className="tile-kicker">
+          {isNew && <span className="new-tag">Nova</span>}
+          <span className="tile-kicker-text">{kicker}</span>
+          {m.saved && <span className="saved-flag"><Icon name="saved" />Salva</span>}
+        </span>
+        {project ? <span className="showcase-title project"><ProjectName name={project.name} /></span> : <span className="showcase-title">{m.title}</span>}
+        {game ? (
+          <span className="tile-body">
+            <span className="price-row">
+              {m.expired
+                ? <span className="ended-text">{isSale(m) ? 'Promoção encerrada' : 'Oferta encerrada'}</span>
+                : isSale(m)
+                  ? <><b>{m.p.price}</b>{m.p.discount ? <em className={wish ? 'wish' : undefined}>-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</>
+                  : <><b>Grátis</b><em className="free">-100%</em></>}
+            </span>
+            <span className="tile-note">{logo && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={logo.path} /></svg>}<span>{note}</span></span>
+          </span>
+        ) : <span className="tile-body tile-summary">{project ? alertText(m) : m.summary}</span>}
+        <span className="tile-foot">
+          {wish && !m.expired
+            ? <span className="tile-cta">{offers.length > 1 ? 'Comparar lojas' : gameCta(m)}</span>
+            : <>{!game && <Badge bot={m.bot} size="sm" />}<span>{[when, game ? '' : project ? project.owner : sourceOf(m)].filter(Boolean).join(' · ')}</span></>}
+        </span>
       </span>
     </>
   );
@@ -186,6 +156,23 @@ export function DealTag({ m }: { m: Msg }) {
         : m.p.offer === 'discount' || m.p.offer === 'wishlist'
           ? <span className={`deal-tag sale${m.p.offer === 'wishlist' ? ' wish' : ''}`} aria-label={`${m.p.discount}% de desconto: ${m.p.price}`}><b>-{m.p.discount}%</b><span>{m.p.price}</span></span>
           : <span className="deal-tag" aria-label="Grátis: 100% de desconto"><b>-100%</b><span>Grátis</span></span>}
+    </>
+  );
+}
+
+/** Card deitado com a arte à direita: Em foco, no Início, e o painel do sino. */
+export function FeatureCardContent({ m, isNew = false, foot }: { m: Msg; isNew?: boolean; foot?: ReactNode }) {
+  const project = projectOf(m);
+  return (
+    <>
+      <CardMedia m={m} />
+      <DealTag m={m} />
+      <span className="feature-card-copy">
+        <span className="mini-kicker">{isNew && <span className="new-tag">Nova</span>}{cardKicker(m)}</span>
+        {project ? <strong className="project"><ProjectName name={project.name} /></strong> : <strong>{m.title}</strong>}
+        <small>{project ? alertText(m) : m.kind === 'news' ? m.summary : cardNote(m)}</small>
+        <span className="card-bot">{foot ?? <><Badge bot={m.bot} size="sm" />Alfredo {LABELS[m.bot]}</>}</span>
+      </span>
     </>
   );
 }

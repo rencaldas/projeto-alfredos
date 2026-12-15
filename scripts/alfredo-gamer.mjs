@@ -3,6 +3,7 @@ import { createInbox } from './app-inbox.mjs';
 import { createStateStore } from './state-store.mjs';
 import { loadAppState, saveAppState, syncGamesToApp } from './gamer-inbox.mjs';
 import { fetchJson, loadDealsState, rulesFromEnv, saveDealsState, syncDeals } from './game-deals.mjs';
+import { rejectedTitles } from './opinioes.mjs';
 import { fetchText, loadWishlistState, postJson, saveWishlistState, syncWishlist } from './wishlist.mjs';
 
 const DEFAULT_GAMERPOWER_URL = 'https://www.gamerpower.com/api/filter?platform=epic-games-store.steam.gog&type=game';
@@ -29,10 +30,11 @@ try {
 
 async function run() {
   const giveaways = await activeGiveaways();
+  const rejected = rejectedTitles(await store.opinions());
   const appState = await loadAppState(store, 'jogos-gratis', LEGACY_APP_STATE);
   let free;
   try {
-    free = await syncGamesToApp({ inbox, giveaways, state: appState });
+    free = await syncGamesToApp({ inbox, giveaways, state: appState, rejected });
   } finally {
     await saveAppState(appState);
   }
@@ -55,7 +57,7 @@ async function run() {
   if (dealsOn) {
     const dealsState = await loadDealsState(store, 'promocoes', LEGACY_DEALS_STATE);
     try {
-      deals = await syncDeals({ inbox, state: dealsState, rules: rulesFromEnv(process.env), exclude: wishlist.appids });
+      deals = await syncDeals({ inbox, state: dealsState, rules: rulesFromEnv(process.env), exclude: wishlist.appids, rejected });
     } catch (error) {
       console.warn(`[promoções] não foi possível atualizar: ${error.message}`);
     }

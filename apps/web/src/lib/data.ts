@@ -3,11 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { tapFeedback } from './native';
-import { BOT_KEYS, toMsg, type ApplicationStatus, type BotKey, type BotRun, type InboxRow, type StateField } from './model';
+import { BOT_KEYS, toMsg, type ApplicationStatus, type BotKey, type BotRun, type InboxRow, type StateField, type Vote, type VoteReason } from './model';
 
 export const isDemo = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo');
 
-const STATE_COLUMN: Record<StateField, 'read_at' | 'saved_at' | 'archived_at'> = { read: 'read_at', saved: 'saved_at', archived: 'archived_at' };
+const STATE_COLUMN: Record<StateField, 'read_at' | 'saved_at'> = { read: 'read_at', saved: 'saved_at' };
 
 async function fetchInbox(): Promise<InboxRow[]> {
   if (isDemo) return (await import('./demo')).demoRows();
@@ -85,7 +85,7 @@ export function useSetState() {
         const { error } = await supabase.rpc('set_message_state', { p_message_ids: ids.slice(start, start + 500), p_field: field, p_value: value });
         if (error) throw error;
       }
-      if (value && (field === 'read' || field === 'archived')) dismissNotifications(ids);
+      if (value && field === 'read') dismissNotifications(ids);
     },
     onMutate: async ({ ids, field, value }) => {
       await client.cancelQueries({ queryKey: ['inbox'] });
@@ -103,6 +103,38 @@ export function useSetState() {
     },
     onSettled: () => {
       if (!isDemo) client.invalidateQueries({ queryKey: ['inbox'] });
+    }
+  });
+}
+
+interface VoteChange { id: string; vote: Vote | null; reason: VoteReason | null }
+
+export function useSetVote() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationKey: ['vote'],
+    mutationFn: async ({ id, vote, reason }: VoteChange) => {
+      if (isDemo) return;
+      const { error } = await supabase.rpc('set_message_vote', { p_message_id: id, p_vote: vote, p_reason: reason });
+      if (error) throw error;
+      if (vote) dismissNotifications([id]);
+    },
+    onMutate: async ({ id, vote, reason }) => {
+      await client.cancelQueries({ queryKey: ['inbox'] });
+      const previous = client.getQueryData<InboxRow[]>(['inbox'])?.find((row) => row.id === id);
+      const stamp = new Date().toISOString();
+      client.setQueryData<InboxRow[]>(['inbox'], (rows) =>
+        rows?.map((row) => (row.id === id ? { ...row, vote, vote_reason: reason, read_at: row.read_at ?? (vote ? stamp : null) } : row)));
+      return { previous };
+    },
+    onSuccess: () => tapFeedback(),
+    onError: (_error, { id }, context) => {
+      const previous = context?.previous;
+      if (previous) client.setQueryData<InboxRow[]>(['inbox'], (rows) => rows?.map((row) => (row.id === id ? previous : row)));
+    },
+    onSettled: () => {
+      // Com outro voto a caminho, a busca traria o valor antigo dele de volta à tela.
+      if (!isDemo && client.isMutating({ mutationKey: ['vote'] }) === 1) client.invalidateQueries({ queryKey: ['inbox'] });
     }
   });
 }
