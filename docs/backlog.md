@@ -19,9 +19,9 @@ Duas formas, que podem conviver:
 - **Lista própria no app:** uma busca de jogos (API de busca da loja Steam, `store.steampowered.com/api/storesearch`, com preço em reais e sem chave) para escolher jogos e, opcionalmente, um preço-alvo. A busca passa por uma Edge Function, porque a Steam não libera chamadas direto do navegador. A lista fica numa tabela `game_watchlist` com RLS, e o Gamer a lê pela função `ingest`, como o estado. De hora em hora, o bot consulta o preço de todos os jogos da lista numa chamada só (`appdetails` com vários `appids` e `cc=br`) e avisa quando entram em promoção ou ficam abaixo do preço-alvo.
 - **Feito:** a wishlist da Steam já é lida pelo Gamer (`STEAM_PERFIL`) e os preços de todas as lojas vêm do IsThereAnyDeal (`ITAD_API_KEY`). Falta só a lista própria no app, para jogos que não estão na wishlist da Steam; ela pode reaproveitar o mesmo `syncWishlist` com os appids da tabela.
 
-## 3. Opinião nas mensagens (👍/👎)
+## 3. Opinião nas mensagens (👍/👎) — feito
 
-Um botão de "gostei/não gostei" em notícias e "não me interessa" em vagas. Os bots leem as últimas opiniões e as mandam ao Gemini como exemplos, para a curadoria aprender o seu gosto.
+Os cards de notícias, vagas e jogos têm 👍/👎 (nas vagas, o 👎 aceita um motivo). O Jornalista e o Secretário mandam as últimas opiniões do dono ao Gemini como exemplos, e o Gamer deixa de trazer o jogo que recebeu 👎. Para valer no ar: aplicar a migração `20261215120000_opinioes.sql` e publicar a função `ingest`.
 
 ## 4. Alfredo Tutor (bot novo)
 

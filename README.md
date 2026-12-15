@@ -34,7 +34,7 @@ flowchart LR
 
 - Os bots assinam cada mensagem com HMAC-SHA256 e mandam para a função `ingest`, que valida o contrato, grava no banco de forma idempotente e dispara o push.
 - O push que passa pelo Google não leva conteúdo privado. O celular busca o texto de vagas e alertas direto no Supabase, com uma chave só daquele aparelho.
-- O app web e o Android usam o mesmo código React. Leu ou arquivou no PC, a notificação some do celular.
+- O app web e o Android usam o mesmo código React. Leu no PC, a notificação some do celular.
 - O banco tem RLS em tudo: sem login não se lê nada, e só a `service_role` grava conteúdo.
 - O estado dos bots (o que já foi publicado ou avaliado) também fica no Supabase, numa tabela que o app não lê. Os bots não fazem mais commits no repositório.
 
@@ -48,7 +48,7 @@ Um único código (React + TypeScript + Vite) em três lugares:
 | Navegador | https://alfredos-caixa.pages.dev, com login |
 | Android | App com Capacitor e código nativo em Java para push, widgets e cofre da sessão |
 
-**Na interface:** a tela **Início** com as vitrines sempre na mesma ordem: a lista de desejos, Em foco (um jogo sempre no destaque grande, com o não lido antes do lido), o resumo da semana, as candidaturas e a caixa com a saúde dos bots (mostra "Parado" quando um bot passa do horário esperado sem rodar). O que pede atenção (jogo grátis acabando, alerta alto, vaga com follow-up, bot com problema) ganha um aviso no título da vitrine, e a vitrine vazia continua na tela avisando que não há nada; no Gamer, a lista de desejos mantém o mesmo padrão de cards do Início, seguida de jogos grátis, carrosséis de Mais populares e Menor preço histórico, Promoções novas por preço (faixas cumulativas até R$ 10, R$ 20, R$ 50 e R$ 100, mais ofertas acima de R$ 100 ou sem preço) e Promoções já lidas; busca, filtros, ordenação e ações em lote; Salvos e Arquivo; detalhe próprio para notícia, jogo, promoção, alerta, relatório e vaga (com botão **Copiar** nos textos da candidatura e a situação da candidatura); painel de **Candidaturas** com o funil, as vagas em andamento, as que pedem follow-up e as que esperam uma decisão; tela **Perfil** com tudo sobre você (ver [Perfil](#perfil)); tema claro e escuro; atualização em tempo real.
+**Na interface:** a tela **Início** com as vitrines sempre na mesma ordem: a lista de desejos, Em foco (um jogo sempre no destaque grande, com o não lido antes do lido), o resumo da semana, as candidaturas e a caixa com a saúde dos bots (mostra "Parado" quando um bot passa do horário esperado sem rodar). O que pede atenção (jogo grátis acabando, alerta alto, vaga com follow-up, bot com problema) ganha um aviso no título da vitrine, e a vitrine vazia continua na tela avisando que não há nada; no Gamer, a lista de desejos mantém o mesmo padrão de cards do Início, seguida de jogos grátis, carrosséis de Mais populares e Menor preço histórico, Promoções novas por preço (faixas até R$ 10, R$ 20, R$ 50 e R$ 100, cada jogo só na faixa do preço dele e do mais barato ao mais caro, mais ofertas sem preço informado) e Promoções já lidas; busca, filtros, ordenação e ações em lote; Salvos; sino com os cards novos de todos os Alfredos, com filtro por Alfredo; 👍/👎 nos cards de notícia, vaga e jogo, que os bots usam para ajustar a curadoria; detalhe próprio para notícia, jogo, promoção, alerta, relatório e vaga (com botão **Copiar** nos textos da candidatura e a situação da candidatura); painel de **Candidaturas** com o funil, as vagas em andamento, as que pedem follow-up e as que esperam uma decisão; tela **Perfil** com tudo sobre você (ver [Perfil](#perfil)); tema claro e escuro; atualização em tempo real.
 
 **No Android:**
 
@@ -63,7 +63,7 @@ Um único código (React + TypeScript + Vite) em três lugares:
 - **Gráfico de contribuições do GitHub** na tela de bloqueio, como cartão fixo ou papel de parede.
 - **Atalhos no ícone** (Não lidas, Jogos grátis, Vagas) e links `alfredos://m/{id}`.
 
-**Limpeza automática:** depois de cada execução de bot, notícias com mais de 30 dias, jogos encerrados há mais de 1 dia e relatórios do Sentinela com mais de 14 dias vão para o Arquivo. Nada é apagado, e o que foi salvo fica.
+**Limpeza automática:** depois de cada execução de bot, notícias com mais de 30 dias, jogos encerrados há mais de 1 dia e relatórios do Sentinela com mais de 14 dias saem da caixa. Nada é apagado do banco, e o que foi salvo continua em Salvos.
 
 Os detalhes do app estão em [apps/web/README.md](apps/web/README.md), os do backend em [supabase/README.md](supabase/README.md) o plano completo em [docs/plano-app.md](docs/plano-app.md) e o que ficou para depois (Alfredo Agenda, lista de desejos do Gamer e outros) em [docs/backlog.md](docs/backlog.md).
 
