@@ -2,10 +2,10 @@ import { readFile } from 'node:fs/promises';
 
 import { createPublisher, PublishError } from './publisher.mjs';
 
-export function createStateStore(bot, { env = process.env, fetchImpl = fetch, dryRun = false, log = console, publisher } = {}) {
+export function createStateStore(bot, { env = process.env, fetchImpl = fetch, dryRun = false, log = console, publisher, account } = {}) {
   const url = env.ALFREDOS_INGEST_URL?.trim();
   const secret = env.ALFREDOS_INGEST_SECRET?.trim();
-  const remote = publisher ?? (url && secret ? createPublisher({ url, secret, fetchImpl, retries: 2, timeoutMs: 30000 }) : null);
+  const remote = publisher ?? (url && secret ? createPublisher({ url, secret, account, fetchImpl, retries: 2, timeoutMs: 30000 }) : null);
 
   return {
     remote: Boolean(remote),
@@ -31,6 +31,18 @@ export function createStateStore(bot, { env = process.env, fetchImpl = fetch, dr
         return Array.isArray(data?.opinions) ? data.opinions : [];
       } catch (error) {
         log.warn(`[opiniões] não consegui ler: ${describe(error)}. Seguindo sem elas.`);
+        return [];
+      }
+    },
+
+    /** Outras contas que têm este bot. Uma falha aqui não pode parar a do dono. */
+    async accounts() {
+      if (!remote) return [];
+      try {
+        const data = await remote.getAccounts(bot);
+        return Array.isArray(data?.accounts) ? data.accounts : [];
+      } catch (error) {
+        log.warn(`[contas] não consegui ler: ${describe(error)}. Seguindo só com a conta do dono.`);
         return [];
       }
     },

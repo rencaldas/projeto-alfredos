@@ -13,6 +13,8 @@ export interface WidgetSnapshot {
   ids: Record<BotKey, string[]>;
   recent: Record<BotKey, WidgetItem[]>;
   details: boolean;
+  /** Os Alfredos que esta conta tem: o Android esconde a linha dos outros. */
+  bots: BotKey[];
 }
 
 const PRIVATE_TITLE: Partial<Record<BotKey, string>> = { job: 'Nova vaga do Secretário', security: 'Alerta do Sentinela' };
@@ -39,7 +41,7 @@ function aLine(total: number, counts: Record<BotKey, number>): string {
   return `${total === 1 ? '1 novidade' : `${total} novidades`}: ${parts.join(', ')}.`;
 }
 
-export function buildWidgetSnapshot(messages: Msg[], details: boolean): WidgetSnapshot {
+export function buildWidgetSnapshot(messages: Msg[], details: boolean, bots: BotKey[] = BOT_KEYS): WidgetSnapshot {
   const counts = perBot((bot) => unreadCount(messages, bot));
   const total = BOT_KEYS.reduce((sum, bot) => sum + counts[bot], 0);
   const unread = messages
@@ -72,6 +74,7 @@ export function buildWidgetSnapshot(messages: Msg[], details: boolean): WidgetSn
       : null,
     ids: perBot((bot) => unread.filter((m) => m.bot === bot).map((m) => m.id)),
     recent: perBot((bot) => unread.filter((m) => m.bot === bot).slice(0, MAX_ITEMS).map((m) => toItem(m, details))),
-    details
+    details,
+    bots
   };
 }

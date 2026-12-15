@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { Msg } from './model';
+import type { BotKey, Msg } from './model';
 import { isNative, onAppResume } from './native';
 import { githubLockScreen, githubUser, widgetDetails } from './prefs';
 import { Alfredos } from './vault';
@@ -7,9 +7,9 @@ import { buildWidgetSnapshot } from './widgets';
 
 let lastSent = '';
 
-export function pushWidgets(messages: Msg[]) {
+export function pushWidgets(messages: Msg[], bots: BotKey[]) {
   if (!isNative) return;
-  const snapshot = buildWidgetSnapshot(messages, widgetDetails());
+  const snapshot = buildWidgetSnapshot(messages, widgetDetails(), bots);
   const json = JSON.stringify(snapshot);
   if (json === lastSent) return;
   lastSent = json;
@@ -23,20 +23,22 @@ export function clearWidgets() {
 }
 
 /** `fetchedAt` muda a cada busca, mesmo sem mensagem nova. */
-export function useWidgetSync(messages: Msg[], ready: boolean, fetchedAt: number) {
+export function useWidgetSync(messages: Msg[], bots: BotKey[], ready: boolean, fetchedAt: number) {
   // Com o app em segundo plano, um push pode ter mudado o resumo no Android: a próxima busca reenvia tudo.
   useEffect(() => onAppResume(() => { lastSent = ''; }), []);
   useEffect(() => {
     if (!isNative || !ready) return;
-    const timer = setTimeout(() => pushWidgets(messages), 600);
+    const timer = setTimeout(() => pushWidgets(messages, bots), 600);
     return () => clearTimeout(timer);
-  }, [messages, ready, fetchedAt]);
+  }, [messages, bots, ready, fetchedAt]);
 }
 
-let githubSent = false;
+let githubSent: boolean | null = null;
 
-export function syncGithubOnce() {
-  if (!isNative || githubSent) return;
-  githubSent = true;
-  Alfredos.githubConfig({ username: githubUser(), lockScreen: githubLockScreen() }).catch(() => { githubSent = false; });
+/** O gráfico do GitHub é do dono do projeto. Em outra conta, o widget fica sem usuário. */
+export function syncGithub(isOwner: boolean) {
+  if (!isNative || githubSent === isOwner) return;
+  githubSent = isOwner;
+  const config = isOwner ? { username: githubUser(), lockScreen: githubLockScreen() } : { username: '', lockScreen: false };
+  Alfredos.githubConfig(config).catch(() => { githubSent = null; });
 }

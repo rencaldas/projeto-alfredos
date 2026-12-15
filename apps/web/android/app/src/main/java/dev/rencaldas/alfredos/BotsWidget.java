@@ -42,6 +42,7 @@ public class BotsWidget extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_bots);
         JSONObject snapshot = WidgetStore.snapshot(context);
         for (String bot : Widgets.BOTS) {
+            views.setViewVisibility(Widgets.cellId(bot), BotNews.allowed(snapshot, bot) ? View.VISIBLE : View.GONE);
             int count = BotNews.count(snapshot, bot);
             String headline = snapshot != null ? BotNews.headline(snapshot, bot) : "Abra o app para ver";
             views.setTextViewText(titleId(bot), headline);

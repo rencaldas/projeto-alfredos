@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import type { BotAccess } from '../lib/data';
 import { biometricAvailable, disableBiometricLogin, enableBiometricLogin } from '../lib/biometric';
 import { isNative, onAppResume } from '../lib/native';
 import {
@@ -31,15 +32,20 @@ function Switch({ label, hint, on, onToggle }: { label: string; hint?: string; o
 }
 
 interface SettingsProps {
+  access: BotAccess;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   onSignOut?: () => void;
   onWidgetsChanged: () => void;
 }
 
-export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: SettingsProps) {
+export function Settings({ access, theme, onToggleTheme, onSignOut, onWidgetsChanged }: SettingsProps) {
   const toast = useToast();
   const confirm = useConfirm();
+  const hasPrivate = access.bots.includes('job') || access.bots.includes('security');
+  const gamerOnly = access.bots.length === 1 && access.bots[0] === 'game';
+  const widgets = WIDGETS.filter(({ kind }) => (kind !== 'github' || access.isOwner) && (kind !== 'bots' || access.bots.length > 1)
+    && (kind !== 'game' || access.bots.includes('game')));
 
   const [bio, setBio] = useState(biometricLoginEnabled);
   const [askPassword, setAskPassword] = useState(false);
@@ -224,8 +230,10 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
           <h2 id="ajustes-avisos">Notificações</h2>
           <p className="settings-hint">
             {push
-              ? 'Ligadas neste celular. Cada Alfredo tem o seu canal: dá para silenciar as notícias e deixar os alertas tocando, por exemplo.'
-              : 'Desligadas. Ligue para saber na hora quando chegar vaga, alerta de segurança ou jogo grátis.'}
+              ? gamerOnly ? 'Ligadas neste celular.' : 'Ligadas neste celular. Cada Alfredo tem o seu canal: dá para silenciar as notícias e deixar os alertas tocando, por exemplo.'
+              : gamerOnly
+                ? 'Desligadas. Ligue para saber na hora quando um jogo da sua lista entrar em promoção ou aparecer um jogo grátis.'
+                : 'Desligadas. Ligue para saber na hora quando chegar vaga, alerta de segurança ou jogo grátis.'}
           </p>
           <div className="settings-actions">
             {!push && (
@@ -261,7 +269,7 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
                   </label>
                 </div>
               )}
-              {quiet.enabled && (
+              {quiet.enabled && access.bots.includes('security') && (
                 <Switch label="Alerta importante do Sentinela toca mesmo assim" on={quiet.sentinel}
                   onToggle={() => changeQuiet({ sentinel: !quiet.sentinel }, quiet.sentinel ? 'Alertas também ficam em silêncio' : 'Alertas importantes furam o silêncio')}
                   hint="Vale só para vulnerabilidade de severidade alta. Os outros avisos seguem o silêncio." />
@@ -284,7 +292,7 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
           <h2 id="ajustes-widgets">Widgets</h2>
           <p className="settings-hint">Os Alfredos na tela inicial e na tela de bloqueio do celular.</p>
           <ul className="widget-list">
-            {WIDGETS.map((widget) => {
+            {widgets.map((widget) => {
               const placed = status?.placed[widget.kind] ?? 0;
               return (
                 <li key={widget.kind}>
@@ -298,12 +306,14 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
           {status && !status.pinSupported && <p className="settings-hint">O seu launcher não aceita adicionar por aqui. {PIN_BY_HAND}</p>}
           <Switch label="Novidades na tela de bloqueio" on={botsLock} onToggle={toggleBotsLock}
             hint="Um cartão fixo e sem som com as novas de cada Alfredo, junto das notificações. Some quando não há nada novo. Depende de o celular mostrar o conteúdo das notificações na tela de bloqueio." />
-          <Switch label="Mostrar detalhes de vagas e alertas" on={details} onToggle={toggleDetails}
-            hint="Vale também para a tela de bloqueio. Desligado, aparece só “Nova vaga do Secretário” e “Alerta do Sentinela”, para quem pegar o celular não ver os detalhes." />
+          {hasPrivate && (
+            <Switch label="Mostrar detalhes de vagas e alertas" on={details} onToggle={toggleDetails}
+              hint="Vale também para a tela de bloqueio. Desligado, aparece só “Nova vaga do Secretário” e “Alerta do Sentinela”, para quem pegar o celular não ver os detalhes." />
+          )}
         </section>
       )}
 
-      {isNative && (
+      {isNative && access.isOwner && (
         <section className="settings-card" aria-labelledby="ajustes-github">
           <h2 id="ajustes-github">GitHub</h2>
           <form className="settings-form" onSubmit={saveUser}>

@@ -417,3 +417,42 @@ test('opiniões: não existem em alertas, e só a service_role lê as do dono', 
   assert.deepEqual((await as(db, 'service_role', null, read)).rows, [{ title: 'Notícia', vote: 1, reason: null, source: 'InfoQ' }]);
   await assert.rejects(as(db, 'authenticated', USER_A, read), /permission denied/);
 });
+
+test('conta com Gamer próprio: não vira dono, vê só o Gamer e nenhum dos dois vê a lista do outro', async () => {
+  const db = await freshDatabase();
+  const access = async (user) => (await as(db, 'authenticated', user, () => db.query(
+    'select is_owner, array_to_json(bots) as bots from public.my_bot_access()'))).rows[0];
+  assert.deepEqual(await access(USER_B), { is_owner: false, bots: [] });
+
+  await as(db, 'service_role', null, async () => {
+    await db.query(`insert into public.bot_accounts (user_id, steam_id) values ($1, '76561190000000002')`, [USER_B]);
+    await ingest(db, USER_A, 'wish:dono', { title: 'Jogo do dono' });
+    await ingest(db, USER_A, 'job:dono', { bot: 'secretario', kind: 'job' });
+    await ingest(db, USER_A, 'security:dono', { bot: 'sentinela', kind: 'security_alert' });
+    await ingest(db, USER_B, 'wish:primo', { title: 'Jogo do primo' });
+    await db.query(`select public.record_bot_run($1, 'gamer', 'run:1', now(), now(), 'success', 1, '{}'::jsonb)`, [USER_B]);
+  });
+  await as(db, 'authenticated', USER_B, () => db.query(`insert into public.profiles (user_id, display_name) values ($1, 'Primo')`, [USER_B]));
+
+  assert.deepEqual(await access(USER_B), { is_owner: false, bots: ['gamer'] });
+  assert.deepEqual(await access(USER_A), { is_owner: true, bots: ['gamer', 'jornalista', 'sentinela', 'secretario'] });
+
+  const keys = async (user) => (await as(db, 'authenticated', user, () => db.query('select source_key from public.inbox order by 1'))).rows.map((row) => row.source_key);
+  assert.deepEqual(await keys(USER_B), ['wish:primo']);
+  assert.deepEqual(await keys(USER_A), ['job:dono', 'security:dono', 'wish:dono']);
+
+  await as(db, 'service_role', null, () => db.query('update public.bot_accounts set active = false'));
+  assert.deepEqual(await access(USER_B), { is_owner: false, bots: [] });
+});
+
+test('bot_accounts: só o servidor lê e grava, só para o Gamer e com SteamID64', async () => {
+  const db = await freshDatabase();
+  for (const user of [USER_A, USER_B]) {
+    await assert.rejects(as(db, 'authenticated', user, () => db.query('select * from public.bot_accounts')), /permission denied/);
+    await assert.rejects(as(db, 'authenticated', user, () => db.query('insert into public.bot_accounts (user_id) values ($1)', [user])), /permission denied/);
+  }
+  const add = (bot, steam) => as(db, 'service_role', null, () => db.query('insert into public.bot_accounts (user_id, bot, steam_id) values ($1, $2, $3)', [USER_B, bot, steam]));
+  await assert.rejects(add('secretario', null), /bot_accounts_bot_valid/);
+  await assert.rejects(add('gamer', 'https://steamcommunity.com/id/x'), /bot_accounts_steam_id_valid/);
+  await add('gamer', null);
+});

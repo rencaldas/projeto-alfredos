@@ -1,5 +1,6 @@
 import { boolEnv, optionalEnv } from './env.mjs';
 import { createInbox } from './app-inbox.mjs';
+import { runForAccounts } from './contas.mjs';
 import { createStateStore } from './state-store.mjs';
 import { loadAppState, saveAppState, syncGamesToApp } from './gamer-inbox.mjs';
 import { fetchJson, loadDealsState, rulesFromEnv, saveDealsState, syncDeals } from './game-deals.mjs';
@@ -16,22 +17,32 @@ const dealsOn = boolEnv('DEALS_ENABLED', true);
 const steamProfile = optionalEnv('STEAM_PERFIL', '');
 const itadKey = optionalEnv('ITAD_API_KEY', '');
 
-const inbox = createInbox('gamer');
-const store = createStateStore('gamer');
-await inbox.startRun();
+// A lista de jogos grátis é a mesma para todos: é buscada uma vez, antes da primeira conta.
+let giveaways;
 
-try {
-  const summary = await run();
-  await inbox.finishRun('success', summary);
-} catch (error) {
-  await inbox.finishRun('failure');
-  throw error;
+await runForAccounts({
+  owner: { steamProfile, legacy: true },
+  others: async () => (await createStateStore('gamer').accounts()).map((item) => ({ account: item.account, steamProfile: item.steam_id ?? '' })),
+  run: runAccount
+});
+
+async function runAccount({ account, steamProfile, legacy = false }) {
+  if (account && !giveaways) throw new Error('sem a lista de jogos grátis nesta execução');
+  const inbox = createInbox('gamer', { account });
+  const store = createStateStore('gamer', { account });
+  await inbox.startRun();
+  try {
+    giveaways ??= await activeGiveaways();
+    await inbox.finishRun('success', await sync({ inbox, store, steamProfile, legacy }));
+  } catch (error) {
+    await inbox.finishRun('failure');
+    throw error;
+  }
 }
 
-async function run() {
-  const giveaways = await activeGiveaways();
+async function sync({ inbox, store, steamProfile, legacy }) {
   const rejected = rejectedTitles(await store.opinions());
-  const appState = await loadAppState(store, 'jogos-gratis', LEGACY_APP_STATE);
+  const appState = await loadAppState(store, 'jogos-gratis', legacy ? LEGACY_APP_STATE : undefined);
   let free;
   try {
     free = await syncGamesToApp({ inbox, giveaways, state: appState, rejected });
@@ -55,7 +66,7 @@ async function run() {
 
   let deals = { evaluated: 0, published: 0, expired: 0, skipped: 0 };
   if (dealsOn) {
-    const dealsState = await loadDealsState(store, 'promocoes', LEGACY_DEALS_STATE);
+    const dealsState = await loadDealsState(store, 'promocoes', legacy ? LEGACY_DEALS_STATE : undefined);
     try {
       deals = await syncDeals({ inbox, state: dealsState, rules: rulesFromEnv(process.env), exclude: wishlist.appids, rejected });
     } catch (error) {

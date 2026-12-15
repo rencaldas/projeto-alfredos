@@ -29,6 +29,14 @@ final class BotNews {
         return snapshot != null && snapshot.optBoolean("details", false);
     }
 
+    /** Se a conta tem este Alfredo. Resumos gravados por versões antigas não trazem a lista: aí valem todos. */
+    static boolean allowed(JSONObject snapshot, String bot) {
+        JSONArray bots = snapshot != null ? snapshot.optJSONArray("bots") : null;
+        if (bots == null) return true;
+        for (int i = 0; i < bots.length(); i++) if (bot.equals(bots.optString(i))) return true;
+        return false;
+    }
+
     static int count(JSONObject snapshot, String bot) {
         JSONObject counts = snapshot != null ? snapshot.optJSONObject("counts") : null;
         return counts != null ? counts.optInt(bot, 0) : 0;

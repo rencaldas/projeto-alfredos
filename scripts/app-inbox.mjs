@@ -17,7 +17,7 @@ export function clip(value, max) {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
-export function createInbox(bot, { env = process.env, fetchImpl = fetch, retries = 2, timeoutMs = 15000, log = console, dryRun = false } = {}) {
+export function createInbox(bot, { env = process.env, fetchImpl = fetch, retries = 2, timeoutMs = 15000, log = console, dryRun = false, account } = {}) {
   const stats = { published: 0, created: 0, expired: 0, errors: 0 };
   if (dryRun) return disabledInbox(stats);
 
@@ -29,7 +29,7 @@ export function createInbox(bot, { env = process.env, fetchImpl = fetch, retries
 
   let publisher;
   try {
-    publisher = createPublisher({ url, secret, fetchImpl, retries, timeoutMs });
+    publisher = createPublisher({ url, secret, account, fetchImpl, retries, timeoutMs });
   } catch (error) {
     throw new Error(`[app] configuração inválida: ${error.message}`);
   }

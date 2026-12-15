@@ -337,10 +337,24 @@ const runSchema = object({
   })
 }, { required: true });
 
+const ACCOUNT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const ACCOUNT_OPS = ['publish', 'expire', 'run', 'state_get', 'state_put', 'feedback_get'];
+
+/** `account` diz em nome de quem o bot está rodando. Sem ele, vale a conta do dono. */
 export function validateRequest(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { ok: false, errors: ['corpo: deve ser um objeto JSON'] };
   }
+  if (input.account === undefined || !ACCOUNT_OPS.includes(input.op)) return validateOperation(input);
+
+  const { account, ...request } = input;
+  const result = validateOperation(request);
+  const errors = [...(result.errors ?? [])];
+  if (typeof account !== 'string' || !ACCOUNT_ID.test(account)) errors.push('account: deve ser o id de um usuário');
+  return errors.length ? { ok: false, errors } : { ok: true, value: { ...result.value, account } };
+}
+
+function validateOperation(input) {
 
   const { op } = input;
   const extra = (allowed) => Object.keys(input).filter((key) => !allowed.includes(key)).map((key) => `${key}: campo desconhecido`);
@@ -376,7 +390,7 @@ export function validateRequest(input) {
     return { ok: true, value: op === 'state_get' ? { op, bot, name } : { op, bot, name, value } };
   }
 
-  if (op === 'feedback_get') {
+  if (op === 'feedback_get' || op === 'accounts_get') {
     const errors = extra(['op', 'bot']);
     const bot = oneOf(BOTS, { required: true })(input.bot, 'bot', errors);
     return errors.length ? { ok: false, errors } : { ok: true, value: { op, bot } };
@@ -390,5 +404,5 @@ export function validateRequest(input) {
     return errors.length ? { ok: false, errors } : { ok: true, value: { op, source, value } };
   }
 
-  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get, state_put, feedback_get ou profile_put'] };
+  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get, state_put, feedback_get, accounts_get ou profile_put'] };
 }

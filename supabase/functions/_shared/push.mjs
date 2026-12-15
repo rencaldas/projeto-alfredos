@@ -62,9 +62,16 @@ export function pushData(message, id) {
 
 const BOT_NAMES = { jornalista: 'Jornalista', gamer: 'Gamer', sentinela: 'Sentinela', secretario: 'Secretário' };
 
-export function failureData(bot) {
+/** Vai sempre para o dono do projeto, que é quem conserta, mesmo quando a falha é na conta de outra pessoa. */
+export function failureData(bot, { otherAccount = false } = {}) {
   const name = BOT_NAMES[bot];
   if (!name) return null;
+  if (otherAccount) {
+    return {
+      message_id: '', bot, kind: 'bot_failure', priority: 'normal',
+      title: `O Alfredo ${name} falhou em outra conta`, body: 'A última execução deu erro. Veja o registro no GitHub Actions.', image: ''
+    };
+  }
   return {
     message_id: '', bot, kind: 'bot_failure', priority: 'normal',
     title: `O Alfredo ${name} falhou`, body: 'A última execução deu erro. Toque para abrir o painel.', image: ''
