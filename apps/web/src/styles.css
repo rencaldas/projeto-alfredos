@@ -1040,3 +1040,21 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
   .steam-head { flex-wrap: wrap; }
   .steam-game img, .steam-game-art { width: 96px; height: 36px; }
 }
+
+/* Início de quem só tem o Gamer */
+.week-rail.by-offer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bot-panel.single { align-self: start; }
+@media (min-width: 901px) {
+  /* Com menos de quatro Alfredos, cada cartão de Mensagens mantém a largura de quando há os quatro */
+  .bot-row:not(:has(> :nth-child(4))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* Um cartão de jogo sozinho ao lado do destaque: capa inteira em cima, em vez de esticar a arte de lado */
+  .feature-stack > .feature-card.bot-game:only-child { padding-top: calc(46.74% + 16px); }
+  .feature-stack > .feature-card.bot-game:only-child::after { display: none; }
+  .feature-stack > .feature-card.bot-game:only-child img.card-media { inset: 0 0 auto; width: 100%; height: auto; }
+  .feature-stack > .feature-card.bot-game:only-child .feature-card-copy { max-width: 100%; }
+}
+@media (max-width: 900px) {
+  .week-rail.by-offer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .week-rail.by-offer .week-item:first-child { grid-column: 1 / -1; }
+  .feature-stack > .feature-card.bot-game:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
