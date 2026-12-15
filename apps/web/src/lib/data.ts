@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { openAuthLink } from './account';
 import { tapFeedback } from './native';
 import { BOT_KEYS, toMsg, type ApplicationStatus, type BotKey, type BotRun, type InboxRow, type StateField, type Vote, type VoteReason } from './model';
 
@@ -236,9 +237,16 @@ export function useSession(): Session | null | undefined {
   const [session, setSession] = useState<Session | null | undefined>(isDemo ? ({} as Session) : undefined);
   useEffect(() => {
     if (isDemo) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => data.subscription.unsubscribe();
+    let stopped = false;
+    let unsubscribe = () => {};
+    // O link de convite ou de senha troca a sessão, então é aberto antes de ler a que estava guardada.
+    openAuthLink().then(() => {
+      if (stopped) return;
+      supabase.auth.getSession().then(({ data }) => { if (!stopped) setSession(data.session); });
+      const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+      unsubscribe = () => data.subscription.unsubscribe();
+    });
+    return () => { stopped = true; unsubscribe(); };
   }, []);
   return session;
 }

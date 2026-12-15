@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearch
 import { useQueryClient } from '@tanstack/react-query';
 import { isDemo, useBotAccess, useBotRuns, useInbox, useRealtime, useSession, type BotAccess } from './lib/data';
 import { supabase } from './lib/supabase';
+import { clearPasswordStep, openAuthLink } from './lib/account';
 import { hideSplash, listenNative, syncStatusBar } from './lib/native';
 import { botFromSlug, categoryFromSlug } from './lib/routes';
 import { clearWidgets, pushWidgets, syncGithub, useWidgetSync } from './lib/widgetSync';
@@ -12,6 +13,7 @@ import { Shell } from './components/Shell';
 import { Dashboard } from './components/Dashboard';
 import { Inbox } from './components/Inbox';
 import { Login } from './components/Login';
+import { NewPassword } from './components/Password';
 import { Settings } from './components/Settings';
 import { Applications } from './components/Applications';
 import { Profile } from './components/Profile';
@@ -125,6 +127,8 @@ function useNativeBridge() {
 }
 
 export function App() {
+  const [link, setLink] = useState<Awaited<ReturnType<typeof openAuthLink>>>(null);
+  useEffect(() => { openAuthLink().then(setLink); }, []);
   const session = useSession();
   const access = useBotAccess(Boolean(session));
   useRealtime(Boolean(session) && !isDemo);
@@ -135,7 +139,11 @@ export function App() {
   const userId = session?.user?.id;
   useEffect(() => { if (userId && !isDemo) startPush(); }, [userId]);
   if (session === undefined) return null;
-  if (!session) return <Login />;
+  if (!session) return <Login expiredLink={link === 'expired'} />;
+  if (link === 'invite' || link === 'recovery') {
+    return <NewPassword step={link} email={session.user?.email} onDone={() => setLink(null)}
+      onCancel={() => { clearPasswordStep(); supabase.auth.signOut({ scope: 'local' }).finally(() => setLink(null)); }} />;
+  }
   if (access.isPending) return null;
   if (access.isError || !access.data) {
     return (
