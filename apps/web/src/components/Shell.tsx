@@ -4,8 +4,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Category, type Msg } from '../lib/model';
 import { isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
+import { useProfile } from '../lib/profileData';
 import { PROFILE_PATH, listPath, pathFor } from '../lib/routes';
 import { enterPage, usePageSwipe } from '../lib/swipeNav';
+import { Avatar } from './Avatar';
 import { BellIcon, NotificationsPanel, bellLabel, useNotifications } from './Notifications';
 import { Badge, Icon } from './ui';
 
@@ -42,9 +44,11 @@ export function Shell({ category, activeBot = null, messages, allowedBots, isOwn
   const tabActive = (key: Tab) => key === category || (key === 'all' && isBot(category));
   const dock = isNative && showBots;
   const bell = useNotifications(messages);
+  const me = useProfile(isOwner).data;
+  const photo = <Avatar src={me?.github?.data.avatar} name="" className="nav-avatar" fallback={<Icon name="profile" />} />;
   const tabButton = (key: Tab) => (
     <button key={key} type="button" className={tabActive(key) ? 'active' : ''} aria-current={tabActive(key) ? 'page' : undefined} onClick={() => go(key)}>
-      <Icon name={key} /><span>{tabLabel(key)}</span>
+      {key === 'profile' ? photo : <Icon name={key} />}<span>{tabLabel(key)}</span>
     </button>
   );
   const client = useQueryClient();
@@ -80,11 +84,6 @@ export function Shell({ category, activeBot = null, messages, allowedBots, isOwn
             <button className={`top-tab${tabActive('all') ? ' active' : ''}`} type="button" aria-current={tabActive('all') ? 'page' : undefined} onClick={() => go('all')}>
               <Icon name="all" />Mensagens<span className="count">{unreadCount(messages)}</span>
             </button>
-            {isOwner && (
-              <button className={`top-tab${tabActive('profile') ? ' active' : ''}`} type="button" aria-current={tabActive('profile') ? 'page' : undefined} onClick={() => go('profile')}>
-                <Icon name="profile" />Perfil
-              </button>
-            )}
           </nav>
           <nav className="nav-bots" aria-label="Alfredos">
             {allowedBots.map((key) => {
@@ -102,6 +101,11 @@ export function Shell({ category, activeBot = null, messages, allowedBots, isOwn
             <button className={`top-link${category === 'saved' ? ' active' : ''}`} type="button" aria-label="Salvos" title="Salvos" onClick={() => go('saved')}><Icon name="saved" /></button>
             <button className={`top-link settings-link${category === 'settings' ? ' active' : ''}`} type="button" aria-label="Ajustes" title="Ajustes"
               aria-current={category === 'settings' ? 'page' : undefined} onClick={() => navigate('/ajustes')}><Icon name="i-settings" /></button>
+            {isOwner && (
+              <button className={`top-link top-profile${tabActive('profile') ? ' active' : ''}`} type="button" aria-label="Perfil" title="Perfil" aria-current={tabActive('profile') ? 'page' : undefined} onClick={() => go('profile')}>
+                {photo}
+              </button>
+            )}
           </div>
         </div>
       </header>
