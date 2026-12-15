@@ -34,7 +34,7 @@ async function request(url, { json = true, token = '', method = 'GET', body } = 
 async function pinnedRepos(login) {
   if (!githubToken) return [];
   const query = `query($login: String!) { user(login: $login) { pinnedItems(first: 6, types: REPOSITORY) { nodes { ... on Repository {
-    name description url stargazerCount forkCount pushedAt primaryLanguage { name color } } } } } }`;
+    name description url stargazerCount forkCount pushedAt openGraphImageUrl usesCustomOpenGraphImage primaryLanguage { name color } } } } } }`;
   try {
     const data = await request(`${GITHUB_API}/graphql`, { method: 'POST', token: githubToken, body: { query, variables: { login } } });
     return (data?.data?.user?.pinnedItems?.nodes ?? []).filter((repo) => repo?.name);
