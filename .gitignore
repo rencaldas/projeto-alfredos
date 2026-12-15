@@ -10,3 +10,4 @@ pnpm-debug.log*
 supabase/.temp/
 apps/web/dist/
 apps/web/android/app/google-services.json
+*.tsbuildinfo

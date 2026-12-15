@@ -293,12 +293,12 @@ Como o repositório e os logs do Actions são públicos, o Secretário não exp�
 
 ## Perfil
 
-A aba **Perfil** (`/perfil`) junta num lugar só o que os Alfredos sabem de você:
+A aba **Perfil** (`/perfil`, na sua foto no canto direito da barra) junta num lugar só o que os Alfredos sabem de você:
 
-- **Topo:** foto e nome do GitHub (ou os que você preencher em **Editar perfil**), uma linha sobre você, cidade, texto "Sobre" e os números do ano: contribuições, repositórios, estrelas, seguidores e posts.
-- **GitHub:** o gráfico de contribuições do último ano (igual ao do GitHub, nas cores do tema), sequência atual, maior sequência, dias com commit, melhor dia, as linguagens dos seus projetos e os projetos fixados (ou os mais recentes, sem token com GraphQL).
-- **LinkedIn:** o LinkedIn não tem API para ler os seus posts. Cole o link de cada post (o de **Copiar link do post**, o do feed ou o código **Incorporar**) e ele aparece incorporado, com imagem e reações. Até 100 posts.
-- **Contas e links:** LinkedIn, e-mail, portfólio, Instagram, YouTube, X, WhatsApp ou qualquer site, mais o GitHub e a Steam, que entram sozinhos. Só endereços `https://` e e-mails viram link.
+- **Topo:** um banner com o resumo do projeto e os números de cada Alfredo, foto e nome do GitHub (ou os que você preencher em **Editar perfil**), uma linha sobre você, cidade, texto "Sobre" e os números do ano: contribuições, repositórios, estrelas, seguidores e posts.
+- **GitHub:** o gráfico de contribuições do último ano (igual ao do GitHub, nas cores do tema), sequência atual, maior sequência, dias com commit, melhor dia, as linguagens dos seus projetos e os projetos fixados (ou os mais recentes, sem token com GraphQL), num carrossel com o print de cada projeto. Os prints ficam em `apps/web/public/assets/projetos/` e são ligados ao repositório em `apps/web/src/lib/projects.ts`; sem print, o card usa uma arte com as cores da linguagem.
+- **LinkedIn:** o LinkedIn não tem API para ler os seus posts. Cole o link de cada post (o de **Copiar link do post**, o do feed ou o código **Incorporar**) e ele aparece incorporado, com imagem e reações. Dá para colar vários de uma vez ou importar o `Shares.csv` da cópia dos seus dados do LinkedIn. Até 100 posts.
+- **Contas e links:** LinkedIn, e-mail, portfólio, Instagram, YouTube, X, WhatsApp ou qualquer site, mais o GitHub e a Steam (com o seu nome e a sua foto de lá), que entram sozinhos. Só endereços `https://` e e-mails viram link.
 - **Carreira:** o funil das candidaturas, as vagas esperando você, a melhor aderência de vaga e o que o Sentinela vigia (repositórios, dependências e alertas abertos).
 - **Jogos:** tamanho da lista de desejos da Steam, jogos da lista em promoção, jogos grátis para pegar e os mais jogados nas últimas duas semanas.
 
