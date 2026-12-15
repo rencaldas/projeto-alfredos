@@ -96,6 +96,21 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
     if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: 'instant' });
   }, [open]);
 
+  // Um card lido fica preso em "Novas" só enquanto está aberto. Ao fechar, depois da animação, ele desce para "Já lidas".
+  useEffect(() => {
+    if (open) return;
+    const t = window.setTimeout(() => setPinned((prev) => (prev.size ? new Set() : prev)), 520);
+    return () => window.clearTimeout(t);
+  }, [open]);
+
+  // Ofertas abrem a loja em outra aba: quando a pessoa volta ao app, a oferta já lida desce para "Já lidas".
+  useEffect(() => {
+    if (open) return;
+    const onBack = () => { if (document.visibilityState === 'visible') setPinned((prev) => (prev.size ? new Set() : prev)); };
+    document.addEventListener('visibilitychange', onBack);
+    return () => document.removeEventListener('visibilitychange', onBack);
+  }, [open]);
+
   useEffect(() => {
     if (!snapId) return;
     const frame = requestAnimationFrame(() => requestAnimationFrame(() => setSnapId(null)));
