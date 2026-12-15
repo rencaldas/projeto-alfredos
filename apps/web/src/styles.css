@@ -843,10 +843,12 @@ html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 .notif-filter button { flex: 1 0 auto; min-height: 34px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--bot) 38%, transparent); border-radius: 999px; background: transparent; color: var(--bot-ink); font-size: 12.5px; font-weight: 700; }
 .notif-filter button:hover { background: color-mix(in srgb, var(--bot) 14%, transparent); }
 .notif-filter button[aria-pressed="true"] { border-color: transparent; background: var(--bot-deep); color: #fff; }
-.notif-list { display: grid; flex: 1; grid-auto-rows: 160px; gap: 10px; min-height: 0; padding: 12px; overflow-y: auto; overscroll-behavior: contain; }
+.notif-list { display: grid; flex: 1; grid-auto-rows: 176px; gap: 10px; min-height: 0; padding: 12px; overflow-y: auto; overscroll-behavior: contain; }
 .notif-list .dash-empty { align-self: start; }
 .notif-list .feature-card { width: 100%; font: inherit; }
 .notif-list .feature-card-copy { max-width: 72%; }
+.notif-list .bot-game strong { -webkit-line-clamp: 2; }
+.notif-list .feature-card.bot-game::after { background: linear-gradient(90deg, var(--card-bg) 50%, color-mix(in srgb, var(--card-bg) 82%, transparent) 70%, transparent 94%); }
 .notif-list .feature-card.seen { opacity: .72; }
 .notif-list .feature-card.seen:hover { opacity: 1; }
 .notif-list .card-bot { min-width: 0; color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
