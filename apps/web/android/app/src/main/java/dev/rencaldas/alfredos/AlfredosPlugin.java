@@ -183,6 +183,7 @@ public class AlfredosPlugin extends Plugin {
             case "summary": return SummaryWidget.class;
             case "game": return GameWidget.class;
             case "inbox": return InboxWidget.class;
+            case "bots": return BotsWidget.class;
             case "github": return GitHubWidget.class;
             default: return null;
         }
@@ -192,7 +193,7 @@ public class AlfredosPlugin extends Plugin {
     public void widgetsStatus(PluginCall call) {
         Context context = getContext();
         JSObject placed = new JSObject();
-        for (String kind : new String[] { "summary", "game", "inbox", "github" }) {
+        for (String kind : new String[] { "bots", "summary", "game", "inbox", "github" }) {
             placed.put(kind, Widgets.ids(context, widgetClass(kind)).length);
         }
         JSObject out = new JSObject();
@@ -213,6 +214,24 @@ public class AlfredosPlugin extends Plugin {
         out.put("requested", manager.isRequestPinAppWidgetSupported()
             && manager.requestPinAppWidget(new ComponentName(getContext(), provider), null, null));
         call.resolve(out);
+    }
+
+    private JSObject botsLockStatus() {
+        JSObject out = new JSObject();
+        out.put("enabled", WidgetStore.botsLockScreen(getContext()));
+        return out;
+    }
+
+    @PluginMethod
+    public void botsLock(PluginCall call) {
+        call.resolve(botsLockStatus());
+    }
+
+    @PluginMethod
+    public void setBotsLock(PluginCall call) {
+        WidgetStore.setBotsLockScreen(getContext(), Boolean.TRUE.equals(call.getBoolean("enabled", false)));
+        BotsCard.update(getContext());
+        call.resolve(botsLockStatus());
     }
 
     @PluginMethod
@@ -317,6 +336,7 @@ public class AlfredosPlugin extends Plugin {
     private void notificationsResult(PluginCall call) {
         resolveNotifications(call);
         LockScreenCard.update(getContext());
+        BotsCard.update(getContext());
     }
 
     private void resolveNotifications(PluginCall call) {

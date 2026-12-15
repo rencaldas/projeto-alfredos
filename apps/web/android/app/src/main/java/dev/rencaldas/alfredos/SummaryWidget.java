@@ -28,24 +28,6 @@ public class SummaryWidget extends AppWidgetProvider {
         }
     }
 
-    private static int countId(String bot) {
-        switch (bot) {
-            case "game": return R.id.count_game;
-            case "news": return R.id.count_news;
-            case "security": return R.id.count_security;
-            default: return R.id.count_job;
-        }
-    }
-
-    private static int cellId(String bot) {
-        switch (bot) {
-            case "game": return R.id.cell_game;
-            case "news": return R.id.cell_news;
-            case "security": return R.id.cell_security;
-            default: return R.id.cell_job;
-        }
-    }
-
     static RemoteViews build(Context context, Bundle options) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_summary);
         JSONObject snapshot = WidgetStore.snapshot(context);
@@ -53,9 +35,9 @@ public class SummaryWidget extends AppWidgetProvider {
 
         for (String bot : Widgets.BOTS) {
             int count = counts != null ? counts.optInt(bot, 0) : 0;
-            views.setTextViewText(countId(bot), String.valueOf(count));
-            views.setContentDescription(cellId(bot), Widgets.label(bot) + ": " + count + (count == 1 ? " novidade" : " novidades"));
-            views.setOnClickPendingIntent(cellId(bot), Widgets.openApp(context, "caixa/" + Widgets.slug(bot) + "?filtro=nao-lidas"));
+            views.setTextViewText(Widgets.countId(bot), String.valueOf(count));
+            views.setContentDescription(Widgets.cellId(bot), Widgets.label(bot) + ": " + Widgets.news(count));
+            views.setOnClickPendingIntent(Widgets.cellId(bot), Widgets.openApp(context, "caixa/" + Widgets.slug(bot) + "?filtro=nao-lidas"));
         }
 
         boolean tall = options != null && options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) >= TALL_DP;

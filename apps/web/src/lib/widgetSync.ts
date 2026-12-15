@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { Msg } from './model';
-import { isNative } from './native';
+import { isNative, onAppResume } from './native';
 import { githubLockScreen, githubUser, widgetDetails } from './prefs';
 import { Alfredos } from './vault';
 import { buildWidgetSnapshot } from './widgets';
@@ -22,12 +22,15 @@ export function clearWidgets() {
   Alfredos.widgetsClear().catch(() => {});
 }
 
-export function useWidgetSync(messages: Msg[], ready: boolean) {
+/** `fetchedAt` muda a cada busca, mesmo sem mensagem nova. */
+export function useWidgetSync(messages: Msg[], ready: boolean, fetchedAt: number) {
+  // Com o app em segundo plano, um push pode ter mudado o resumo no Android: a próxima busca reenvia tudo.
+  useEffect(() => onAppResume(() => { lastSent = ''; }), []);
   useEffect(() => {
     if (!isNative || !ready) return;
     const timer = setTimeout(() => pushWidgets(messages), 600);
     return () => clearTimeout(timer);
-  }, [messages, ready]);
+  }, [messages, ready, fetchedAt]);
 }
 
 let githubSent = false;

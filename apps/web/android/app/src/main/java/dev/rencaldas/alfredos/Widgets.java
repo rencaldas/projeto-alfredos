@@ -7,6 +7,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
+import android.text.format.DateFormat;
+import android.text.format.DateUtils;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 final class Widgets {
     static final String[] BOTS = { "game", "news", "security", "job" };
@@ -51,6 +56,47 @@ final class Widgets {
         }
     }
 
+    static int countId(String bot) {
+        switch (bot) {
+            case "game": return R.id.count_game;
+            case "news": return R.id.count_news;
+            case "security": return R.id.count_security;
+            default: return R.id.count_job;
+        }
+    }
+
+    static int cellId(String bot) {
+        switch (bot) {
+            case "game": return R.id.cell_game;
+            case "news": return R.id.cell_news;
+            case "security": return R.id.cell_security;
+            default: return R.id.cell_job;
+        }
+    }
+
+    /** Nome do bot no servidor, como vem no push, para a chave usada nos widgets. */
+    static String key(String name) {
+        for (String bot : BOTS) if (slug(bot).equals(name)) return bot;
+        return null;
+    }
+
+    static String news(int count) {
+        return count == 1 ? "1 novidade" : count + " novidades";
+    }
+
+    static String shortCount(int count) {
+        return count > 99 ? "99+" : String.valueOf(count);
+    }
+
+    /** Hora para hoje e data para os outros dias: não envelhece na tela como "há 5 min". */
+    static String shortTime(Context context, long at) {
+        if (at <= 0) return "";
+        Date date = new Date(at);
+        return DateUtils.isToday(at)
+            ? DateFormat.getTimeFormat(context).format(date)
+            : new SimpleDateFormat("dd/MM", Locale.ROOT).format(date);
+    }
+
     static PendingIntent openApp(Context context, String route) {
         Intent intent = new Intent(context, MainActivity.class);
         if (route != null && !route.isEmpty()) {
@@ -83,5 +129,7 @@ final class Widgets {
         SummaryWidget.refresh(context);
         GameWidget.refresh(context);
         InboxWidget.refresh(context);
+        BotsWidget.refresh(context);
+        BotsCard.update(context);
     }
 }

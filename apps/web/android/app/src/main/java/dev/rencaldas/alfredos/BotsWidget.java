@@ -1,0 +1,56 @@
+package dev.rencaldas.alfredos;
+
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.Context;
+import android.view.View;
+import android.widget.RemoteViews;
+import org.json.JSONObject;
+
+/** Uma linha por Alfredo: quantas mensagens novas e qual é a última. Também pode ficar na tela de bloqueio. */
+public class BotsWidget extends AppWidgetProvider {
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+        manager.updateAppWidget(ids, build(context));
+    }
+
+    static void refresh(Context context) {
+        int[] ids = Widgets.ids(context, BotsWidget.class);
+        if (ids.length > 0) AppWidgetManager.getInstance(context).updateAppWidget(ids, build(context));
+    }
+
+    private static int titleId(String bot) {
+        switch (bot) {
+            case "game": return R.id.title_game;
+            case "news": return R.id.title_news;
+            case "security": return R.id.title_security;
+            default: return R.id.title_job;
+        }
+    }
+
+    private static int timeId(String bot) {
+        switch (bot) {
+            case "game": return R.id.time_game;
+            case "news": return R.id.time_news;
+            case "security": return R.id.time_security;
+            default: return R.id.time_job;
+        }
+    }
+
+    static RemoteViews build(Context context) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_bots);
+        JSONObject snapshot = WidgetStore.snapshot(context);
+        for (String bot : Widgets.BOTS) {
+            int count = BotNews.count(snapshot, bot);
+            String headline = snapshot != null ? BotNews.headline(snapshot, bot) : "Abra o app para ver";
+            views.setTextViewText(titleId(bot), headline);
+            views.setTextViewText(timeId(bot), Widgets.shortTime(context, BotNews.latestAt(snapshot, bot)));
+            views.setTextViewText(Widgets.countId(bot), Widgets.shortCount(count));
+            views.setViewVisibility(Widgets.countId(bot), count > 0 ? View.VISIBLE : View.GONE);
+            views.setContentDescription(Widgets.cellId(bot), Widgets.label(bot) + ": " + (count > 0 ? Widgets.news(count) + ". " : "") + headline);
+            views.setOnClickPendingIntent(Widgets.cellId(bot), Widgets.openApp(context, BotNews.route(snapshot, bot)));
+        }
+        return views;
+    }
+}

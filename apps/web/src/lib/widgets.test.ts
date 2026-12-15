@@ -66,6 +66,21 @@ describe('resumo dos widgets', () => {
     });
   });
 
+  it('leva os ids e as últimas de cada Alfredo, para o Android atualizar com o app fechado', () => {
+    const s = buildWidgetSnapshot(all, false);
+    expect(s.ids).toEqual({ game: ['g1'], news: ['n1'], security: ['s1'], job: ['j1'] });
+    expect(s.recent.news).toEqual([{ id: 'n1', bot: 'news', title: 'Node 26 sai', at: all[0].at.toISOString(), link: 'm/n1' }]);
+    expect(s.details).toBe(false);
+    expect(JSON.stringify(s)).not.toContain('repo-secreto');
+  });
+
+  it('guarda todos os ids, mas só as 12 mais novas de cada Alfredo', () => {
+    const many = Array.from({ length: 20 }, (_, n) => toMsg(row({ id: `x${n}`, published_at: new Date(NOW.valueOf() - n * 60_000).toISOString() }), NOW));
+    const s = buildWidgetSnapshot(many, false);
+    expect(s.ids.news).toHaveLength(20);
+    expect(s.recent.news.map((i) => i.id)).toEqual(many.slice(0, 12).map((m) => m.id));
+  });
+
   it('sem novidades, frase de tudo em dia e sem jogo encerrado', () => {
     const s = buildWidgetSnapshot(all.filter((m) => m.id === 'g0' || m.id === 'n2'), false);
     expect(s.total).toBe(0);

@@ -8,6 +8,12 @@
     <string name="bot_label_news">Jornalista</string>
     <string name="bot_label_security">Sentinela</string>
     <string name="bot_label_job">Secretário</string>
+    <string name="widget_bots_label">Novidades de cada Alfredo</string>
+    <string name="widget_bots_description">Quantas mensagens novas cada Alfredo tem e qual é a última. Também na tela de bloqueio.</string>
+    <string name="widget_bots_preview_game">Jogo grátis da semana</string>
+    <string name="widget_bots_preview_news">A notícia mais recente</string>
+    <string name="widget_bots_preview_security">Alerta do Sentinela</string>
+    <string name="widget_bots_preview_job">Nova vaga do Secretário</string>
     <string name="widget_summary_label">Resumo dos Alfredos</string>
     <string name="widget_summary_description">Novidades de cada Alfredo, com um toque para abrir.</string>
     <string name="widget_summary_preview_line">3 novidades: 1 gamer, 1 jornalista, 1 secretário.</string>
@@ -31,6 +37,8 @@
     <string name="widget_github_graph_description">Gráfico de contribuições do GitHub</string>
     <string name="channel_lockscreen">Tela de bloqueio</string>
     <string name="channel_lockscreen_description">Cartão fixo com suas contribuições do GitHub.</string>
+    <string name="channel_lockscreen_bots">Novidades na tela de bloqueio</string>
+    <string name="channel_lockscreen_bots_description">Cartão fixo e sem som com as novidades de cada Alfredo.</string>
     <string name="shortcut_unread_short">Não lidas</string>
     <string name="shortcut_unread_long">Mensagens não lidas</string>
     <string name="shortcut_game_short">Jogos grátis</string>
