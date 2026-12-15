@@ -233,6 +233,8 @@ Com a variável `STEAM_PERFIL` preenchida, o Gamer lê a sua lista de desejos da
 4. Quando o preço muda, a loja mais barata muda ou a promoção acaba, a mensagem antiga é encerrada e, se ainda houver promoção, sai uma nova com o preço atual. Até 10 novas por execução.
 5. Os jogos da lista de desejos não aparecem de novo nas promoções gerais.
 
+Outras pessoas podem ter um Gamer próprio, com a lista de desejos delas: o bot roda uma vez para cada conta cadastrada em `bot_accounts` (ver [Dar um Gamer próprio a outra pessoa](supabase/README.md#dar-um-gamer-próprio-a-outra-pessoa)).
+
 Para criar a chave do IsThereAnyDeal: entre em [isthereanydeal.com/apps/my](https://isthereanydeal.com/apps/my/), registre um app (uso pessoal) e copie a **API key** para o secret `ITAD_API_KEY` do repositório. Os preços vêm do IsThereAnyDeal, e os links das lojas são os que ele fornece, sem alteração.
 
 ## Alfredo Secretário — vagas com candidatura pronta

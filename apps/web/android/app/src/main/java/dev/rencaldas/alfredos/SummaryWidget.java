@@ -34,6 +34,7 @@ public class SummaryWidget extends AppWidgetProvider {
         JSONObject counts = snapshot != null ? snapshot.optJSONObject("counts") : null;
 
         for (String bot : Widgets.BOTS) {
+            views.setViewVisibility(Widgets.cellId(bot), BotNews.allowed(snapshot, bot) ? View.VISIBLE : View.GONE);
             int count = counts != null ? counts.optInt(bot, 0) : 0;
             views.setTextViewText(Widgets.countId(bot), String.valueOf(count));
             views.setContentDescription(Widgets.cellId(bot), Widgets.label(bot) + ": " + Widgets.news(count));

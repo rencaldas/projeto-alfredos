@@ -38,6 +38,18 @@ public class BotNewsTest {
     }
 
     @Test
+    public void mostraSoOsAlfredosDaConta() throws Exception {
+        JSONObject s = empty(false);
+        assertTrue(BotNews.allowed(s, "job"));
+        assertTrue(BotNews.allowed(null, "job"));
+        s.put("bots", new org.json.JSONArray().put("game"));
+        assertTrue(BotNews.allowed(s, "game"));
+        assertFalse(BotNews.allowed(s, "job"));
+        assertTrue(BotNews.add(s, "game", "g1", "Jogo X", TEN));
+        assertFalse(BotNews.allowed(s, "security"));
+    }
+
+    @Test
     public void pushRepetidoNaoContaDuasVezes() throws Exception {
         JSONObject s = empty(false);
         assertTrue(BotNews.add(s, "news", "n1", "Node 26 sai", TEN));

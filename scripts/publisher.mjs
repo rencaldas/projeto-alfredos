@@ -11,11 +11,13 @@ export class PublishError extends Error {
   }
 }
 
-export function createPublisher({ url, secret, fetchImpl = fetch, retries = 3, timeoutMs = 20000 }) {
+/** Com `account`, tudo é gravado no nome dessa pessoa, que precisa estar em bot_accounts. */
+export function createPublisher({ url, secret, account, fetchImpl = fetch, retries = 3, timeoutMs = 20000 }) {
   if (!url || !/^https:\/\//.test(url)) throw new Error('ALFREDOS_INGEST_URL precisa ser uma URL https.');
   if (!secret || secret.length < 32) throw new Error('ALFREDOS_INGEST_SECRET precisa ter ao menos 32 caracteres.');
 
-  async function send(request) {
+  async function send(operation) {
+    const request = account ? { ...operation, account } : operation;
     const validation = validateRequest(request);
     if (!validation.ok) {
       throw new PublishError('Mensagem fora do contrato.', { status: 422, details: validation.errors });
@@ -51,6 +53,7 @@ export function createPublisher({ url, secret, fetchImpl = fetch, retries = 3, t
     getState: (bot, name) => send({ op: 'state_get', bot, name }),
     putState: (bot, name, value) => send({ op: 'state_put', bot, name, value }),
     getFeedback: (bot) => send({ op: 'feedback_get', bot }),
+    getAccounts: (bot) => send({ op: 'accounts_get', bot }),
     putProfile: (source, value) => send({ op: 'profile_put', source, value })
   };
 }

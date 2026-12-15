@@ -26,6 +26,11 @@ describe('resumo dos widgets', () => {
     expect(s.line).toBe('4 novidades: 1 gamer, 1 jornalista, 1 secretário, 1 sentinela.');
   });
 
+  it('leva a lista de Alfredos da conta, para o Android esconder os outros', () => {
+    expect(buildWidgetSnapshot(all, false).bots).toEqual(['game', 'news', 'job', 'security']);
+    expect(buildWidgetSnapshot([], false, ['game']).bots).toEqual(['game']);
+  });
+
   it('esconde detalhes de vagas e alertas por padrão', () => {
     const titles = buildWidgetSnapshot(all, false).items.map((i) => i.title);
     expect(titles).toEqual(['Alerta do Sentinela', 'Nova vaga do Secretário', 'Node 26 sai', 'Jogo X']);
