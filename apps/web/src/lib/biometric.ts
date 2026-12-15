@@ -74,11 +74,16 @@ export async function disableBiometricLogin() {
 export async function afterPasswordLogin(login: StoredLogin): Promise<'offer' | 'none'> {
   if (!isNative) return 'none';
   if (biometricLoginEnabled()) {
-    await saveLogin(login).catch(() => clearLogin());
+    await refreshStoredLogin(login);
     return 'none';
   }
   try { if (localStorage.getItem(ASKED_KEY)) return 'none'; } catch { return 'none'; }
   return (await biometricAvailable()) ? 'offer' : 'none';
+}
+
+/** Depois de trocar a senha, a digital passa a guardar a nova. Se não der, ela é desligada em vez de ficar com a antiga. */
+export async function refreshStoredLogin(login: StoredLogin) {
+  if (biometricLoginEnabled()) await saveLogin(login).catch(() => clearLogin());
 }
 
 export function markBiometricOffered() {
