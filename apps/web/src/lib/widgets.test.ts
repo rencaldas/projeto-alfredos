@@ -26,6 +26,11 @@ describe('resumo dos widgets', () => {
     expect(s.line).toBe('4 novidades: 1 gamer, 1 jornalista, 1 secretário, 1 sentinela.');
   });
 
+  it('leva a lista de Alfredos da conta, para o Android esconder os outros', () => {
+    expect(buildWidgetSnapshot(all, false).bots).toEqual(['game', 'news', 'job', 'security']);
+    expect(buildWidgetSnapshot([], false, ['game']).bots).toEqual(['game']);
+  });
+
   it('esconde detalhes de vagas e alertas por padrão', () => {
     const titles = buildWidgetSnapshot(all, false).items.map((i) => i.title);
     expect(titles).toEqual(['Alerta do Sentinela', 'Nova vaga do Secretário', 'Node 26 sai', 'Jogo X']);
@@ -64,6 +69,21 @@ describe('resumo dos widgets', () => {
     expect(buildWidgetSnapshot(all, false).game).toEqual({
       id: 'g1', title: 'Jogo X', store: 'Epic', url: 'https://store/x', image: 'https://img/x.jpg', endsAt: '2026-12-14T16:00:00Z'
     });
+  });
+
+  it('leva os ids e as últimas de cada Alfredo, para o Android atualizar com o app fechado', () => {
+    const s = buildWidgetSnapshot(all, false);
+    expect(s.ids).toEqual({ game: ['g1'], news: ['n1'], security: ['s1'], job: ['j1'] });
+    expect(s.recent.news).toEqual([{ id: 'n1', bot: 'news', title: 'Node 26 sai', at: all[0].at.toISOString(), link: 'm/n1' }]);
+    expect(s.details).toBe(false);
+    expect(JSON.stringify(s)).not.toContain('repo-secreto');
+  });
+
+  it('guarda todos os ids, mas só as 12 mais novas de cada Alfredo', () => {
+    const many = Array.from({ length: 20 }, (_, n) => toMsg(row({ id: `x${n}`, published_at: new Date(NOW.valueOf() - n * 60_000).toISOString() }), NOW));
+    const s = buildWidgetSnapshot(many, false);
+    expect(s.ids.news).toHaveLength(20);
+    expect(s.recent.news.map((i) => i.id)).toEqual(many.slice(0, 12).map((m) => m.id));
   });
 
   it('sem novidades, frase de tudo em dia e sem jogo encerrado', () => {

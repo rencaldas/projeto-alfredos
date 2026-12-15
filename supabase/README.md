@@ -12,8 +12,9 @@ Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as m
 | `migrations/20261213120000_estado_e_candidaturas.sql` | Tabela `bot_state` com o estado dos bots (o que já foi publicado ou avaliado), sem acesso pelo app; tabela `job_applications` com a situação de cada candidatura (RLS por dono, só em mensagens do tipo vaga) e `set_job_application`; a visão `inbox` ganha `application_status`, `applied_at` e `application_status_at`; `job_applications` entra no tempo real. |
 | `migrations/20261214130000_bot_access.sql` | Compartilhamento por Alfredo, com RLS para mensagens e execuções, estado e candidaturas próprios por usuário, além de `my_bot_access()` para a interface. |
 | `migrations/20261215120000_opinioes.sql` | Opinião (👍/👎 e motivo, nas vagas) em `message_state`; `set_message_vote` para o app, só em notícias, vagas e jogos; `bot_feedback`, só para `service_role`, com as opiniões do dono; a visão `inbox` ganha `vote` e `vote_reason`. |
+| `migrations/20261215180000_bot_accounts.sql` | Contas com um Gamer próprio (`bot_accounts`: usuário, SteamID64 e se está ativa), sem acesso pelo app; `my_bot_access()` deixa de tratar essas contas como dono. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC, núcleo da ingestão, push pelo FCM v1 e núcleos de `device` e `dismiss`. Não dependem de Deno e são testados no Node. |
-| `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get` e `state_put` dos bots (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
+| `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get`, `state_put`, `feedback_get` e `accounts_get` dos bots, com `account` opcional para gravar na conta de quem está em `bot_accounts` (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
 | `functions/device/` | Chamada pelo Android direto da notificação, com o token e a chave do aparelho: `preview` devolve o texto completo e `state` marca como lida ou salva. |
 | `functions/dismiss/` | Chamada pelo app depois de ler ou arquivar: confere a sessão e manda ao celular só os ids, para a notificação sumir. |
 
@@ -70,7 +71,27 @@ O segredo de ingestão nunca vai para o repositório nem para o app.
 2. Publicar de novo a função `ingest`, que passa a aceitar `state_get`, `state_put` e o campo `application_deadline` das vagas.
 3. Só então fazer o merge dos bots e dos workflows. Ao contrário, os bots falham ao ler o estado (422) e o app falha ao ler a visão `inbox` sem as colunas novas.
 
+### Dar um Gamer próprio a outra pessoa
+
+A pessoa tem a própria lista de desejos, as próprias opiniões e os próprios avisos. Nada do dono aparece para ela, nem o contrário.
+
+1. Aplicar `20261215180000_bot_accounts.sql`, publicar de novo a função `ingest` e só então subir o bot e o app. Se o bot subir antes, ele avisa no log e roda só para o dono.
+2. Em Authentication → Users, criar o usuário com e-mail e senha inicial e copiar o UUID.
+3. Pedir que a pessoa deixe públicos o perfil e os detalhes dos jogos na Steam, e pegar o SteamID64 (os 17 números do perfil).
+4. No SQL Editor:
+
+   ```sql
+   insert into public.bot_accounts (user_id, steam_id) values ('<UUID_DA_PESSOA>', '<STEAMID64>');
+   ```
+
+As mensagens chegam na próxima execução do Gamer. Para pausar, use `update public.bot_accounts set active = false where user_id = '<UUID_DA_PESSOA>'`. Não apague a linha: sem ela, o app passa a tratar a conta como dona e mostra o menu completo, ainda que vazio. Para remover de vez, apague o usuário no Auth.
+
+Não dê `gamer` em `bot_access` a quem está em `bot_accounts`, e nunca ponha o dono em `bot_accounts`.
+
 ### Compartilhar Alfredos com outro usuário
+
+Aqui a pessoa vê as **mesmas mensagens** do dono. No Gamer, isso inclui a lista de desejos do dono: para cada um ter a sua, use a seção acima.
+
 
 1. Aplicar `20261214130000_bot_access.sql`.
 2. Em Authentication → Users, criar um usuário separado com e-mail e senha inicial e copiar o UUID. Se houver opção de confirmação de e-mail, confirme a conta. Não compartilhe a conta principal nem uma chave `service_role`; entregue a senha inicial por um canal seguro.

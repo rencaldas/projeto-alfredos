@@ -1,4 +1,5 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import type { BotAccess } from '../lib/data';
 import { biometricAvailable, disableBiometricLogin, enableBiometricLogin } from '../lib/biometric';
 import { isNative, onAppResume } from '../lib/native';
 import {
@@ -11,6 +12,7 @@ import { Alfredos, biometricLoginEnabled, type WidgetKind, type WidgetsStatus } 
 import { Icon, useConfirm, useToast } from './ui';
 
 const WIDGETS: { kind: WidgetKind; name: string; text: string }[] = [
+  { kind: 'bots', name: 'Novidades de cada Alfredo', text: 'Uma linha por Alfredo, com quantas novas e qual é a última. Também vai na tela de bloqueio.' },
   { kind: 'summary', name: 'Resumo dos Alfredos', text: 'Quantas novidades cada Alfredo tem. Esticado, mostra a frase do dia.' },
   { kind: 'inbox', name: 'Caixa de entrada', text: 'As últimas mensagens não lidas; um toque abre a mensagem.' },
   { kind: 'game', name: 'Jogo grátis', text: 'A capa do jogo grátis da vez, com o prazo e o botão de resgatar.' },
@@ -30,15 +32,20 @@ function Switch({ label, hint, on, onToggle }: { label: string; hint?: string; o
 }
 
 interface SettingsProps {
+  access: BotAccess;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   onSignOut?: () => void;
   onWidgetsChanged: () => void;
 }
 
-export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: SettingsProps) {
+export function Settings({ access, theme, onToggleTheme, onSignOut, onWidgetsChanged }: SettingsProps) {
   const toast = useToast();
   const confirm = useConfirm();
+  const hasPrivate = access.bots.includes('job') || access.bots.includes('security');
+  const gamerOnly = access.bots.length === 1 && access.bots[0] === 'game';
+  const widgets = WIDGETS.filter(({ kind }) => (kind !== 'github' || access.isOwner) && (kind !== 'bots' || access.bots.length > 1)
+    && (kind !== 'game' || access.bots.includes('game')));
 
   const [bio, setBio] = useState(biometricLoginEnabled);
   const [askPassword, setAskPassword] = useState(false);
@@ -50,6 +57,7 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
   const [user, setUser] = useState(githubUser);
   const [savedUser, setSavedUser] = useState(githubUser);
   const [lock, setLock] = useState(githubLockScreen);
+  const [botsLock, setBotsLock] = useState(false);
   const [push, setPush] = useState<boolean | null>(null);
   const [quiet, setQuiet] = useState<QuietHours | null>(null);
   const [battery, setBattery] = useState<boolean | null>(null);
@@ -62,6 +70,7 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
       Alfredos.widgetsStatus().then(setStatus).catch(() => setStatus(null));
       Alfredos.notificationsStatus().then((s) => setPush(s.granted)).catch(() => setPush(false));
       Alfredos.lockWallpaperStatus().then(setWall).catch(() => setWall(null));
+      Alfredos.botsLock().then((s) => setBotsLock(s.enabled)).catch(() => setBotsLock(false));
       Alfredos.quietHours().then(setQuiet).catch(() => setQuiet(null));
       Alfredos.batteryStatus().then((s) => setBattery(s.unrestricted)).catch(() => setBattery(null));
     };
@@ -88,6 +97,20 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
     setDetails(next);
     onWidgetsChanged();
     toast(next ? 'Widgets mostram vagas e alertas' : 'Widgets escondem vagas e alertas');
+  };
+
+  const toggleBotsLock = async () => {
+    const next = !botsLock;
+    if (next) {
+      const { granted } = await Alfredos.notificationsRequest().catch(() => ({ granted: false }));
+      if (!granted) { toast('Permita os avisos do Alfredos nas configurações do Android'); return; }
+    }
+    try {
+      setBotsLock((await Alfredos.setBotsLock({ enabled: next })).enabled);
+      toast(next ? 'Novidades na tela de bloqueio' : 'Novidades fora da tela de bloqueio');
+    } catch {
+      toast('Não foi possível salvar');
+    }
   };
 
   const applyGithub = async (username: string, lockScreen: boolean) => {
@@ -207,8 +230,10 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
           <h2 id="ajustes-avisos">Notificações</h2>
           <p className="settings-hint">
             {push
-              ? 'Ligadas neste celular. Cada Alfredo tem o seu canal: dá para silenciar as notícias e deixar os alertas tocando, por exemplo.'
-              : 'Desligadas. Ligue para saber na hora quando chegar vaga, alerta de segurança ou jogo grátis.'}
+              ? gamerOnly ? 'Ligadas neste celular.' : 'Ligadas neste celular. Cada Alfredo tem o seu canal: dá para silenciar as notícias e deixar os alertas tocando, por exemplo.'
+              : gamerOnly
+                ? 'Desligadas. Ligue para saber na hora quando um jogo da sua lista entrar em promoção ou aparecer um jogo grátis.'
+                : 'Desligadas. Ligue para saber na hora quando chegar vaga, alerta de segurança ou jogo grátis.'}
           </p>
           <div className="settings-actions">
             {!push && (
@@ -244,7 +269,7 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
                   </label>
                 </div>
               )}
-              {quiet.enabled && (
+              {quiet.enabled && access.bots.includes('security') && (
                 <Switch label="Alerta importante do Sentinela toca mesmo assim" on={quiet.sentinel}
                   onToggle={() => changeQuiet({ sentinel: !quiet.sentinel }, quiet.sentinel ? 'Alertas também ficam em silêncio' : 'Alertas importantes furam o silêncio')}
                   hint="Vale só para vulnerabilidade de severidade alta. Os outros avisos seguem o silêncio." />
@@ -265,9 +290,9 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
       {isNative && (
         <section className="settings-card" aria-labelledby="ajustes-widgets">
           <h2 id="ajustes-widgets">Widgets</h2>
-          <p className="settings-hint">Os Alfredos na tela inicial do celular.</p>
+          <p className="settings-hint">Os Alfredos na tela inicial e na tela de bloqueio do celular.</p>
           <ul className="widget-list">
-            {WIDGETS.map((widget) => {
+            {widgets.map((widget) => {
               const placed = status?.placed[widget.kind] ?? 0;
               return (
                 <li key={widget.kind}>
@@ -279,12 +304,16 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
             })}
           </ul>
           {status && !status.pinSupported && <p className="settings-hint">O seu launcher não aceita adicionar por aqui. {PIN_BY_HAND}</p>}
-          <Switch label="Mostrar detalhes de vagas e alertas" on={details} onToggle={toggleDetails}
-            hint="Desligado, os widgets mostram só “Nova vaga do Secretário” e “Alerta do Sentinela”, para quem pegar o celular não ver os detalhes." />
+          <Switch label="Novidades na tela de bloqueio" on={botsLock} onToggle={toggleBotsLock}
+            hint="Um cartão fixo e sem som com as novas de cada Alfredo, junto das notificações. Some quando não há nada novo. Depende de o celular mostrar o conteúdo das notificações na tela de bloqueio." />
+          {hasPrivate && (
+            <Switch label="Mostrar detalhes de vagas e alertas" on={details} onToggle={toggleDetails}
+              hint="Vale também para a tela de bloqueio. Desligado, aparece só “Nova vaga do Secretário” e “Alerta do Sentinela”, para quem pegar o celular não ver os detalhes." />
+          )}
         </section>
       )}
 
-      {isNative && (
+      {isNative && access.isOwner && (
         <section className="settings-card" aria-labelledby="ajustes-github">
           <h2 id="ajustes-github">GitHub</h2>
           <form className="settings-form" onSubmit={saveUser}>
@@ -349,7 +378,7 @@ export function Settings({ theme, onToggleTheme, onSignOut, onWidgetsChanged }: 
       {!isNative && (
         <section className="settings-card" aria-labelledby="ajustes-app">
           <h2 id="ajustes-app">No celular</h2>
-          <p className="settings-hint settings-hint-flat">Widgets, entrada com a digital e o gráfico do GitHub na tela de bloqueio são recursos do Android: os ajustes deles aparecem aqui quando você abre o app Alfredos no celular.</p>
+          <p className="settings-hint settings-hint-flat">Widgets, entrada com a digital e as novidades na tela de bloqueio são recursos do Android: os ajustes deles aparecem aqui quando você abre o app Alfredos no celular.</p>
         </section>
       )}
 

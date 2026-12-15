@@ -106,6 +106,12 @@ const db = {
     if (error) throw error;
     return (data ?? []) as Record<string, unknown>[];
   },
+  async getAccounts(bot: string) {
+    const { data, error } = await supabase.from('bot_accounts').select('user_id, steam_id')
+      .eq('bot', bot).eq('active', true).neq('user_id', ownerId).order('created_at').limit(20);
+    if (error) throw error;
+    return (data ?? []).map((row) => ({ account: row.user_id as string, steam_id: row.steam_id as string | null }));
+  },
   async putProfile(owner: string, source: string, value: Record<string, unknown>) {
     const { error } = await supabase.from('profile_snapshots')
       .upsert({ owner_id: owner, source, data: value, fetched_at: new Date().toISOString() }, { onConflict: 'owner_id,source' });
@@ -123,7 +129,7 @@ const db = {
       p_details: run.details ?? {}
     });
     if (error) throw error;
-    if (run.status === 'failure') inBackground(sendToDevices(owner, failureData(run.bot as string)));
+    if (run.status === 'failure') inBackground(sendToDevices(ownerId, failureData(run.bot as string, { otherAccount: owner !== ownerId })));
     if (run.status === 'success') inBackground(cleanup(owner));
     return { id: data as string };
   }

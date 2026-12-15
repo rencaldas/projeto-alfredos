@@ -5,7 +5,7 @@ import { isDemo, useBotAccess, useBotRuns, useInbox, useRealtime, useSession, ty
 import { supabase } from './lib/supabase';
 import { hideSplash, listenNative, syncStatusBar } from './lib/native';
 import { botFromSlug, categoryFromSlug } from './lib/routes';
-import { clearWidgets, pushWidgets, syncGithubOnce, useWidgetSync } from './lib/widgetSync';
+import { clearWidgets, pushWidgets, syncGithub, useWidgetSync } from './lib/widgetSync';
 import { startPush, unregisterPush } from './lib/push';
 import { BOT_KEYS, type BotKey, type Category } from './lib/model';
 import { Shell } from './components/Shell';
@@ -46,7 +46,7 @@ function Screen({ category, access }: { category: Place | 'message'; access: Bot
   const resolved: Place = category === 'message' ? 'all' : category;
   const listBot = resolved === 'saved' ? botFromSlug(search.get('alfredo')) : null;
   const inboxReady = !inbox.isPending && !inbox.isError && !isDemo;
-  useWidgetSync(inbox.messages, inboxReady);
+  useWidgetSync(inbox.messages, access.bots, inboxReady, inbox.dataUpdatedAt);
 
   const signOut = async () => {
     clearWidgets();
@@ -57,8 +57,8 @@ function Screen({ category, access }: { category: Place | 'message'; access: Bot
 
   let content;
   if (resolved === 'settings') {
-    content = <Settings theme={theme} onToggleTheme={toggleTheme} onSignOut={isDemo ? undefined : signOut}
-      onWidgetsChanged={() => { if (inboxReady) pushWidgets(inbox.messages); }} />;
+    content = <Settings access={access} theme={theme} onToggleTheme={toggleTheme} onSignOut={isDemo ? undefined : signOut}
+      onWidgetsChanged={() => { if (inboxReady) pushWidgets(inbox.messages, access.bots); }} />;
   } else if (inbox.isPending) {
     content = <div className="empty state-box"><h3>Buscando suas mensagens…</h3></div>;
   } else if (inbox.isError) {
@@ -130,7 +130,8 @@ export function App() {
   useRealtime(Boolean(session) && !isDemo);
   useNativeBridge();
   useEffect(() => { if (session !== undefined) hideSplash(); }, [session]);
-  useEffect(() => { syncGithubOnce(); }, []);
+  const isOwner = access.data?.isOwner;
+  useEffect(() => { if (isOwner !== undefined) syncGithub(isOwner); }, [isOwner]);
   const userId = session?.user?.id;
   useEffect(() => { if (userId && !isDemo) startPush(); }, [userId]);
   if (session === undefined) return null;

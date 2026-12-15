@@ -59,7 +59,8 @@ Um único código (React + TypeScript + Vite) em três lugares:
 - **Tela bloqueada:** vagas e alertas aparecem só com texto genérico.
 - **Gestos:** arrastar a tela troca de seção, puxar para baixo atualiza e toda ação tem "Desfazer".
 - **Digital** para entrar de novo, com a sessão guardada num cofre do Android Keystore.
-- **Widgets:** Resumo dos Alfredos, Caixa de entrada, Jogo grátis e Contribuições no GitHub.
+- **Widgets:** Novidades de cada Alfredo, Resumo dos Alfredos, Caixa de entrada, Jogo grátis e Contribuições no GitHub.
+- **Novidades de cada Alfredo na tela de bloqueio:** um cartão fixo e sem som, ou o próprio widget nos Androids que aceitam. Atualiza com o app fechado.
 - **Gráfico de contribuições do GitHub** na tela de bloqueio, como cartão fixo ou papel de parede.
 - **Atalhos no ícone** (Não lidas, Jogos grátis, Vagas) e links `alfredos://m/{id}`.
 
@@ -231,6 +232,8 @@ Com a variável `STEAM_PERFIL` preenchida, o Gamer lê a sua lista de desejos da
 3. Cada jogo em promoção vira **uma** mensagem na vitrine **Sua lista de desejos**, que aparece no topo do Início, da caixa de entrada e do Alfredo Gamer sempre que houver jogo da lista em promoção: o selo mostra o menor preço, e o detalhe lista todas as lojas com promoção, cada uma com o seu botão.
 4. Quando o preço muda, a loja mais barata muda ou a promoção acaba, a mensagem antiga é encerrada e, se ainda houver promoção, sai uma nova com o preço atual. Até 10 novas por execução.
 5. Os jogos da lista de desejos não aparecem de novo nas promoções gerais.
+
+Outras pessoas podem ter um Gamer próprio, com a lista de desejos delas: o bot roda uma vez para cada conta cadastrada em `bot_accounts` (ver [Dar um Gamer próprio a outra pessoa](supabase/README.md#dar-um-gamer-próprio-a-outra-pessoa)).
 
 Para criar a chave do IsThereAnyDeal: entre em [isthereanydeal.com/apps/my](https://isthereanydeal.com/apps/my/), registre um app (uso pessoal) e copie a **API key** para o secret `ITAD_API_KEY` do repositório. Os preços vêm do IsThereAnyDeal, e os links das lojas são os que ele fornece, sem alteração.
 
