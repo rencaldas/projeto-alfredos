@@ -50,7 +50,7 @@ function Screen({ category, access }: { category: Place | 'message'; access: Bot
   const resolved: Place = category === 'message' ? 'all' : category;
   const listBot = resolved === 'saved' ? botFromSlug(search.get('alfredo')) : null;
   const inboxReady = !inbox.isPending && !inbox.isError && !isDemo;
-  const bell = useNotifications(inbox.messages);
+  const bell = useNotifications(inbox.messages, inbox.dataUpdatedAt);
   useWidgetSync(inbox.messages, access.bots, bell, inboxReady, inbox.dataUpdatedAt);
 
   const signOut = async () => {

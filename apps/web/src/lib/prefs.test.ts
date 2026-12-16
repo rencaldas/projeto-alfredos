@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addBellCleared, bellCleared } from './prefs';
+import { addBellCleared, bellCleared, removeBellCleared } from './prefs';
 
 const store = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -14,6 +14,12 @@ describe('mensagens limpas do sino', () => {
     addBellCleared(['a', 'b']);
     addBellCleared(['b', 'c']);
     expect([...bellCleared()]).toEqual(['a', 'b', 'c']);
+  });
+
+  it('saem da espera quando o banco confirma', () => {
+    addBellCleared(['a', 'b']);
+    expect([...removeBellCleared(['a'])]).toEqual(['b']);
+    expect([...bellCleared()]).toEqual(['b']);
   });
 
   it('guardam só as mais recentes ao passar do limite', () => {

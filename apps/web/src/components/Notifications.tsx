@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { LABELS, bellFeed, dayLabel, newSince, sourceOf, timeLabel, type BotKey, type Msg } from '../lib/model';
-import { addBellCleared, bellCleared, bellSeenAt, setBellSeenAt } from '../lib/prefs';
+import { LABELS, bellFeed, bellSync, dayLabel, newSince, sourceOf, timeLabel, type BotKey, type Msg } from '../lib/model';
+import { isDemo, useClearBell } from '../lib/data';
+import { addBellCleared, bellCleared, bellSeenAt, removeBellCleared, setBellSeenAt } from '../lib/prefs';
 import { MessageLink } from './MessageLink';
 import { Badge, DashEmpty, FeatureCardContent, Icon } from './ui';
 
@@ -9,10 +10,10 @@ const PANEL_LIMIT = 30;
 
 /**
  * Sino com tudo o que os Alfredos publicam. O número some ao abrir o painel; a etiqueta "Nova" fica até a
- * mensagem ser lida. Limpar esvazia só o sino: lidas ou não, elas continuam em Mensagens. O que já foi visto e o que
- * foi limpo ficam guardados neste aparelho.
+ * mensagem ser lida. Limpar esvazia só o sino: lidas ou não, elas continuam em Mensagens. O que foi limpo fica na
+ * conta e some do sino em todos os aparelhos; o que já foi visto fica guardado só neste. `fetchedAt` muda a cada busca.
  */
-export function useNotifications(messages: Msg[]) {
+export function useNotifications(messages: Msg[], fetchedAt: number) {
   const [open, setOpen] = useState(false);
   const [seenAt, setSeenAt] = useState(bellSeenAt);
   const [cleared, setCleared] = useState(bellCleared);
@@ -25,6 +26,18 @@ export function useNotifications(messages: Msg[]) {
     setBellSeenAt(latest);
     setSeenAt(latest);
   }, [open, latest, seenAt]);
+
+  // A limpa some na hora e espera neste aparelho até o banco confirmar. Se o envio falhar, a próxima busca tenta de novo.
+  const sendCleared = useClearBell();
+  const sending = useRef(false);
+  useEffect(() => {
+    if (isDemo || cleared.size === 0) return;
+    const { confirmed, unsent } = bellSync(messages, cleared);
+    if (confirmed.length) setCleared(removeBellCleared(confirmed));
+    if (!unsent.length || sending.current) return;
+    sending.current = true;
+    sendCleared(unsent).catch(() => {}).finally(() => { sending.current = false; });
+  }, [messages, cleared, fetchedAt, sendCleared]);
 
   return {
     open,

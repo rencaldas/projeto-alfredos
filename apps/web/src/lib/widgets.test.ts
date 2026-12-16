@@ -97,6 +97,12 @@ describe('resumo dos widgets', () => {
     expect(s.total).toBe(4);
   });
 
+  it('o que foi limpo do sino em outro aparelho sai da tela de bloqueio, mas continua nas não lidas', () => {
+    const s = buildWidgetSnapshot(all.map((m) => (m.id === 's1' ? { ...m, bellCleared: true } : m)), false);
+    expect(s.bell.counts.security).toBe(0);
+    expect(s.counts.security).toBe(1);
+  });
+
   it('com o sino em dia, a tela de bloqueio não tem novidade mesmo com não lidas', () => {
     const s = buildWidgetSnapshot(all, false, undefined, { seenAt: NOW.valueOf(), cleared: new Set() });
     expect(s.bell.total).toBe(0);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -106,6 +106,17 @@ export function useSetState() {
       if (!isDemo) client.invalidateQueries({ queryKey: ['inbox'] });
     }
   });
+}
+
+/** Grava na conta o que foi limpo do sino, para não voltar em nenhum aparelho. */
+export function useClearBell() {
+  const client = useQueryClient();
+  return useCallback(async (ids: string[]) => {
+    const { error } = await supabase.rpc('clear_bell', { p_message_ids: ids });
+    if (error) throw error;
+    // Sem esperar a busca: uma limpeza feita neste meio-tempo segue assim que ela chegar.
+    void client.invalidateQueries({ queryKey: ['inbox'] });
+  }, [client]);
 }
 
 interface VoteChange { id: string; vote: Vote | null; reason: VoteReason | null }
