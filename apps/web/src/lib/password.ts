@@ -31,15 +31,21 @@ export function resetError(error: unknown): string {
 }
 
 export type PasswordStep = 'invite' | 'recovery';
-export type AuthLink = { step: PasswordStep; access_token: string; refresh_token: string } | { step: 'expired' };
+export type AuthLink =
+  | { step: PasswordStep; access_token: string; refresh_token: string }
+  | { step: PasswordStep; token_hash: string }
+  | { step: 'expired' };
 
-/** Lê o que o Supabase põe depois do # quando alguém abre um link de convite ou de recuperação de senha. */
+/** Lê o que vem depois do #: os tokens que o Supabase põe nos links de e-mail, ou o código dos links criados em Pessoas. */
 export function parseAuthLink(hash: string): AuthLink | null {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   if (params.get('error_code') || params.get('error')) return { step: 'expired' };
   const type = params.get('type');
   const access_token = params.get('access_token');
   const refresh_token = params.get('refresh_token');
-  if ((type !== 'invite' && type !== 'recovery') || !access_token || !refresh_token) return null;
+  if (type !== 'invite' && type !== 'recovery') return null;
+  const token_hash = params.get('token_hash');
+  if (token_hash) return { step: type, token_hash };
+  if (!access_token || !refresh_token) return null;
   return { step: type, access_token, refresh_token };
 }

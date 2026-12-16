@@ -1,0 +1,99 @@
+import { createClient, type User } from 'npm:@supabase/supabase-js@2';
+import { allowedOrigin } from '../_shared/dismiss-core.mjs';
+import { handleMembers, MAX_MEMBERS_BODY } from '../_shared/members-core.mjs';
+
+const ownerId = (Deno.env.get('ALFREDOS_OWNER_ID') ?? '').trim().toLowerCase();
+const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+
+const supabase = createClient(supabaseUrl, serviceKey, {
+  auth: { persistSession: false, autoRefreshToken: false }
+});
+
+const PAGE = 200;
+
+// O nome fica em app_metadata porque user_metadata pode ser alterado pela própria pessoa.
+const toPerson = (user: User) => ({
+  id: user.id,
+  email: user.email ?? '',
+  name: typeof user.app_metadata?.name === 'string' ? user.app_metadata.name : '',
+  confirmed: Boolean(user.email_confirmed_at),
+  created_at: user.created_at,
+  last_sign_in_at: user.last_sign_in_at ?? null
+});
+
+const deps = {
+  ownerId,
+  async users() {
+    const people = [];
+    for (let page = 1; ; page += 1) {
+      const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: PAGE });
+      if (error) throw error;
+      people.push(...data.users.map(toPerson));
+      if (data.users.length < PAGE) return people;
+    }
+  },
+  async grants(owner: string) {
+    const { data, error } = await supabase.from('bot_access').select('member_id, bot').eq('owner_id', owner);
+    if (error) throw error;
+    return data ?? [];
+  },
+  async accounts() {
+    const { data, error } = await supabase.from('bot_accounts').select('user_id, steam_id, active').eq('bot', 'gamer');
+    if (error) throw error;
+    return data ?? [];
+  },
+  // Só gera o código: nenhum e-mail sai daqui. O app monta o link e o dono manda por onde quiser.
+  async createLink(type: 'invite' | 'recovery', email: string) {
+    const { data, error } = await supabase.auth.admin.generateLink({ type, email });
+    if (error) throw error;
+    return { id: data.user.id, token_hash: data.properties.hashed_token };
+  },
+  async updateUser(id: string, { email, name }: { email?: string; name?: string }) {
+    const { error } = await supabase.auth.admin.updateUserById(id, {
+      ...(email !== undefined && { email }),
+      ...(name !== undefined && { app_metadata: { name } })
+    });
+    if (error) throw error;
+  },
+  async saveAccess(owner: string, member: string, access: { shared: string[]; ownGamer: boolean; steamId: string | null }) {
+    const { error } = await supabase.rpc('set_member_access', {
+      p_owner: owner, p_member: member, p_shared: access.shared, p_own_gamer: access.ownGamer, p_steam_id: access.steamId
+    });
+    if (error) throw error;
+  },
+  async deleteUser(id: string) {
+    const { error } = await supabase.auth.admin.deleteUser(id);
+    if (error) throw error;
+  },
+  log: (event: object) => console.log(JSON.stringify(event))
+};
+
+async function userFrom(req: Request) {
+  const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!jwt) return null;
+  const { data, error } = await supabase.auth.getUser(jwt);
+  return error ? null : data.user?.id ?? null;
+}
+
+Deno.serve(async (req) => {
+  const origin = allowedOrigin(req.headers.get('origin'));
+  const cors: Record<string, string> = origin
+    ? { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS', vary: 'origin' }
+    : {};
+  const respond = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { ...cors, 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' } });
+
+  if (req.method === 'OPTIONS') return new Response(null, { status: origin ? 204 : 403, headers: cors });
+  if (!supabaseUrl || !serviceKey || !ownerId) {
+    console.error(JSON.stringify({ event: 'misconfigured' }));
+    return respond(500, { error: 'misconfigured' });
+  }
+  const declared = Number(req.headers.get('content-length') ?? '0');
+  if (declared > MAX_MEMBERS_BODY) return respond(413, { error: 'payload_too_large' });
+
+  const userId = req.method === 'POST' ? await userFrom(req) : null;
+  const bodyText = userId === ownerId ? await req.text() : '';
+  const result = await handleMembers({ method: req.method, bodyText, userId }, deps);
+  return respond(result.status, result.body);
+});

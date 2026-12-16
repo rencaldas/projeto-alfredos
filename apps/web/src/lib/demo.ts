@@ -214,3 +214,18 @@ export function demoProfile(): ProfileData {
     ]
   };
 }
+
+let demoPeople = [
+  { id: 'p1', email: 'amiga@exemplo.com', name: 'Amiga da Steam', confirmed: true, last_sign_in_at: ago(20) as string | null, access: { gamer: 'own', steam_id: '76561190000000002' as string | null, jornalista: false, sentinela: false, secretario: false } },
+  { id: 'p2', email: 'colega.com.um.email.bem.comprido@exemplo.com', name: '', confirmed: false, last_sign_in_at: null, access: { gamer: 'shared', steam_id: null, jornalista: true, sentinela: false, secretario: true } }
+];
+
+/** Faz de conta que é a função `members`, só para ver a tela no modo demo. */
+export function demoMembers(body: { op: string; id?: string }): unknown {
+  const { op, id, ...input } = body;
+  if (op === 'list') return { people: demoPeople };
+  if (op === 'remove') demoPeople = demoPeople.filter((person) => person.id !== id);
+  if (op === 'update') demoPeople = demoPeople.map((person) => (person.id === id ? { ...person, ...input } : person));
+  if (op === 'invite') demoPeople = [...demoPeople, { id: `p${Date.now()}`, confirmed: false, last_sign_in_at: null, ...input } as typeof demoPeople[number]];
+  return { id, step: op === 'invite' ? 'invite' : 'recovery', token_hash: 'demo' };
+}

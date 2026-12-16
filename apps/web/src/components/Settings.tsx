@@ -10,7 +10,7 @@ import { enablePush, openNotificationSettings, quietLabel, registerPush, type Qu
 import { POSITIONS, SIZES, shrinkPhoto, wallpaperMessage, type WallpaperPosition, type WallpaperStatus, type WallpaperWeeks } from '../lib/wallpaper';
 import { Alfredos, biometricLoginEnabled, type WidgetKind, type WidgetsStatus } from '../lib/vault';
 import { ChangePassword } from './Password';
-import { Icon, useConfirm, useToast } from './ui';
+import { Icon, Switch, useConfirm, useToast } from './ui';
 
 const WIDGETS: { kind: WidgetKind; name: string; text: string }[] = [
   { kind: 'bots', name: 'Novidades de cada Alfredo', text: 'Uma linha por Alfredo, com quantas novas e qual é a última. Também vai na tela de bloqueio.' },
@@ -22,15 +22,6 @@ const WIDGETS: { kind: WidgetKind; name: string; text: string }[] = [
 
 const PIN_BY_HAND = 'Segure um espaço vazio da tela inicial e escolha Widgets › Alfredos.';
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
-
-function Switch({ label, hint, on, onToggle }: { label: string; hint?: string; on: boolean; onToggle: () => void }) {
-  return (
-    <div className="setting-switch">
-      <span className="setting-copy"><strong>{label}</strong>{hint && <span>{hint}</span>}</span>
-      <button className="switch" type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle}><span /></button>
-    </div>
-  );
-}
 
 interface SettingsProps {
   access: BotAccess;
