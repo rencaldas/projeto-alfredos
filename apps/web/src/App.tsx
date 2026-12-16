@@ -10,6 +10,7 @@ import { clearWidgets, pushWidgets, syncGithub, useWidgetSync } from './lib/widg
 import { startPush, unregisterPush } from './lib/push';
 import { BOT_KEYS, type BotKey, type Category } from './lib/model';
 import { Shell } from './components/Shell';
+import { useNotifications } from './components/Notifications';
 import { Dashboard } from './components/Dashboard';
 import { Inbox } from './components/Inbox';
 import { Login } from './components/Login';
@@ -49,7 +50,8 @@ function Screen({ category, access }: { category: Place | 'message'; access: Bot
   const resolved: Place = category === 'message' ? 'all' : category;
   const listBot = resolved === 'saved' ? botFromSlug(search.get('alfredo')) : null;
   const inboxReady = !inbox.isPending && !inbox.isError && !isDemo;
-  useWidgetSync(inbox.messages, access.bots, inboxReady, inbox.dataUpdatedAt);
+  const bell = useNotifications(inbox.messages);
+  useWidgetSync(inbox.messages, access.bots, bell, inboxReady, inbox.dataUpdatedAt);
 
   const signOut = async () => {
     clearWidgets();
@@ -61,7 +63,7 @@ function Screen({ category, access }: { category: Place | 'message'; access: Bot
   let content;
   if (resolved === 'settings') {
     content = <Settings access={access} theme={theme} onToggleTheme={toggleTheme} onSignOut={isDemo ? undefined : signOut}
-      onWidgetsChanged={() => { if (inboxReady) pushWidgets(inbox.messages, access.bots); }} />;
+      onWidgetsChanged={() => { if (inboxReady) pushWidgets(inbox.messages, access.bots, bell); }} />;
   } else if (resolved === 'people') {
     content = <People />;
   } else if (inbox.isPending) {
@@ -88,7 +90,7 @@ function Screen({ category, access }: { category: Place | 'message'; access: Bot
   }
 
   return (
-    <Shell category={resolved} activeBot={listBot} messages={inbox.messages} allowedBots={access.bots} isOwner={access.isOwner}>
+    <Shell category={resolved} activeBot={listBot} messages={inbox.messages} bell={bell} allowedBots={access.bots} isOwner={access.isOwner}>
       {content}
     </Shell>
   );

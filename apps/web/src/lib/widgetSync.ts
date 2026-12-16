@@ -3,13 +3,13 @@ import type { BotKey, Msg } from './model';
 import { isNative, onAppResume } from './native';
 import { githubLockScreen, githubUser, widgetDetails } from './prefs';
 import { Alfredos } from './vault';
-import { buildWidgetSnapshot } from './widgets';
+import { buildWidgetSnapshot, type BellState } from './widgets';
 
 let lastSent = '';
 
-export function pushWidgets(messages: Msg[], bots: BotKey[]) {
+export function pushWidgets(messages: Msg[], bots: BotKey[], bell: BellState) {
   if (!isNative) return;
-  const snapshot = buildWidgetSnapshot(messages, widgetDetails(), bots);
+  const snapshot = buildWidgetSnapshot(messages, widgetDetails(), bots, bell);
   const json = JSON.stringify(snapshot);
   if (json === lastSent) return;
   lastSent = json;
@@ -23,14 +23,14 @@ export function clearWidgets() {
 }
 
 /** `fetchedAt` muda a cada busca, mesmo sem mensagem nova. */
-export function useWidgetSync(messages: Msg[], bots: BotKey[], ready: boolean, fetchedAt: number) {
+export function useWidgetSync(messages: Msg[], bots: BotKey[], { seenAt, cleared }: BellState, ready: boolean, fetchedAt: number) {
   // Com o app em segundo plano, um push pode ter mudado o resumo no Android: a próxima busca reenvia tudo.
   useEffect(() => onAppResume(() => { lastSent = ''; }), []);
   useEffect(() => {
     if (!isNative || !ready) return;
-    const timer = setTimeout(() => pushWidgets(messages, bots), 600);
+    const timer = setTimeout(() => pushWidgets(messages, bots, { seenAt, cleared }), 600);
     return () => clearTimeout(timer);
-  }, [messages, bots, ready, fetchedAt]);
+  }, [messages, bots, seenAt, cleared, ready, fetchedAt]);
 }
 
 let githubSent: boolean | null = null;

@@ -21,6 +21,12 @@ final class BotNews {
 
     private BotNews() {}
 
+    /** As novas do sino, que valem na tela de bloqueio. Resumos gravados por versões antigas não trazem: aí valem as não lidas. */
+    static JSONObject bell(JSONObject snapshot) {
+        JSONObject bell = snapshot != null ? snapshot.optJSONObject("bell") : null;
+        return bell != null ? bell : snapshot;
+    }
+
     private static boolean isPrivate(String bot) {
         return "job".equals(bot) || "security".equals(bot);
     }
@@ -79,8 +85,16 @@ final class BotNews {
         return "caixa/" + Widgets.slug(bot) + "?filtro=nao-lidas";
     }
 
-    /** Soma uma mensagem recebida por push. Devolve false se ela já estava no resumo. */
+    /** Soma uma mensagem recebida por push às não lidas e ao sino. Devolve false se ela já estava no resumo. */
     static boolean add(JSONObject snapshot, String bot, String id, String title, long at) throws JSONException {
+        // Um push repetido não volta para o sino: ela pode já ter sido vista lá e continuar não lida.
+        if (!addTo(snapshot, bot, id, title, at)) return false;
+        JSONObject bell = snapshot.optJSONObject("bell");
+        if (bell != null) addTo(bell, bot, id, title, at);
+        return true;
+    }
+
+    private static boolean addTo(JSONObject snapshot, String bot, String id, String title, long at) throws JSONException {
         JSONObject ids = snapshot.optJSONObject("ids");
         JSONObject recent = snapshot.optJSONObject("recent");
         if (ids == null || recent == null) return false;
@@ -103,6 +117,12 @@ final class BotNews {
 
     /** Tira as mensagens lidas. Com gone nulo, zera tudo. Devolve false se nada mudou. */
     static boolean remove(JSONObject snapshot, Set<String> gone) throws JSONException {
+        boolean changed = removeFrom(snapshot, gone);
+        JSONObject bell = snapshot.optJSONObject("bell");
+        return (bell != null && removeFrom(bell, gone)) || changed;
+    }
+
+    private static boolean removeFrom(JSONObject snapshot, Set<String> gone) throws JSONException {
         JSONObject ids = snapshot.optJSONObject("ids");
         JSONObject recent = snapshot.optJSONObject("recent");
         if (ids == null || recent == null) return false;
@@ -145,7 +165,7 @@ final class BotNews {
         }
         snapshot.put("counts", counts).put("total", total);
         snapshot.put("line", line(snapshot));
-        snapshot.put("items", items(snapshot));
+        if (snapshot.has("items")) snapshot.put("items", items(snapshot));
     }
 
     private static String line(JSONObject snapshot) {

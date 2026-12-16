@@ -29,14 +29,16 @@ export function useNotifications(messages: Msg[]) {
   return {
     open,
     feed,
-    count: newSince(feed, seenAt),
+    count: newSince(feed, seenAt).length,
+    seenAt,
+    cleared,
     show: () => setOpen(true),
     close: () => setOpen(false),
     clear: (ids: string[]) => setCleared(addBellCleared(ids))
   };
 }
 
-type Notifications = ReturnType<typeof useNotifications>;
+export type Notifications = ReturnType<typeof useNotifications>;
 
 export function BellIcon({ count }: { count: number }) {
   return (

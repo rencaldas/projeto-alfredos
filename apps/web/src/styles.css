@@ -316,7 +316,7 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .empty h3 { margin: 13px 0 4px; color: var(--text); }
 .empty p { margin: 0; font-size: 14px; }
 .bottom-nav { display: none; }
-.toast { width: max-content; max-width: calc(100vw - 28px); position: fixed; z-index: 60; left: 50%; bottom: 25px; transform: translateX(-50%); background: #0b3d87; color: white; padding: 10px 15px; border-radius: 9px; font-size: 13px; }
+.toast { width: max-content; max-width: calc(100vw - 28px); position: fixed; z-index: 60; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%); background: #0b3d87; color: white; padding: 10px 15px; border-radius: 9px; font-size: 13px; box-shadow: 0 10px 24px -10px #000a; }
 
 @media (max-width: 1100px) {
   .feature-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
@@ -345,7 +345,7 @@ a.showcase-head { color: var(--text); text-decoration: none; }
   .bottom-nav svg { width: 19px; height: 19px; }
   .bottom-nav .nav-avatar { width: 22px; height: 22px; }
   .bottom-nav .nav-avatar svg { width: 15px; height: 15px; }
-  .toast { bottom: 87px; max-width: calc(100% - 30px); text-align: center; }
+  .toast { max-width: calc(100% - 30px); text-align: center; }
 }
 @media (max-width: 620px) {
   .bot-row { gap: 8px; }
@@ -644,7 +644,6 @@ html.native .content { touch-action: pan-y pinch-zoom; }
 .toast.has-action { display: flex; align-items: center; gap: 16px; padding: 8px 10px 8px 16px; }
 .toast-action { padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: #9fd0ff; font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .toast-action:active { background: #ffffff1f; }
-html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
 /* iPhone com o site instalado: com o celular deitado não há dock, então os Alfredos continuam no topo. */
 @media (max-width: 900px) { html.ios-app .topbar.show-bots .nav-bots { display: none; } }
 /* Abaixo de 16px, o iOS dá zoom na tela ao tocar no campo. */

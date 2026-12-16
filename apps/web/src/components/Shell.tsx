@@ -8,13 +8,14 @@ import { useProfile } from '../lib/profileData';
 import { PEOPLE_PATH, PROFILE_PATH, listPath, pathFor } from '../lib/routes';
 import { enterPage, usePageSwipe } from '../lib/swipeNav';
 import { Avatar } from './Avatar';
-import { BellIcon, NotificationsPanel, bellLabel, useNotifications } from './Notifications';
+import { BellIcon, NotificationsPanel, bellLabel, type Notifications } from './Notifications';
 import { Badge, Icon } from './ui';
 
 interface ShellProps {
   category: Category | 'settings' | 'applications' | 'profile' | 'people';
   activeBot?: BotKey | null;
   messages: Msg[];
+  bell: Notifications;
   allowedBots: BotKey[];
   isOwner: boolean;
   children: ReactNode;
@@ -26,7 +27,7 @@ const tabPath = (key: Tab) => (key === 'profile' ? PROFILE_PATH : pathFor(key));
 const tabLabel = (key: Tab) => (key === 'profile' ? 'Perfil' : LABELS[key]);
 const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
 
-export function Shell({ category, activeBot = null, messages, allowedBots, isOwner, children }: ShellProps) {
+export function Shell({ category, activeBot = null, messages, bell, allowedBots, isOwner, children }: ShellProps) {
   const navigate = useNavigate();
   const tabs = isOwner ? TABS : TABS.filter((tab) => tab !== 'profile');
   const inList = category === 'saved';
@@ -43,7 +44,6 @@ export function Shell({ category, activeBot = null, messages, allowedBots, isOwn
   const pickBot = (bot: BotKey) => showBot(bot === currentBot ? null : bot);
   const tabActive = (key: Tab) => key === category || (key === 'all' && isBot(category));
   const dock = appLayout && showBots;
-  const bell = useNotifications(messages);
   const me = useProfile(isOwner).data;
   const photo = <Avatar src={me?.github?.data.avatar} name="" className="nav-avatar" fallback={<Icon name="profile" />} />;
   const tabButton = (key: Tab) => (

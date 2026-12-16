@@ -13,7 +13,7 @@ import { ChangePassword } from './Password';
 import { Icon, Switch, useConfirm, useToast } from './ui';
 
 const WIDGETS: { kind: WidgetKind; name: string; text: string }[] = [
-  { kind: 'bots', name: 'Novidades de cada Alfredo', text: 'Uma linha por Alfredo, com quantas novas e qual é a última. Também vai na tela de bloqueio.' },
+  { kind: 'bots', name: 'Novidades de cada Alfredo', text: 'Uma linha por Alfredo, com quantas novas no sino e qual é a última. Também vai na tela de bloqueio.' },
   { kind: 'summary', name: 'Resumo dos Alfredos', text: 'Quantas novidades cada Alfredo tem. Esticado, mostra a frase do dia.' },
   { kind: 'inbox', name: 'Caixa de entrada', text: 'As últimas mensagens não lidas; um toque abre a mensagem.' },
   { kind: 'game', name: 'Jogo grátis', text: 'A capa do jogo grátis da vez, com o prazo e o botão de resgatar.' },
@@ -298,7 +298,7 @@ export function Settings({ access, theme, onToggleTheme, onSignOut, onWidgetsCha
           </ul>
           {status && !status.pinSupported && <p className="settings-hint">O seu launcher não aceita adicionar por aqui. {PIN_BY_HAND}</p>}
           <Switch label="Novidades na tela de bloqueio" on={botsLock} onToggle={toggleBotsLock}
-            hint="Um cartão fixo e sem som com as novas de cada Alfredo, junto das notificações. Some quando não há nada novo. Depende de o celular mostrar o conteúdo das notificações na tela de bloqueio." />
+            hint="Um cartão fixo e sem som com as novas do sino de cada Alfredo, junto das notificações. Some quando você abre o sino ou lê as mensagens. Depende de o celular mostrar o conteúdo das notificações na tela de bloqueio." />
           {hasPrivate && (
             <Switch label="Mostrar detalhes de vagas e alertas" on={details} onToggle={toggleDetails}
               hint="Vale também para a tela de bloqueio. Desligado, aparece só “Nova vaga do Secretário” e “Alerta do Sentinela”, para quem pegar o celular não ver os detalhes." />

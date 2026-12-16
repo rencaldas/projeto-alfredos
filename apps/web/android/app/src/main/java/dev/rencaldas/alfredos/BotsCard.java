@@ -9,7 +9,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import org.json.JSONObject;
 
-/** Cartão fixo com as novidades de cada Alfredo, para a tela de bloqueio dos celulares que não aceitam widgets nela. */
+/** Cartão fixo com as novas do sino de cada Alfredo, para a tela de bloqueio dos celulares que não aceitam widgets nela. */
 final class BotsCard {
     private static final String CHANNEL = "lockscreen_bots";
     private static final int NOTIFICATION_ID = 4202;
@@ -30,7 +30,7 @@ final class BotsCard {
 
     static void update(Context context) {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
-        JSONObject snapshot = WidgetStore.snapshot(context);
+        JSONObject snapshot = BotNews.bell(WidgetStore.snapshot(context));
         int total = BotNews.total(snapshot);
         if (!WidgetStore.botsLockScreen(context) || total == 0) {
             manager.cancel(NOTIFICATION_ID);
