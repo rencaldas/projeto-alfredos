@@ -17,6 +17,7 @@ import { NewPassword } from './components/Password';
 import { Settings } from './components/Settings';
 import { Applications } from './components/Applications';
 import { Profile } from './components/Profile';
+import { People } from './components/People';
 import { Icon } from './components/ui';
 
 type Theme = 'dark' | 'light';
@@ -32,7 +33,7 @@ function useTheme(): [Theme, () => void] {
   return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))];
 }
 
-type Place = Category | 'settings' | 'applications' | 'profile';
+type Place = Category | 'settings' | 'applications' | 'profile' | 'people';
 
 function Screen({ category, access }: { category: Place | 'message'; access: BotAccess }) {
   const [theme, toggleTheme] = useTheme();
@@ -61,6 +62,8 @@ function Screen({ category, access }: { category: Place | 'message'; access: Bot
   if (resolved === 'settings') {
     content = <Settings access={access} theme={theme} onToggleTheme={toggleTheme} onSignOut={isDemo ? undefined : signOut}
       onWidgetsChanged={() => { if (inboxReady) pushWidgets(inbox.messages, access.bots); }} />;
+  } else if (resolved === 'people') {
+    content = <People />;
   } else if (inbox.isPending) {
     content = <div className="empty state-box"><h3>Buscando suas mensagens…</h3></div>;
   } else if (inbox.isError) {
@@ -169,6 +172,9 @@ export function App() {
         : <Navigate to="/" replace />} />
       <Route path="/perfil" element={userAccess.isOwner
         ? <Screen category="profile" access={userAccess} />
+        : <Navigate to="/" replace />} />
+      <Route path="/pessoas" element={userAccess.isOwner
+        ? <Screen category="people" access={userAccess} />
         : <Navigate to="/" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
