@@ -307,9 +307,9 @@ export function shelves(visible: Msg[], pinned: Set<string>, { splitWishlist = f
 export const unreadCount = (all: Msg[], bot?: BotKey) =>
   all.filter((m) => !m.read && !m.archived && !m.expired && (!bot || m.bot === bot)).length;
 
-/** Tudo o que aparece no sino, de qualquer Alfredo, do mais novo para o mais antigo. */
-export const bellFeed = (all: Msg[]): Msg[] =>
-  all.filter((m) => !m.archived && !m.expired).sort((a, b) => b.at.valueOf() - a.at.valueOf());
+/** Tudo o que aparece no sino, de qualquer Alfredo, do mais novo para o mais antigo, menos o que você limpou. */
+export const bellFeed = (all: Msg[], cleared: ReadonlySet<string> = new Set()): Msg[] =>
+  all.filter((m) => !m.archived && !m.expired && !cleared.has(m.id)).sort((a, b) => b.at.valueOf() - a.at.valueOf());
 
 /** Quantas chegaram depois da última vez que o painel foi aberto e ainda não foram lidas. */
 export const newSince = (feed: Msg[], seenAt: number) => feed.filter((m) => !m.read && m.at.valueOf() > seenAt).length;
@@ -408,10 +408,39 @@ function offerTotals(open: Msg[]) {
   ];
 }
 
-export type DashSection = 'wishlist' | 'week' | 'focus' | 'applications' | 'activity';
+export type DashShelf = 'free' | 'deals' | 'news' | 'jobs' | 'alerts' | 'saved';
+export type DashSection = 'wishlist' | 'week' | 'focus' | 'applications' | 'activity' | DashShelf;
 
 /** Ordem fixa das vitrines do Início, igual na web e no Android. */
-export const DASH_SECTIONS: DashSection[] = ['wishlist', 'focus', 'week', 'applications', 'activity'];
+export const DASH_SECTIONS: DashSection[] = ['wishlist', 'focus', 'week', 'free', 'deals', 'news', 'jobs', 'applications', 'alerts', 'saved', 'activity'];
+
+/** Quantos cards cada vitrine do Início mostra; o resto fica no "Ver" de cada uma. */
+const SHELF_LIMIT = 12;
+
+/**
+ * Vitrines por assunto do Início. Elas não repetem o que já está na lista de desejos ou no Em foco, nem trazem o
+ * que você marcou com 👎. Salvos é a exceção: mostra tudo o que você guardou.
+ */
+export function dashboardShelves(all: Msg[], data: Pick<ReturnType<typeof dashboardData>, 'shown' | 'focus' | 'side' | 'wishlist'>, now = new Date()): Record<DashShelf, Msg[]> {
+  const taken = new Set([data.focus, ...data.side, ...data.wishlist].map((m) => m?.id));
+  // `shown` já vem do mais novo para o mais antigo, e é essa a ordem no empate.
+  const open = data.shown.filter((m) => !taken.has(m.id) && m.vote !== -1);
+  const by = (value: (m: Msg) => number) => (a: Msg, b: Msg) => value(b) - value(a);
+  const score = by((m) => m.p.score ?? 0);
+  const deadline = (m: Msg) => hoursLeft(m, now) ?? Number.MAX_SAFE_INTEGER;
+  const shelf = (list: Msg[], order: (a: Msg, b: Msg) => number) => list.sort((a, b) => unreadFirst(a, b) || order(a, b)).slice(0, SHELF_LIMIT);
+  const pending = new Set(applicationsData(all, now).pending.map((m) => m.id));
+
+  return {
+    free: shelf(open.filter(isFreeGame), (a, b) => deadline(a) - deadline(b)),
+    deals: shelf(open.filter((m) => isSale(m) && !isWishlist(m)), (a, b) =>
+      by((m) => Number(isHistoricalLow(m)))(a, b) || by((m) => m.p.rating ?? 0)(a, b) || by((m) => m.p.discount ?? 0)(a, b)),
+    news: shelf(open.filter((m) => m.kind === 'news' && now.valueOf() - m.at.valueOf() <= WEEK_MS), score),
+    jobs: shelf(open.filter((m) => pending.has(m.id)), score),
+    alerts: shelf(open.filter((m) => m.kind === 'security_alert' && (!m.read || m.priority === 'high')), by((m) => Number(m.priority === 'high'))),
+    saved: all.filter((m) => m.saved && !m.expired).sort((a, b) => b.at.valueOf() - a.at.valueOf()).slice(0, SHELF_LIMIT)
+  };
+}
 
 /**
  * Avisos das vitrines do Início: o que pede atenção agora (jogo acabando, alerta alto, follow-up, bot com problema).

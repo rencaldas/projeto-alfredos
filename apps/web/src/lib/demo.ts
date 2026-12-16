@@ -95,6 +95,32 @@ export function demoRows(): InboxRow[] {
       thumbnail: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/header.jpg', ends_at: null,
       price: 'R$ 9,24', regular_price: 'R$ 36,99', discount: 75, rating: 96, reviews: 98000, metacritic: 92
     }),
+    row('gamer', 'game', 28, 'Hades', '98% de 250.000 análises positivas na Steam.', {
+      offer: 'discount', store: 'Steam', platforms: 'PC, Steam', url: 'https://store.steampowered.com/app/1145360/',
+      thumbnail: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145360/header.jpg', ends_at: null,
+      price: 'R$ 18,49', regular_price: 'R$ 73,99', discount: 75, rating: 98, reviews: 250000, historical_low: true
+    }),
+    row('gamer', 'game', 30, 'Portal 2', '98% de 400.000 análises positivas na Steam.', {
+      offer: 'discount', store: 'Steam', platforms: 'PC, Steam', url: 'https://store.steampowered.com/app/620/',
+      thumbnail: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/header.jpg', ends_at: null,
+      price: 'R$ 6,59', regular_price: 'R$ 32,99', discount: 80, rating: 98, reviews: 400000
+    }),
+    row('gamer', 'game', 24, 'Stardew Valley', 'De graça por tempo limitado na Steam.', {
+      store: 'Steam', platforms: 'PC, Steam', url: 'https://store.steampowered.com/app/413150/',
+      thumbnail: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/413150/header.jpg', ends_at: inDays(5)
+    }),
+    row('jornalista', 'news', 10, 'TypeScript acelera a checagem de projetos grandes', 'A nova versão reduz o tempo de compilação e de abertura no editor.', {
+      source: 'TypeScript Blog', category: 'Linguagens e frameworks', score: 8, url: 'https://devblogs.microsoft.com/typescript/',
+      why_it_matters: 'Seus projetos em TypeScript ganham tempo em cada build.'
+    }, { priority: 'low', saved_at: ago(5) }),
+    row('secretario', 'job', 30, 'Desenvolvedor React Júnior', 'Pede React e TypeScript, que aparecem nos seus projetos.', {
+      company: 'Maré Tecnologia', location: 'Remoto', work_mode: 'Remoto', contract_type: 'Efetivo', score: 7,
+      reason: 'Pede React e TypeScript, que aparecem nos seus projetos.', url: 'https://portal.gupy.io/'
+    }),
+    row('sentinela', 'security_alert', 40, 'Atualização em rencaldas/liac-club', 'Nova versão principal disponível.', {
+      alert_type: 'update', repository: 'rencaldas/liac-club', repository_url: 'https://github.com/rencaldas', dependency: 'vite', ecosystem: 'npm',
+      installed_version: '7.1.0', latest_version: '8.4.2', update_type: 'major', file: 'package.json'
+    }),
     row('jornalista', 'news', 26, 'GitHub amplia recursos de segurança para Actions', 'Nova opção ajuda a detectar vazamentos em logs de execução dos workflows.', {
       source: 'GitHub Changelog', category: 'Segurança', score: 8, url: 'https://github.blog/changelog/',
       why_it_matters: 'Seu projeto usa GitHub Actions; vale revisar os logs e o tratamento de secrets dos bots.'

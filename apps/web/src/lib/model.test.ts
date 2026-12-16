@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canVote, botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta, gamePromotionShelves, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
+  canVote, botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, dashboardShelves, DASH_SECTIONS, dayLabel, directLink, gameCta, gamePromotionShelves, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
   alertText, bellFeed, newSince, projectOf, unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
@@ -128,6 +128,12 @@ describe('sino de notificações', () => {
     expect(feed.map((m) => m.id)).toEqual(['promocao', 'vaga-lida', 'relatorio', 'noticia']);
   });
 
+  it('não traz de volta o que foi limpo, e a caixa continua com a mensagem', () => {
+    const all = msgs(row({ id: 'nova', published_at: at(11) }), row({ id: 'limpa', published_at: at(10), read_at: NOW.toISOString() }));
+    expect(bellFeed(all, new Set(['limpa'])).map((m) => m.id)).toEqual(['nova']);
+    expect(visibleMessages(all, view()).map((m) => m.id)).toEqual(['nova', 'limpa']);
+  });
+
   it('conta as não lidas que chegaram depois da última visita', () => {
     expect(newSince(feed, 0)).toBe(3);
     expect(newSince(feed, Date.parse(at(9)))).toBe(1);
@@ -240,6 +246,55 @@ describe('painel', () => {
       { bot: 'gamer', status: 'success', started_at: '2026-12-11T10:00:00Z', finished_at: null, published_count: 2 }
     ]);
     expect(runs.get('game')?.status).toBe('success');
+  });
+});
+
+describe('vitrines por assunto do início', () => {
+  const READ = '2026-12-11T13:00:00-03:00';
+  const game = (id: string, payload: Record<string, unknown>, extra = {}) => row({ id, bot: 'gamer', kind: 'game', payload, ...extra });
+  const shelvesOf = (...rows: InboxRow[]) => {
+    const all = msgs(...rows);
+    const s = dashboardShelves(all, dashboardData(all, NOW), NOW);
+    return Object.fromEntries(Object.entries(s).map(([key, list]) => [key, list.map((m) => m.id)]));
+  };
+
+  it('não repete o que está no Em foco nem na lista de desejos', () => {
+    const s = shelvesOf(game('foco', {}), game('lateral', { offer: 'discount' }), game('w', { offer: 'wishlist' }), row({ id: 'noticia' }));
+    expect(Object.values(s).flat()).toEqual([]);
+  });
+
+  it('ordena grátis pelo prazo e promoções por menor preço já visto e avaliação, com as lidas no fim', () => {
+    const s = shelvesOf(
+      game('foco', { ends_at: '2026-12-12T10:00:00-03:00' }),
+      game('lateral', { ends_at: '2026-12-12T12:00:00-03:00' }),
+      game('sem-prazo', {}), game('seis-dias', { ends_at: '2026-12-17T12:00:00-03:00' }), game('tres-dias', { ends_at: '2026-12-14T12:00:00-03:00' }),
+      game('boa', { offer: 'discount', rating: 98 }), game('media', { offer: 'discount', rating: 80 }),
+      game('historica', { offer: 'discount', rating: 70, historical_low: true }),
+      game('lida', { offer: 'discount', rating: 99, historical_low: true }, { read_at: READ }),
+      game('encerrada', { offer: 'discount' }, { status: 'expired' })
+    );
+    expect(s.free).toEqual(['tres-dias', 'seis-dias', 'sem-prazo']);
+    expect(s.deals).toEqual(['historica', 'boa', 'media', 'lida']);
+  });
+
+  it('traz notícias da semana por nota, vagas sem candidatura e alertas que pedem atenção', () => {
+    const job = (id: string, score: number, extra = {}) => row({ id, bot: 'secretario', kind: 'job', payload: { company: 'X', score }, ...extra });
+    const alert = (id: string, extra = {}) => row({ id, bot: 'sentinela', kind: 'security_alert', payload: { repository: 'a/b' }, ...extra });
+    const s = shelvesOf(
+      row({ id: 'n0', payload: { media: [{ url: 'x' }] } }), row({ id: 'n7', payload: { score: 7 } }), row({ id: 'n9', payload: { score: 9 } }),
+      row({ id: 'velha', published_at: '2026-12-01T12:00:00-03:00', payload: { score: 10 } }),
+      row({ id: 'ruim', payload: { score: 10 }, vote: -1 }),
+      job('j9', 9), job('j7', 7), job('j8', 8), job('enviada', 8, { application_status: 'applied' }),
+      alert('a0', { priority: 'high' }), alert('normal'), alert('alta', { priority: 'high', published_at: '2026-12-10T12:00:00-03:00' }), alert('resolvida', { read_at: READ })
+    );
+    expect(s.news).toEqual(['n9', 'n7']);
+    expect(s.jobs).toEqual(['j8', 'j7']);
+    expect(s.alerts).toEqual(['alta', 'normal']);
+  });
+
+  it('mostra nos Salvos tudo o que foi guardado, até o que a limpeza tirou da caixa', () => {
+    const s = shelvesOf(row({ id: 'a', saved_at: READ }), row({ id: 'b', saved_at: READ, archived_at: READ, published_at: '2026-11-01T12:00:00-03:00' }));
+    expect(s.saved).toEqual(['a', 'b']);
   });
 });
 
