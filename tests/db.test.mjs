@@ -382,6 +382,38 @@ test('acesso compartilhado: só os bots autorizados, com estado e candidaturas p
   )), /row-level security/);
 });
 
+test('limpar o sino vale para a conta, não mexe no resto e não toca na mensagem de outro dono', async () => {
+  const db = await freshDatabase();
+  const a = await as(db, 'service_role', null, () => ingest(db, USER_A, 'game:a1'));
+  const b = await as(db, 'service_role', null, () => ingest(db, USER_B, 'game:b1'));
+  const clear = (role, user, ids) => as(db, role, user, async () => (await db.query('select public.clear_bell($1::uuid[]) as n', [ids])).rows[0].n);
+  const inbox = async (user) => (await as(db, 'authenticated', user, () => db.query('select read_at, saved_at, archived_at, bell_cleared_at from public.inbox'))).rows[0];
+
+  await as(db, 'authenticated', USER_A, () => db.query(`select public.set_message_state($1::uuid[], 'saved', true)`, [[a.message_id]]));
+  assert.equal(await clear('authenticated', USER_A, [a.message_id, b.message_id]), 1);
+  const first = await inbox(USER_A);
+  assert.ok(first.bell_cleared_at && first.saved_at);
+  assert.equal(first.read_at, null);
+  assert.equal(first.archived_at, null);
+  assert.equal((await inbox(USER_B)).bell_cleared_at, null);
+
+  await as(db, 'authenticated', USER_A, () => db.query(`select public.set_message_state($1::uuid[], 'read', true)`, [[a.message_id]]));
+  await clear('authenticated', USER_A, [a.message_id]);
+  assert.deepEqual((await inbox(USER_A)).bell_cleared_at, first.bell_cleared_at, 'ler ou limpar de novo mantém a primeira limpeza');
+
+  await assert.rejects(clear('anon', null, [a.message_id]), /permission denied/);
+});
+
+test('limpar o sino: quem recebeu acesso limpa só o próprio sino', async () => {
+  const db = await freshDatabase();
+  const { message_id: id } = await as(db, 'service_role', null, () => ingest(db, USER_A, 'game:a1'));
+  await db.query("insert into public.bot_access (owner_id, member_id, bot) values ($1, $2, 'gamer')", [USER_A, USER_B]);
+  const cleared = (user) => as(db, 'authenticated', user, async () => (await db.query('select bell_cleared_at is not null as ok from public.inbox')).rows[0].ok);
+  await as(db, 'authenticated', USER_B, () => db.query('select public.clear_bell($1::uuid[])', [[id]]));
+  assert.equal(await cleared(USER_B), true);
+  assert.equal(await cleared(USER_A), false);
+});
+
 test('opiniões: o dono vota, muda e desfaz; conta como lida e aparece na caixa', async () => {
   const db = await freshDatabase();
   const { message_id: job } = await as(db, 'service_role', null, () => ingest(db, USER_A, 'job:v1', { bot: 'secretario', kind: 'job', title: 'Vaga', payload: { company: 'Acme' } }));
