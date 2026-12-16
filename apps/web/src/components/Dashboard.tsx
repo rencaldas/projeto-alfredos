@@ -1,13 +1,13 @@
 import { useNavigate } from 'react-router';
 import { Fragment, type ReactNode } from 'react';
 import {
-  LABELS, RUN_LABEL, SCHEDULE_LABEL, botHealth, cardNote, dashboardData, dashboardFlags, DASH_SECTIONS, dayLabel, directLink, gameCta,
+  LABELS, RUN_LABEL, SCHEDULE_LABEL, botHealth, cardNote, dashboardData, dashboardFlags, dashboardShelves, DASH_SECTIONS, dayLabel, directLink, endsSoon, gameCta,
   isGamerOnly, latestRuns, needsAttention,
-  mediaUrl, timeLabel, type BotKey, type BotRun, type DashSection, type Msg
+  mediaUrl, timeLabel, type BotKey, type BotRun, type Category, type DashSection, type DashShelf, type Msg
 } from '../lib/model';
 import { messagePath, pathFor } from '../lib/routes';
 import { appLayout } from '../lib/native';
-import { BotArtwork, Badge, DashEmpty, DealTag, FeatureCardContent, GameCover, Icon, SectionHead, Thumb, TileContent } from './ui';
+import { BotArtwork, Badge, DashEmpty, FeatureCardContent, GameCover, Icon, PriceRow, SectionHead, StoreBadge, Thumb, TileContent } from './ui';
 import { Carousel } from './Carousel';
 import { MessageLink } from './MessageLink';
 import { ApplicationsSummary } from './Applications';
@@ -35,10 +35,11 @@ function FocusCard({ focus }: { focus?: Msg }) {
           <span className="feature-cover"><GameCover m={focus} /></span>
         )
         : <span className="feature-fallback"><BotArtwork bot={focus.bot} /></span>}
-      <DealTag m={focus} />
+      <StoreBadge m={focus} />
       <span className="feature-kicker"><Badge bot={focus.bot} size="sm" />{label}</span>
       <span className="feature-copy">
         <strong>{focus.title}</strong>
+        <PriceRow m={focus} />
         <small>{focus.summary}</small>
         <span className="feature-cta">{cta} <Icon name={directLink(focus) ? 'i-external' : 'i-chevron'} /></span>
       </span>
@@ -46,20 +47,53 @@ function FocusCard({ focus }: { focus?: Msg }) {
   );
 }
 
+/** O que cada vitrine por assunto diz e para onde o botão dela leva. `category` também diz de qual Alfredo ela é. */
+const SHELVES: Record<DashShelf, { title: string; note: string; action: string; category: Category }> = {
+  free: { title: 'Jogos grátis', note: 'O que acaba primeiro vem na frente', action: 'Ver no Gamer', category: 'game' },
+  deals: { title: 'Melhores promoções', note: 'Menores preços já vistos e os jogos mais bem avaliados', action: 'Ver no Gamer', category: 'game' },
+  news: { title: 'Notícias da semana', note: 'As mais relevantes dos últimos 7 dias', action: 'Ver no Jornalista', category: 'news' },
+  jobs: { title: 'Vagas para você', note: 'Da maior para a menor aderência, ainda sem candidatura', action: 'Ver no Secretário', category: 'job' },
+  alerts: { title: 'Projetos para revisar', note: 'Alertas do Sentinela que ainda pedem atenção', action: 'Ver no Sentinela', category: 'security' },
+  saved: { title: 'Salvos', note: 'O que você guardou para depois', action: 'Ver salvos', category: 'saved' }
+};
+
+function ShelfSection({ shelf, messages, flag }: { shelf: DashShelf; messages: Msg[]; flag?: string }) {
+  const navigate = useNavigate();
+  const { title, note, action, category } = SHELVES[shelf];
+  const id = `${shelf}-title`;
+  return (
+    <section className="dash-section shelf-section" aria-labelledby={id}>
+      <SectionHead id={id} title={title} note={note} flag={flag}
+        action={<button type="button" className="filter-btn" onClick={() => navigate(pathFor(category))}>{action}</button>} />
+      <Carousel label={title}>
+        {messages.map((m) => (
+          <article key={m.id} className={`showcase still bot-${m.bot}`}>
+            <MessageLink m={m} className="showcase-head"><TileContent m={m} isNew={!m.read} /></MessageLink>
+          </article>
+        ))}
+      </Carousel>
+    </section>
+  );
+}
+
 export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; runs: BotRun[]; allowedBots: BotKey[] }) {
   const navigate = useNavigate();
   const gamerOnly = isGamerOnly(allowedBots);
   const data = dashboardData(messages, undefined, gamerOnly);
+  const shelves = dashboardShelves(messages, data);
   const lastRuns = latestRuns(runs);
   const runText = (run?: BotRun) => (run ? `${dayLabel(new Date(run.started_at))} · ${timeLabel(new Date(run.started_at))}` : 'Ainda sem execução registrada');
   const health = allowedBots.map((bot) => ({ bot, run: lastRuns.get(bot), state: botHealth(bot, lastRuns.get(bot)) }));
   const attention = health.filter((item) => needsAttention(item.state)).length;
   const flags = dashboardFlags(messages, attention);
   const flag = (key: DashSection) => flags[key];
+  const freeEnding = shelves.free.some((m) => !m.read && endsSoon(m)) ? 'Grátis por pouco tempo' : undefined;
+  // Diferente das outras, a vitrine por assunto some quando não tem nada além do que já está no Em foco.
+  const shelf = (key: DashShelf, note?: string) => shelves[key].length > 0 && <ShelfSection shelf={key} messages={shelves[key]} flag={note} />;
 
   const sections: Record<DashSection, ReactNode> = {
     wishlist: (
-      <section className="dash-section wish-section" aria-labelledby="wish-title">
+      <section className="dash-section shelf-section" aria-labelledby="wish-title">
         <SectionHead id="wish-title" title="Sua lista de desejos" note="Jogos que você quer, em promoção agora" flag={flag('wishlist')}
           action={<button type="button" className="filter-btn" onClick={() => navigate(pathFor('game'))}>Ver no Gamer</button>} />
         {data.wishlist.length === 0
@@ -123,6 +157,13 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
         </div>
       </section>
     ),
+
+    free: shelf('free', freeEnding),
+    deals: shelf('deals'),
+    news: shelf('news'),
+    jobs: shelf('jobs'),
+    alerts: shelf('alerts'),
+    saved: shelf('saved'),
 
     applications: <ApplicationsSummary messages={messages} flag={flag('applications')} />,
 

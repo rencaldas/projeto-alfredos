@@ -410,8 +410,6 @@ a.showcase-head { color: var(--text); text-decoration: none; }
   .feature-main .store-badge { bottom: 14px; right: 14px; width: 40px; height: 40px; }
 }
 .feature-card .deal-tag { right: 10px; bottom: 10px; height: 26px; font-size: 12px; line-height: 26px; }
-.feature-main .deal-tag { top: 20px; right: 20px; bottom: auto; height: 36px; font-size: 16px; line-height: 36px; }
-.feature-main .deal-tag b { padding: 0 10px; }
 @media (max-width: 620px) { .deal-tag { right: 52px; bottom: 13px; height: 26px; font-size: 12px; line-height: 26px; } }
 .feature-main > .feature-kicker { position: absolute; top: 20px; left: 22px; z-index: 1; }
 .feature-card { align-items: stretch; min-height: 160px; padding: 14px 18px; }
@@ -444,12 +442,6 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 @media (max-width: 620px) {
   .feature-card .feature-card-copy { max-width: 70%; }
   .feature-main > .feature-kicker { top: 14px; left: 14px; gap: 6px; padding-right: 9px; font-size: 10px; letter-spacing: .05em; }
-  .feature-main .deal-tag { top: 14px; right: 14px; height: 28px; font-size: 13px; line-height: 28px; }
-  .feature-main .deal-tag b { padding: 0 7px; }
-  .feature-main .deal-tag span { padding: 0 8px; }
-}
-@media (max-width: 400px) {
-  .feature-main .deal-tag { top: 54px; right: auto; left: 14px; }
 }
 :root { --paper: #ffffff; --paper-ink: #26313f; }
 :root[data-theme="dark"] { --paper: #141d2a; --paper-ink: #d5dee8; }
@@ -511,6 +503,12 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .feature-main.has-cover .feature-cta { margin-top: 18px; }
 :root:not([data-theme="dark"]) .feature-main.has-cover { color: var(--text); }
 .feature-main .feature-kicker { color: #fff; }
+.feature-main .price-row { flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 14px; }
+.feature-main .price-row b { font: 700 clamp(34px, 3.4vw, 46px)/1.05 "Space Grotesk", sans-serif; letter-spacing: -.04em; }
+.feature-main .price-row em { padding: 5px 10px; font-size: 17px; }
+.feature-main .price-row s { font-size: 17px; }
+.feature-main:not(.has-cover) .price-row b { color: #c6f15a; }
+.feature-main:not(.has-cover) .price-row s { color: #e6eefb; }
 .feature-cta svg:has(use[href="#i-chevron"]) { transform: rotate(-90deg); }
 .showcase.snap .showcase-body { transition: none; }
 
@@ -766,9 +764,10 @@ html.ios-app :is(input, select, textarea) { font-size: 16px; }
   .store-offers .store-price { grid-column: 1; grid-row: 2; }
   .store-offers a { grid-column: 2; grid-row: 1 / span 2; }
 }
-.wish-section .section-head { align-items: center; }
-.wish-section .section-head h2 { display: flex; align-items: center; gap: 10px; }
-.wish-section .section-head p { margin-top: 4px; }
+.shelf-section .section-head { align-items: center; }
+.shelf-section .section-head h2 { display: flex; align-items: center; gap: 10px; }
+.shelf-section .section-head p { margin-top: 4px; }
+.shelf-section .section-head .filter-btn { flex: none; white-space: nowrap; }
 .price-row { display: flex; gap: 10px; align-items: baseline; }
 .price-row b { font-size: 20px; color: #3d7a12; }
 .price-row s { color: var(--muted); font-size: 13px; }
@@ -852,7 +851,7 @@ html.ios-app :is(input, select, textarea) { font-size: 16px; }
 
 /* Carrossel: a largura do card sempre deixa uma ponta do próximo à vista. */
 .carousel { --gap: 14px; --card-w: calc((100cqw - 4 * var(--gap)) / 4.2); position: relative; }
-.carousel-shelf, .wish-section { container-type: inline-size; }
+.carousel-shelf, .shelf-section { container-type: inline-size; }
 .carousel-track { display: flex; gap: var(--gap); align-items: flex-start; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 14px; }
 .carousel-track::-webkit-scrollbar { display: none; }
 .carousel-track > .showcase { flex: 0 0 var(--card-w); min-width: 0; scroll-snap-align: start; }

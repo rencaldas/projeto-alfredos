@@ -84,7 +84,20 @@ export function GameCover({ m }: { m: Msg }) {
 /** Nome do projeto em destaque nos alertas do Sentinela. */
 const ProjectName = ({ name }: { name: string }) => <><span className="project-icon"><Icon name="i-repo" /></span><span className="project-name">{name}</span></>;
 
-/** Preço em verde, desconto e preço normal riscado, com a loja embaixo. É o mesmo na lista de desejos, em Mensagens e no sino. */
+/** Preço em verde, desconto e preço normal riscado, em uma linha. */
+export function PriceRow({ m }: { m: Msg }) {
+  return (
+    <span className="price-row">
+      {m.expired
+        ? <span className="ended-text">{isSale(m) ? 'Promoção encerrada' : 'Oferta encerrada'}</span>
+        : isSale(m)
+          ? <><b>{m.p.price}</b>{m.p.discount ? <em className={isWishlist(m) ? 'wish' : undefined}>-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</>
+          : <><b>Grátis</b><em className="free">-100%</em></>}
+    </span>
+  );
+}
+
+/** A linha de preço com a loja embaixo. É o mesmo na lista de desejos, em Mensagens e no sino. */
 function GamePrice({ m, until = false }: { m: Msg; until?: boolean }) {
   const wish = isWishlist(m);
   const offers = storeOffers(m);
@@ -97,13 +110,7 @@ function GamePrice({ m, until = false }: { m: Msg; until?: boolean }) {
   ].filter(Boolean).join(' · ');
   return (
     <span className="tile-body">
-      <span className="price-row">
-        {m.expired
-          ? <span className="ended-text">{isSale(m) ? 'Promoção encerrada' : 'Oferta encerrada'}</span>
-          : isSale(m)
-            ? <><b>{m.p.price}</b>{m.p.discount ? <em className={wish ? 'wish' : undefined}>-{m.p.discount}%</em> : null}{m.p.regular_price && <s>{m.p.regular_price}</s>}</>
-            : <><b>Grátis</b><em className="free">-100%</em></>}
-      </span>
+      <PriceRow m={m} />
       <span className="tile-note">{logo && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={logo.path} /></svg>}<span>{note}</span></span>
     </span>
   );
@@ -149,16 +156,21 @@ export function Thumb({ m, bot }: { m?: Msg; bot: BotKey }) {
   return <span className={`stream-thumb bot-${bot}`} aria-hidden="true">{url ? <Img src={url} fallback={art} /> : art}</span>;
 }
 
+export function StoreBadge({ m }: { m: Msg }) {
+  const logo = storeLogo(m.p.store, m.p.platforms);
+  if (!logo) return null;
+  return (
+    <span className={`store-badge store-${logo.key}`} title={logo.name} role="img" aria-label={`Loja: ${logo.name}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={logo.path} /></svg>
+    </span>
+  );
+}
+
 export function DealTag({ m }: { m: Msg }) {
   if (m.kind !== 'game') return null;
-  const logo = storeLogo(m.p.store, m.p.platforms);
   return (
     <>
-      {logo && (
-        <span className={`store-badge store-${logo.key}`} title={logo.name} role="img" aria-label={`Loja: ${logo.name}`}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={logo.path} /></svg>
-        </span>
-      )}
+      <StoreBadge m={m} />
       {m.expired
         ? <span className="deal-tag ended"><span>Oferta encerrada</span></span>
         : m.p.offer === 'discount' || m.p.offer === 'wishlist'
