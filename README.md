@@ -133,7 +133,7 @@ Na aba **Variables**:
 | `SENTINELA_UPDATE_MAJOR_GAP` | `1` | Quantos majors de diferença tornam uma atualização relevante |
 | `GEMINI_MODEL` | `gemini-3.5-flash` | Modelo do Gemini usado pelo Secretário e pelo Jornalista |
 
-Os termos de busca, a cidade, a nota mínima e os limites do Secretário ficam em `config/vagas.json`. As fontes, os interesses e a nota mínima do Jornalista ficam em `config/noticias.json`.
+Os termos de busca, a cidade, a nota mínima e os limites do Secretário ficam em `config/vagas.json`. As fontes, os interesses e a nota mínima do Jornalista ficam em `config/noticias.json`. Esses arquivos valem para o dono. As outras pessoas são configuradas na tela **Pessoas** do app: o Jornalista delas busca por assunto nas notícias do Bing, e o Secretário busca na Gupy e no trampos.co (comunicação, criação e marketing). `outrasContas`, em `config/vagas.json`, tem os limites de cada uma, menores para caber na cota gratuita do Gemini.
 
 Exemplo de `SENTINELA_TARGETS`:
 
@@ -233,7 +233,7 @@ Com a variável `STEAM_PERFIL` preenchida, o Gamer lê a sua lista de desejos da
 4. Quando o preço muda, a loja mais barata muda ou a promoção acaba, a mensagem antiga é encerrada e, se ainda houver promoção, sai uma nova com o preço atual. Até 10 novas por execução.
 5. Os jogos da lista de desejos não aparecem de novo nas promoções gerais.
 
-Outras pessoas podem ter um Gamer próprio, com a lista de desejos delas: o bot roda uma vez para cada conta cadastrada. O dono convida e escolhe os acessos no botão **Pessoas** do app (ver [Gerenciar pessoas pelo app](supabase/README.md#gerenciar-pessoas-pelo-app)).
+Outras pessoas podem ter um Gamer, um Jornalista e um Secretário próprios: cada bot roda uma vez para cada conta cadastrada, com a lista de desejos, os assuntos ou o perfil dela. O dono convida e escolhe os acessos no botão **Pessoas** do app (ver [Gerenciar pessoas pelo app](supabase/README.md#gerenciar-pessoas-pelo-app)).
 
 Para criar a chave do IsThereAnyDeal: entre em [isthereanydeal.com/apps/my](https://isthereanydeal.com/apps/my/), registre um app (uso pessoal) e copie a **API key** para o secret `ITAD_API_KEY` do repositório. Os preços vêm do IsThereAnyDeal, e os links das lojas são os que ele fornece, sem alteração.
 

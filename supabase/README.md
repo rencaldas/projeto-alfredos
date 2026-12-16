@@ -14,6 +14,8 @@ Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as m
 | `migrations/20261215120000_opinioes.sql` | Opinião (👍/👎 e motivo, nas vagas) em `message_state`; `set_message_vote` para o app, só em notícias, vagas e jogos; `bot_feedback`, só para `service_role`, com as opiniões do dono; a visão `inbox` ganha `vote` e `vote_reason`. |
 | `migrations/20261215180000_bot_accounts.sql` | Contas com um Gamer próprio (`bot_accounts`: usuário, SteamID64 e se está ativa), sem acesso pelo app; `my_bot_access()` deixa de tratar essas contas como dono. |
 | `migrations/20261216120000_pessoas.sql` | `set_member_access`, só para `service_role`, grava de uma vez os acessos de uma pessoa; com o Gamer próprio desligado, as mensagens antigas dele somem para ela sem serem apagadas. |
+| `migrations/20261216200000_limpar_sino.sql` | `bell_cleared_at` em `message_state` e `clear_bell`, para o Limpar do sino valer em todos os aparelhos da conta; a visão `inbox` ganha `bell_cleared_at`. |
+| `migrations/20261216210000_bots_por_pessoa.sql` | `bot_accounts` passa a aceitar Jornalista e Secretário próprios, com `settings` (interesses, perfil e buscas da pessoa, sem acesso pelo app); `set_member_bots`, só para `service_role`, substitui `set_member_access`. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC, núcleo da ingestão, push pelo FCM v1 e núcleos de `device` e `dismiss`. Não dependem de Deno e são testados no Node. |
 | `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get`, `state_put`, `feedback_get` e `accounts_get` dos bots, com `account` opcional para gravar na conta de quem está em `bot_accounts` (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
 | `functions/device/` | Chamada pelo Android direto da notificação, com o token e a chave do aparelho: `preview` devolve o texto completo e `state` marca como lida ou salva. |
@@ -75,15 +77,22 @@ O segredo de ingestão nunca vai para o repositório nem para o app.
 
 ### Gerenciar pessoas pelo app
 
-O dono vê o botão **Pessoas** à esquerda da engrenagem, no site e no Android. Lá ele convida, edita, remove e escolhe os Alfredos de cada pessoa. O Gamer pode ser próprio (com a Steam da pessoa) ou o mesmo do dono; os outros são sempre os do dono.
+O dono vê o botão **Pessoas** à esquerda da engrenagem, no site e no Android. Lá ele convida, edita, remove e escolhe os Alfredos de cada pessoa. O Gamer, o Jornalista e o Secretário podem ser próprios da pessoa ou os mesmos do dono; o Sentinela é sempre o do dono.
+
+- **Jornalista próprio:** o que a pessoa quer acompanhar e até 10 assuntos, buscados nas notícias do Bing.
+- **Secretário próprio:** perfil profissional, até 15 buscas de vaga, cidade (sem ela, só vagas remotas) e palavras para ignorar no título. A busca é na Gupy e no trampos.co.
+
+Essas configurações ficam em `bot_accounts.settings`. Os bots as leem pela `ingest` e mandam o perfil e os interesses ao Gemini. Nada disso aparece no log do GitHub Actions, que é público.
 
 O convite não manda e-mail: o app mostra um link para copiar, que vale uma vez e vence no prazo de Authentication → Providers → Email → Email OTP Expiration.
 
 Para publicar, nesta ordem:
 
-1. Aplicar `20261216120000_pessoas.sql`.
-2. Publicar a função `members` com `verify_jwt = false`. Ela usa os secrets que já existem.
-3. Publicar o app. O site precisa sair antes do primeiro convite, porque é ele que abre o link.
+1. Aplicar `20261216120000_pessoas.sql` e `20261216210000_bots_por_pessoa.sql`.
+2. Publicar as funções `ingest` e `members` com `verify_jwt = false`. Elas usam os secrets que já existem.
+3. Publicar o site logo em seguida: a tela Pessoas antiga não conversa com a função nova. Ele também precisa sair antes do primeiro convite, porque é ele que abre o link.
+4. Fazer o merge dos bots. Se eles subirem antes, rodam só para o dono.
+5. Gerar o APK novo. Até lá, gerencie as pessoas pelo site.
 
 As seções abaixo, com SQL, continuam valendo para fazer o mesmo à mão.
 
