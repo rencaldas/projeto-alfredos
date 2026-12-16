@@ -560,10 +560,12 @@ a.showcase-head { color: var(--text); text-decoration: none; }
 .field label { font-size: 14px; font-weight: 700; }
 .field small { color: var(--muted); font-size: 12.5px; }
 .field-box { position: relative; display: block; }
-.field-box input { width: 100%; height: 50px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--muted) 48%, var(--line)); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 16px; transition: border-color .15s, box-shadow .15s; }
-.field-box input::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
-.field-box input:hover { border-color: var(--muted); }
-.field-box input:focus-visible { border-color: var(--focus); outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 32%, transparent); }
+.field-box textarea { min-height: 50px; padding: 12px 14px; line-height: 1.5; resize: vertical; }
+.field-box :is(input, select) { height: 50px; padding: 0 14px; }
+.field-box :is(input, textarea, select) { display: block; width: 100%; border: 1px solid color-mix(in srgb, var(--muted) 48%, var(--line)); border-radius: 8px; background: var(--surface); color: var(--text); font-family: inherit; font-size: 16px; transition: border-color .15s, box-shadow .15s; }
+.field-box :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--muted) 80%, transparent); }
+.field-box :is(input, textarea, select):hover { border-color: var(--muted); }
+.field-box :is(input, textarea, select):focus-visible { border-color: var(--focus); outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 32%, transparent); }
 .field-box input:has(+ .field-eye) { padding-right: 52px; }
 .field-box input::-ms-reveal { display: none; }
 .field-eye { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
@@ -707,10 +709,13 @@ html.ios-app :is(input, select, textarea) { font-size: 16px; }
 .settings-btn:disabled { opacity: .5; }
 .person-form { display: grid; gap: 20px; }
 .person-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-.person-form .field-box input, .person-link .field-box input { background: var(--canvas); }
+.person-form .field-box :is(input, textarea, select), .person-link .field-box input { background: var(--canvas); }
 .person-link .field-box input { text-overflow: ellipsis; font-size: 14px; }
 .person-access { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .person-access legend { margin-bottom: 12px; padding: 0; font-size: 15px; font-weight: 700; }
+.person-own { display: grid; gap: 16px; }
+.person-place { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 6px 14px; }
+.person-place small { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
 .person-option { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .person-option input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
 
