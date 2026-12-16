@@ -916,6 +916,7 @@ html.ios-app :is(input, select, textarea) { font-size: 16px; }
 .notif-filter button:hover { background: color-mix(in srgb, var(--bot) 14%, transparent); }
 .notif-filter button[aria-pressed="true"] { border-color: transparent; background: var(--bot-deep); color: #fff; }
 .notif-list { display: grid; flex: 1; grid-auto-rows: 176px; gap: 10px; min-height: 0; padding: 12px; overflow-y: auto; overscroll-behavior: contain; }
+.notif-list:focus { outline: none; }
 .notif-list .dash-empty { align-self: start; }
 .notif-list .feature-card { width: 100%; font: inherit; }
 .notif-list .feature-card-copy { max-width: 72%; }
@@ -926,8 +927,10 @@ html.ios-app :is(input, select, textarea) { font-size: 16px; }
 .notif-list .card-bot { min-width: 0; color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .mini-kicker .new-tag { display: inline-block; height: 16px; margin-right: 8px; padding-block: 0; line-height: 14px; vertical-align: top; }
 .notif-foot { flex: none; padding: 10px 12px; border-top: 1px solid var(--line); }
-.notif-foot button { width: 100%; min-height: 40px; border: 0; border-radius: 6px; background: var(--blue-soft); color: var(--blue-text); font-size: 13.5px; font-weight: 700; }
-.notif-foot button:hover { filter: brightness(1.1); }
+.notif-foot button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 40px; border: 0; border-radius: 6px; background: var(--blue-soft); color: var(--blue-text); font-size: 13.5px; font-weight: 700; }
+.notif-foot button svg { width: 16px; height: 16px; }
+.notif-foot button:not(:disabled):hover { filter: brightness(1.1); }
+.notif-foot button:disabled { background: transparent; color: var(--muted); opacity: .6; cursor: default; }
 @media (max-width: 900px) {
   .notif { inset: auto 0 0; width: 100%; max-height: 84dvh; border-width: 1px 0 0; border-radius: 18px 18px 0 0; }
   .notif::backdrop { background: #050a12a8; }

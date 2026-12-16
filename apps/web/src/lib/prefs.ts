@@ -12,6 +12,24 @@ const BELL_SEEN = 'alfredos.sino.visto';
 export const bellSeenAt = () => Number(read(BELL_SEEN)) || 0;
 export const setBellSeenAt = (at: number) => write(BELL_SEEN, String(at));
 
+const BELL_CLEARED = 'alfredos.sino.limpas';
+/** Bem acima das 500 mensagens que a caixa carrega, para uma limpa nunca voltar, sem a lista crescer para sempre. */
+const BELL_CLEARED_LIMIT = 2000;
+
+/** Ids das mensagens tiradas do sino pelo botão Limpar. */
+export function bellCleared(): Set<string> {
+  try {
+    const ids = JSON.parse(read(BELL_CLEARED) ?? '[]');
+    return new Set(Array.isArray(ids) ? ids : []);
+  } catch { return new Set(); }
+}
+
+export function addBellCleared(ids: string[]): Set<string> {
+  const next = [...new Set([...bellCleared(), ...ids])].slice(-BELL_CLEARED_LIMIT);
+  write(BELL_CLEARED, JSON.stringify(next));
+  return new Set(next);
+}
+
 export const widgetDetails = () => read(WIDGET_DETAILS) === '1';
 export const setWidgetDetails = (on: boolean) => write(WIDGET_DETAILS, on ? '1' : '0');
 

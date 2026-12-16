@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { useNavigate } from 'react-router';
 import { LABELS, bellFeed, dayLabel, newSince, sourceOf, timeLabel, type BotKey, type Msg } from '../lib/model';
-import { bellSeenAt, setBellSeenAt } from '../lib/prefs';
-import { pathFor } from '../lib/routes';
+import { addBellCleared, bellCleared, bellSeenAt, setBellSeenAt } from '../lib/prefs';
 import { MessageLink } from './MessageLink';
 import { Badge, DashEmpty, FeatureCardContent, Icon } from './ui';
 
@@ -11,12 +9,14 @@ const PANEL_LIMIT = 30;
 
 /**
  * Sino com tudo o que os Alfredos publicam. O número some ao abrir o painel; a etiqueta "Nova" fica até a
- * mensagem ser lida. O que já foi visto fica guardado neste aparelho.
+ * mensagem ser lida. Limpar esvazia só o sino: lidas ou não, elas continuam em Mensagens. O que já foi visto e o que
+ * foi limpo ficam guardados neste aparelho.
  */
 export function useNotifications(messages: Msg[]) {
   const [open, setOpen] = useState(false);
   const [seenAt, setSeenAt] = useState(bellSeenAt);
-  const feed = bellFeed(messages);
+  const [cleared, setCleared] = useState(bellCleared);
+  const feed = bellFeed(messages, cleared);
   const latest = feed[0]?.at.valueOf() ?? 0;
 
   // Com o painel aberto, o que chega já conta como visto.
@@ -26,7 +26,14 @@ export function useNotifications(messages: Msg[]) {
     setSeenAt(latest);
   }, [open, latest, seenAt]);
 
-  return { open, feed, count: newSince(feed, seenAt), show: () => setOpen(true), close: () => setOpen(false) };
+  return {
+    open,
+    feed,
+    count: newSince(feed, seenAt),
+    show: () => setOpen(true),
+    close: () => setOpen(false),
+    clear: (ids: string[]) => setCleared(addBellCleared(ids))
+  };
 }
 
 type Notifications = ReturnType<typeof useNotifications>;
@@ -45,12 +52,20 @@ export const bellLabel = (count: number) => (count ? `Notificações: ${count} $
 /** Rodapé do card. No jogo, a loja já aparece embaixo do preço; no alerta, o projeto já é o título. */
 const footText = (m: Msg) => [m.kind === 'game' || m.bot === 'security' ? '' : sourceOf(m), `${dayLabel(m.at)} · ${timeLabel(m.at)}`].filter(Boolean).join(' · ');
 
-function PanelBody({ feed, close, bots }: { feed: Msg[]; close: () => void; bots: BotKey[] }) {
-  const navigate = useNavigate();
+function PanelBody({ feed, close, clear, bots }: Pick<Notifications, 'feed' | 'close' | 'clear'> & { bots: BotKey[] }) {
   const list = useRef<HTMLDivElement>(null);
   const [bot, setBot] = useState<BotKey | null>(null);
-  const shown = feed.filter((m) => !bot || m.bot === bot).slice(0, PANEL_LIMIT);
-  const pick = (next: BotKey | null) => { setBot(next); list.current?.scrollTo({ top: 0 }); };
+  const [justCleared, setJustCleared] = useState(false);
+  const matching = feed.filter((m) => !bot || m.bot === bot);
+  const shown = matching.slice(0, PANEL_LIMIT);
+  const pick = (next: BotKey | null) => { setBot(next); setJustCleared(false); list.current?.scrollTo({ top: 0 }); };
+  const clearAll = () => {
+    clear(matching.map((m) => m.id));
+    setJustCleared(true);
+    // Com o sino vazio o botão fica desligado; o foco vai para a lista em vez de se perder.
+    list.current?.focus();
+    list.current?.scrollTo({ top: 0 });
+  };
 
   return (
     <div className="notif-box">
@@ -66,8 +81,8 @@ function PanelBody({ feed, close, bots }: { feed: Msg[]; close: () => void; bots
           ))}
         </div>
       )}
-      <div ref={list} className="notif-list">
-        {shown.length === 0 && <DashEmpty icon="i-bell" title="Nada por aqui ainda" text={`Quando ${bot ? `o Alfredo ${LABELS[bot]}` : 'um Alfredo'} publicar algo, aparece aqui.`} />}
+      <div ref={list} className="notif-list" tabIndex={-1}>
+        {shown.length === 0 && <DashEmpty icon="i-bell" title={justCleared ? 'Tudo limpo' : 'Nada por aqui'} text={`Quando ${bot ? `o Alfredo ${LABELS[bot]}` : 'um Alfredo'} publicar algo, aparece aqui.`} />}
         {shown.map((m) => (
           <MessageLink key={m.id} m={m} onOpen={close} className={`feature-card bot-${m.bot}${m.read ? ' seen' : ''}`}>
             <FeatureCardContent m={m} priced isNew={!m.read} foot={<><Badge bot={m.bot} size="sm" /><span>{footText(m)}</span></>} />
@@ -75,15 +90,15 @@ function PanelBody({ feed, close, bots }: { feed: Msg[]; close: () => void; bots
         ))}
       </div>
       <footer className="notif-foot">
-        <button type="button" onClick={() => { close(); navigate(pathFor(bot ?? 'all')); window.scrollTo({ top: 0, behavior: 'instant' }); }}>
-          {bot ? `Ver tudo do ${LABELS[bot]}` : 'Ver todas as mensagens'}
+        <button type="button" disabled={matching.length === 0} onClick={clearAll}>
+          <Icon name="i-trash" />{bot ? `Limpar notificações do ${LABELS[bot]}` : 'Limpar notificações'}
         </button>
       </footer>
     </div>
   );
 }
 
-export function NotificationsPanel({ open, feed, close, bots }: Notifications & { bots: BotKey[] }) {
+export function NotificationsPanel({ open, feed, close, clear, bots }: Notifications & { bots: BotKey[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -98,7 +113,7 @@ export function NotificationsPanel({ open, feed, close, bots }: Notifications & 
   return (
     <dialog ref={dialog} className="notif" aria-labelledby="notif-title" onClick={outside} onClose={close}
       onCancel={(event) => { event.preventDefault(); close(); }}>
-      {open && <PanelBody feed={feed} close={close} bots={bots} />}
+      {open && <PanelBody feed={feed} close={close} clear={clear} bots={bots} />}
     </dialog>
   );
 }

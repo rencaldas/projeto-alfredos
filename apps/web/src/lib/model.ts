@@ -307,9 +307,9 @@ export function shelves(visible: Msg[], pinned: Set<string>, { splitWishlist = f
 export const unreadCount = (all: Msg[], bot?: BotKey) =>
   all.filter((m) => !m.read && !m.archived && !m.expired && (!bot || m.bot === bot)).length;
 
-/** Tudo o que aparece no sino, de qualquer Alfredo, do mais novo para o mais antigo. */
-export const bellFeed = (all: Msg[]): Msg[] =>
-  all.filter((m) => !m.archived && !m.expired).sort((a, b) => b.at.valueOf() - a.at.valueOf());
+/** Tudo o que aparece no sino, de qualquer Alfredo, do mais novo para o mais antigo, menos o que você limpou. */
+export const bellFeed = (all: Msg[], cleared: ReadonlySet<string> = new Set()): Msg[] =>
+  all.filter((m) => !m.archived && !m.expired && !cleared.has(m.id)).sort((a, b) => b.at.valueOf() - a.at.valueOf());
 
 /** Quantas chegaram depois da última vez que o painel foi aberto e ainda não foram lidas. */
 export const newSince = (feed: Msg[], seenAt: number) => feed.filter((m) => !m.read && m.at.valueOf() > seenAt).length;

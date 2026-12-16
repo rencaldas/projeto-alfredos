@@ -128,6 +128,12 @@ describe('sino de notificações', () => {
     expect(feed.map((m) => m.id)).toEqual(['promocao', 'vaga-lida', 'relatorio', 'noticia']);
   });
 
+  it('não traz de volta o que foi limpo, e a caixa continua com a mensagem', () => {
+    const all = msgs(row({ id: 'nova', published_at: at(11) }), row({ id: 'limpa', published_at: at(10), read_at: NOW.toISOString() }));
+    expect(bellFeed(all, new Set(['limpa'])).map((m) => m.id)).toEqual(['nova']);
+    expect(visibleMessages(all, view()).map((m) => m.id)).toEqual(['nova', 'limpa']);
+  });
+
   it('conta as não lidas que chegaram depois da última visita', () => {
     expect(newSince(feed, 0)).toBe(3);
     expect(newSince(feed, Date.parse(at(9)))).toBe(1);
