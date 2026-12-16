@@ -31,6 +31,11 @@ O push precisa do `android/app/google-services.json` do Firebase, que também n�
 
 No app, os links `alfredos://m/{id}` abrem a mensagem, o botão voltar fecha o cartão aberto e depois volta de tela, e o backup do Android fica desligado para a sessão não sair do aparelho.
 
+## iPhone (pela Tela de Início)
+
+O iPhone não instala APK. A pessoa abre o site no Safari, toca em Compartilhar → **Adicionar à Tela de Início** e entra com a conta dela pelo ícone novo.
+Aberto assim, o site usa o mesmo layout do app Android (`appLayout` em `src/lib/native.ts`). Avisos, widgets, digital e vibração continuam só no Android (`isNative`).
+
 ## Configuração
 
 A URL do projeto e a chave publicável ficam em `src/config.ts`. A chave publicável pode ir para o navegador, porque o acesso aos dados depende do login e das regras RLS.

@@ -4,10 +4,11 @@ import { BrowserRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';
 import { ConfirmProvider, ToastProvider } from './components/ui';
-import { isNative } from './lib/native';
+import { appLayout, isIosApp, isNative } from './lib/native';
 import './styles.css';
 
-if (isNative) document.documentElement.classList.add('native');
+if (appLayout) document.documentElement.classList.add('native');
+if (isIosApp) document.documentElement.classList.add('ios-app');
 
 if (import.meta.env.PROD && !isNative && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });

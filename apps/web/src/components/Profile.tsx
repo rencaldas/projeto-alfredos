@@ -8,7 +8,7 @@ import {
 } from '../lib/profile';
 import { useAddPosts, useProfile, useRemovePost, useSaveProfile } from '../lib/profileData';
 import { APPLICATIONS_PATH, pathFor } from '../lib/routes';
-import { isNative } from '../lib/native';
+import { appLayout } from '../lib/native';
 import { projectCover, type ProjectCover } from '../lib/projects';
 import { Avatar } from './Avatar';
 import { Carousel } from './Carousel';
@@ -621,7 +621,7 @@ export function Profile({ messages }: { messages: Msg[] }) {
     { id: 'perfil-jogos', label: 'Jogos', icon: 'i-game', accent: '#ff4fa8', note: data.steam ? plural(data.steam.data.games.length, 'jogo recente', 'jogos recentes') : 'Steam e ofertas' }
   ];
   return (
-    <div className={`profile${isNative ? ' is-native' : ''}`}>
+    <div className={`profile${appLayout ? ' is-native' : ''}`}>
       <Hero data={data} messages={messages} onEdit={openEditor} />
       <div ref={editor} className="profile-editor-slot">{editing && <ProfileEditor profile={data.profile} onClose={() => setEditing(false)} />}</div>
       <SectionNav items={nav} />
