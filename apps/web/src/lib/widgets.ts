@@ -1,18 +1,25 @@
-import { BOT_KEYS, LABELS, alertCount, isAlertGroup, unreadCount, type BotKey, type Msg } from './model';
+import { BOT_KEYS, LABELS, alertCount, bellFeed, isAlertGroup, newSince, type BotKey, type Msg } from './model';
 import { messagePath, pathFor } from './routes';
 
 export interface WidgetItem { id: string; bot: BotKey; title: string; at: string; link: string }
 export interface WidgetGame { id: string; title: string; store: string; url: string | null; image: string | null; endsAt: string | null }
-export interface WidgetSnapshot {
+/** `ids`, `recent` e `details` deixam o Android somar um push ou tirar uma lida com o app fechado (BotNews.java). */
+interface WidgetDigest {
   counts: Record<BotKey, number>;
   total: number;
   line: string;
-  items: WidgetItem[];
-  game: WidgetGame | null;
-  /** Os três abaixo deixam o Android somar um push ou tirar uma lida com o app fechado (BotNews.java). */
   ids: Record<BotKey, string[]>;
   recent: Record<BotKey, WidgetItem[]>;
   details: boolean;
+}
+/** O que o sino deste aparelho já mostrou e o que foi limpo nele. */
+export interface BellState { seenAt: number; cleared: ReadonlySet<string> }
+/** As não lidas, para a Caixa de entrada e o Resumo. */
+export interface WidgetSnapshot extends WidgetDigest {
+  items: WidgetItem[];
+  game: WidgetGame | null;
+  /** Só as novas do sino, para as novidades de cada Alfredo na tela de bloqueio. */
+  bell: WidgetDigest;
   /** Os Alfredos que esta conta tem: o Android esconde a linha dos outros. */
   bots: BotKey[];
 }
@@ -41,12 +48,26 @@ function aLine(total: number, counts: Record<BotKey, number>): string {
   return `${total === 1 ? '1 novidade' : `${total} novidades`}: ${parts.join(', ')}.`;
 }
 
-export function buildWidgetSnapshot(messages: Msg[], details: boolean, bots: BotKey[] = BOT_KEYS): WidgetSnapshot {
-  const counts = perBot((bot) => unreadCount(messages, bot));
-  const total = BOT_KEYS.reduce((sum, bot) => sum + counts[bot], 0);
-  const unread = messages
-    .filter((m) => !m.read && !m.archived && !m.expired)
-    .sort((a, b) => b.at.valueOf() - a.at.valueOf());
+/** `list` vem da mais nova para a mais antiga. */
+function digest(list: Msg[], details: boolean): WidgetDigest {
+  const byBot = perBot((bot) => list.filter((m) => m.bot === bot));
+  const counts = perBot((bot) => byBot[bot].length);
+  return {
+    counts,
+    total: list.length,
+    line: aLine(list.length, counts),
+    ids: perBot((bot) => byBot[bot].map((m) => m.id)),
+    recent: perBot((bot) => byBot[bot].slice(0, MAX_ITEMS).map((m) => toItem(m, details))),
+    details
+  };
+}
+
+const NEVER_OPENED: BellState = { seenAt: 0, cleared: new Set() };
+
+export function buildWidgetSnapshot(messages: Msg[], details: boolean, bots: BotKey[] = BOT_KEYS, bell = NEVER_OPENED): WidgetSnapshot {
+  const unread = bellFeed(messages).filter((m) => !m.read);
+  const summary = digest(unread, details);
+  const { counts } = summary;
   const grouped = new Set<BotKey>();
   const items: WidgetItem[] = [];
   for (const m of unread) {
@@ -65,16 +86,12 @@ export function buildWidgetSnapshot(messages: Msg[], details: boolean, bots: Bot
     .filter((m) => m.kind === 'game' && !m.archived && !m.expired && m.p.offer !== 'discount')
     .sort((a, b) => b.at.valueOf() - a.at.valueOf())[0];
   return {
-    counts,
-    total,
-    line: aLine(total, counts),
+    ...summary,
     items,
     game: game
       ? { id: game.id, title: game.title, store: game.p.store ?? '', url: game.p.url ?? null, image: game.p.thumbnail ?? null, endsAt: game.p.ends_at ?? null }
       : null,
-    ids: perBot((bot) => unread.filter((m) => m.bot === bot).map((m) => m.id)),
-    recent: perBot((bot) => unread.filter((m) => m.bot === bot).slice(0, MAX_ITEMS).map((m) => toItem(m, details))),
-    details,
+    bell: digest(newSince(bellFeed(messages, bell.cleared), bell.seenAt), details),
     bots
   };
 }

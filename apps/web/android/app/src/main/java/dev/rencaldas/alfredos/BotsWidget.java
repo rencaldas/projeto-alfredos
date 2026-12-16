@@ -7,7 +7,7 @@ import android.view.View;
 import android.widget.RemoteViews;
 import org.json.JSONObject;
 
-/** Uma linha por Alfredo: quantas mensagens novas e qual é a última. Também pode ficar na tela de bloqueio. */
+/** Uma linha por Alfredo: quantas novas no sino e qual é a última. Também pode ficar na tela de bloqueio. */
 public class BotsWidget extends AppWidgetProvider {
 
     @Override
@@ -41,16 +41,17 @@ public class BotsWidget extends AppWidgetProvider {
     static RemoteViews build(Context context) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_bots);
         JSONObject snapshot = WidgetStore.snapshot(context);
+        JSONObject bell = BotNews.bell(snapshot);
         for (String bot : Widgets.BOTS) {
             views.setViewVisibility(Widgets.cellId(bot), BotNews.allowed(snapshot, bot) ? View.VISIBLE : View.GONE);
-            int count = BotNews.count(snapshot, bot);
-            String headline = snapshot != null ? BotNews.headline(snapshot, bot) : "Abra o app para ver";
+            int count = BotNews.count(bell, bot);
+            String headline = snapshot != null ? BotNews.headline(bell, bot) : "Abra o app para ver";
             views.setTextViewText(titleId(bot), headline);
-            views.setTextViewText(timeId(bot), Widgets.shortTime(context, BotNews.latestAt(snapshot, bot)));
+            views.setTextViewText(timeId(bot), Widgets.shortTime(context, BotNews.latestAt(bell, bot)));
             views.setTextViewText(Widgets.countId(bot), Widgets.shortCount(count));
             views.setViewVisibility(Widgets.countId(bot), count > 0 ? View.VISIBLE : View.GONE);
             views.setContentDescription(Widgets.cellId(bot), Widgets.label(bot) + ": " + (count > 0 ? Widgets.news(count) + ". " : "") + headline);
-            views.setOnClickPendingIntent(Widgets.cellId(bot), Widgets.openApp(context, BotNews.route(snapshot, bot)));
+            views.setOnClickPendingIntent(Widgets.cellId(bot), Widgets.openApp(context, BotNews.route(bell, bot)));
         }
         return views;
     }

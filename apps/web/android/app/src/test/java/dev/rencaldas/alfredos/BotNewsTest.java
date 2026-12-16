@@ -103,6 +103,33 @@ public class BotNewsTest {
     }
 
     @Test
+    public void sinoContaSoAsNovasEAcompanhaPushELeitura() throws Exception {
+        JSONObject s = empty(false);
+        BotNews.add(s, "news", "vista", "Já vista no sino", TEN);
+        JSONObject bell = empty(false);
+        bell.remove("items");
+        s.put("bell", bell);
+        assertFalse(BotNews.add(s, "news", "vista", "Já vista no sino", TEN));
+        assertEquals(0, BotNews.total(BotNews.bell(s)));
+        assertTrue(BotNews.add(s, "news", "nova", "Node 26 sai", TEN + HOUR));
+        assertEquals(1, BotNews.count(BotNews.bell(s), "news"));
+        assertEquals(2, BotNews.count(s, "news"));
+        assertEquals("m/nova", BotNews.route(BotNews.bell(s), "news"));
+        assertFalse(bell.has("items"));
+        assertTrue(BotNews.remove(s, Collections.singleton("nova")));
+        assertEquals(0, BotNews.total(BotNews.bell(s)));
+        assertEquals(1, BotNews.total(s));
+    }
+
+    @Test
+    public void semSinoNoResumoValemAsNaoLidas() throws Exception {
+        JSONObject s = empty(false);
+        BotNews.add(s, "game", "g1", "Jogo X", TEN);
+        assertEquals(1, BotNews.total(BotNews.bell(s)));
+        assertEquals(0, BotNews.total(BotNews.bell(null)));
+    }
+
+    @Test
     public void resumoAntigoOuAusenteNaoQuebra() throws Exception {
         assertFalse(BotNews.add(new JSONObject("{\"total\":2}"), "news", "n1", "x", TEN));
         assertEquals(0, BotNews.count(null, "news"));

@@ -135,9 +135,9 @@ describe('sino de notificações', () => {
   });
 
   it('conta as não lidas que chegaram depois da última visita', () => {
-    expect(newSince(feed, 0)).toBe(3);
-    expect(newSince(feed, Date.parse(at(9)))).toBe(1);
-    expect(newSince(feed, Date.parse(at(11)))).toBe(0);
+    expect(newSince(feed, 0)).toHaveLength(3);
+    expect(newSince(feed, Date.parse(at(9))).map((m) => m.id)).toEqual(['promocao']);
+    expect(newSince(feed, Date.parse(at(11)))).toEqual([]);
   });
 });
 

@@ -86,6 +86,23 @@ describe('resumo dos widgets', () => {
     expect(s.recent.news.map((i) => i.id)).toEqual(many.slice(0, 12).map((m) => m.id));
   });
 
+  it('no resumo do sino, entra só o que chegou depois da última visita e não foi limpo', () => {
+    const seenAt = Date.parse('2026-12-11T10:00:00-03:00');
+    const s = buildWidgetSnapshot(all, false, undefined, { seenAt, cleared: new Set(['j1']) });
+    expect(s.bell.ids).toEqual({ game: [], news: [], security: ['s1'], job: [] });
+    expect(s.bell.counts).toEqual({ game: 0, news: 0, security: 1, job: 0 });
+    expect(s.bell.total).toBe(1);
+    expect(s.bell.line).toBe('1 novidade: 1 sentinela.');
+    expect(s.bell.recent.security[0].title).toBe('Alerta do Sentinela');
+    expect(s.total).toBe(4);
+  });
+
+  it('com o sino em dia, a tela de bloqueio não tem novidade mesmo com não lidas', () => {
+    const s = buildWidgetSnapshot(all, false, undefined, { seenAt: NOW.valueOf(), cleared: new Set() });
+    expect(s.bell.total).toBe(0);
+    expect(s.total).toBe(4);
+  });
+
   it('sem novidades, frase de tudo em dia e sem jogo encerrado', () => {
     const s = buildWidgetSnapshot(all.filter((m) => m.id === 'g0' || m.id === 'n2'), false);
     expect(s.total).toBe(0);

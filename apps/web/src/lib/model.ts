@@ -311,8 +311,8 @@ export const unreadCount = (all: Msg[], bot?: BotKey) =>
 export const bellFeed = (all: Msg[], cleared: ReadonlySet<string> = new Set()): Msg[] =>
   all.filter((m) => !m.archived && !m.expired && !cleared.has(m.id)).sort((a, b) => b.at.valueOf() - a.at.valueOf());
 
-/** Quantas chegaram depois da última vez que o painel foi aberto e ainda não foram lidas. */
-export const newSince = (feed: Msg[], seenAt: number) => feed.filter((m) => !m.read && m.at.valueOf() > seenAt).length;
+/** As que chegaram depois da última vez que o painel foi aberto e ainda não foram lidas. */
+export const newSince = (feed: Msg[], seenAt: number): Msg[] => feed.filter((m) => !m.read && m.at.valueOf() > seenAt);
 
 const WEEK_MS = 7 * 86_400_000;
 const HOUR_MS = 3_600_000;
