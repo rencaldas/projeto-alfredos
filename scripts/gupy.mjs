@@ -57,7 +57,7 @@ export async function searchGupyJobs({ term, limit, filters = {}, timeoutMs = DE
       }
 
       if (!response.ok) {
-        const error = new Error(`Gupy respondeu ${response.status} para o termo "${term}".`);
+        const error = new Error(`Gupy respondeu ${response.status}.`);
         error.retryable = response.status === 429 || response.status >= 500;
         throw error;
       }
