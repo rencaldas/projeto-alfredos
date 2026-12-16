@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.dismiss]
 verify_jwt = false
+
+[functions.members]
+verify_jwt = false
