@@ -22,7 +22,9 @@ async function openLink(): Promise<PasswordStep | 'expired' | null> {
   // Os tokens saem do endereço antes de qualquer outra coisa, para não ficarem no histórico.
   window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   if (link.step === 'expired') return 'expired';
-  const { error } = await supabase.auth.setSession({ access_token: link.access_token, refresh_token: link.refresh_token });
+  const { error } = 'token_hash' in link
+    ? await supabase.auth.verifyOtp({ token_hash: link.token_hash, type: link.step })
+    : await supabase.auth.setSession({ access_token: link.access_token, refresh_token: link.refresh_token });
   if (error) return 'expired';
   writeStep(link.step);
   return link.step;

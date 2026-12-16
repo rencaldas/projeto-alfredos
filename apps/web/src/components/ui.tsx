@@ -10,6 +10,15 @@ export const Icon = ({ name }: { name: string }) => (
   <svg aria-hidden="true"><use href={`#${ICONS[name] ?? name}`} /></svg>
 );
 
+export function Switch({ label, hint, on, onToggle }: { label: string; hint?: string; on: boolean; onToggle: () => void }) {
+  return (
+    <div className="setting-switch">
+      <span className="setting-copy"><strong>{label}</strong>{hint && <span>{hint}</span>}</span>
+      <button className="switch" type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle}><span /></button>
+    </div>
+  );
+}
+
 /** Cabeçalho das vitrines do Início. `flag` é o aviso do que pede atenção na vitrine. */
 export function SectionHead({ id, title, note, flag, action }: { id: string; title: string; note: string; flag?: string; action?: ReactNode }) {
   const heading = <h2 id={id}>{title}{flag && <span className="section-flag">{flag}</span>}</h2>;

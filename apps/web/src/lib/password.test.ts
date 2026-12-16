@@ -40,6 +40,12 @@ describe('parseAuthLink', () => {
     expect(parseAuthLink('#access_token=a&refresh_token=r&type=recovery')?.step).toBe('recovery');
   });
 
+  it('lê os links criados em Pessoas, que levam só o código', () => {
+    expect(parseAuthLink('#token_hash=abc&type=invite')).toEqual({ step: 'invite', token_hash: 'abc' });
+    expect(parseAuthLink('#token_hash=abc&type=recovery')).toEqual({ step: 'recovery', token_hash: 'abc' });
+    expect(parseAuthLink('#token_hash=abc&type=email_change')).toBeNull();
+  });
+
   it('reconhece o link vencido', () => {
     expect(parseAuthLink('#error=access_denied&error_code=otp_expired&error_description=x')).toEqual({ step: 'expired' });
   });

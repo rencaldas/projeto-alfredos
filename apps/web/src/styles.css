@@ -697,6 +697,24 @@ html.ios-app :is(input, select, textarea) { font-size: 16px; }
 .settings-card .primary-btn.danger { justify-self: start; }
 @media (max-width: 900px) { .settings { margin-top: 16px; } .settings-card { padding: 16px 14px; } }
 
+.people-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.person-head { display: grid; gap: 4px; min-width: 0; }
+.person-head h2 { overflow-wrap: anywhere; }
+.person-head p { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.person-bots { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
+.person-bots li { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.person-bots .none { color: var(--muted); font-weight: 400; }
+.settings-btn.person-remove { color: var(--red); }
+.settings-btn:disabled { opacity: .5; }
+.person-form { display: grid; gap: 20px; }
+.person-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.person-form .field-box input, .person-link .field-box input { background: var(--canvas); }
+.person-link .field-box input { text-overflow: ellipsis; font-size: 14px; }
+.person-access { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.person-access legend { margin-bottom: 12px; padding: 0; font-size: 15px; font-weight: 700; }
+.person-option { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.person-option input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
+
 .applications { margin-top: 28px; }
 .apps-link { display: inline-flex; align-items: center; text-decoration: none; }
 .funnel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 32px; }
