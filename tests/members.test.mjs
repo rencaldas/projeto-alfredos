@@ -8,7 +8,13 @@ const FRIEND = '00000000-0000-4000-8000-00000000000b';
 const PENDING = '00000000-0000-4000-8000-00000000000c';
 const NEW = '00000000-0000-4000-8000-00000000000d';
 const STEAM = '76561190000000002';
-const OFF = { gamer: 'off', steam_id: null, jornalista: false, sentinela: false, secretario: false };
+const OFF = { gamer: 'off', steam_id: null, jornalista: 'off', jornalista_config: null, sentinela: false, secretario: 'off', secretario_config: null };
+const JOB = { perfil: 'Editor de vídeo há dois anos, usa CapCut.', termos: ['editor de vídeo'], cidade: '', uf: '', ignorar: [] };
+const accounts = (steam, { gamer = false, jornalista = null, secretario = null } = {}) => [
+  { bot: 'gamer', active: gamer, steam_id: steam, settings: null },
+  { bot: 'jornalista', active: Boolean(jornalista), steam_id: null, settings: jornalista },
+  { bot: 'secretario', active: Boolean(secretario), steam_id: null, settings: secretario }
+];
 
 function fakeDeps({ fail = {}, ownerId = OWNER } = {}) {
   const calls = [];
@@ -28,7 +34,11 @@ function fakeDeps({ fail = {}, ownerId = OWNER } = {}) {
       { id: PENDING, email: 'novo@example.test', name: '', confirmed: false }
     ],
     grants: async () => [{ member_id: PENDING, bot: 'gamer' }, { member_id: PENDING, bot: 'jornalista' }],
-    accounts: async () => [{ user_id: FRIEND, steam_id: STEAM, active: true }, { user_id: PENDING, steam_id: null, active: false }],
+    accounts: async () => [
+      { user_id: FRIEND, bot: 'gamer', steam_id: STEAM, active: true, settings: null },
+      { user_id: FRIEND, bot: 'secretario', steam_id: null, active: true, settings: JOB },
+      { user_id: PENDING, bot: 'gamer', steam_id: null, active: false, settings: null }
+    ],
     createLink: call('createLink', () => ({ id: NEW, token_hash: 'codigo' })),
     updateUser: call('updateUser'),
     saveAccess: call('saveAccess'),
@@ -54,8 +64,8 @@ test('members: lista todos menos o dono, com o acesso de cada um', async () => {
   const { status, body } = await send({ op: 'list' });
   assert.equal(status, 200);
   assert.deepEqual(body.people.map((person) => [person.id, person.access]), [
-    [FRIEND, { ...OFF, gamer: 'own', steam_id: STEAM }],
-    [PENDING, { ...OFF, gamer: 'shared', jornalista: true }]
+    [FRIEND, { ...OFF, gamer: 'own', steam_id: STEAM, secretario: 'own', secretario_config: JOB }],
+    [PENDING, { ...OFF, gamer: 'shared', jornalista: 'shared' }]
   ]);
 });
 
@@ -66,9 +76,27 @@ test('members: convite cria a conta, grava os acessos e devolve o código do lin
   assert.deepEqual(deps.calls, [
     ['createLink', 'invite', 'maria@example.test'],
     ['updateUser', NEW, { name: 'Maria' }],
-    ['saveAccess', OWNER, NEW, { shared: [], ownGamer: true, steamId: STEAM }]
+    ['saveAccess', OWNER, NEW, { shared: [], accounts: accounts(STEAM, { gamer: true }) }]
   ]);
   assert.ok(!/maria|codigo|0000/i.test(JSON.stringify(deps.logs)), 'o log não identifica ninguém');
+});
+
+test('members: Secretário próprio leva o perfil da pessoa, e desligado guarda a configuração', async () => {
+  const save = async (access) => {
+    const deps = fakeDeps();
+    const result = await send({ op: 'update', id: FRIEND, email: 'amigo@example.test', name: 'Amigo', access: { ...OFF, ...access } }, deps);
+    return { result, saved: deps.calls.find(([name]) => name === 'saveAccess')?.[3], logs: JSON.stringify(deps.logs) };
+  };
+  const own = await save({ secretario: 'own', secretario_config: JOB, jornalista: 'shared' });
+  assert.deepEqual(own.saved, { shared: ['jornalista'], accounts: accounts(null, { secretario: JOB }) });
+  assert.ok(!/CapCut|vídeo/.test(own.logs), 'o log não leva o perfil');
+
+  const paused = await save({ secretario_config: JOB });
+  assert.deepEqual(paused.saved.accounts[2], { bot: 'secretario', active: false, steam_id: null, settings: JOB });
+
+  assert.equal((await save({ secretario: 'own' })).result.body.error, 'invalid_job_settings');
+  assert.equal((await save({ jornalista: 'own', jornalista_config: { interesses: 'x', assuntos: [] } })).result.body.error, 'invalid_news_settings');
+  assert.equal((await save({ jornalista: true })).result.body.error, 'invalid_access');
 });
 
 test('members: e-mail repetido não vira convite nem troca de e-mail', async () => {
@@ -88,7 +116,7 @@ test('members: editar troca só o que mudou e sempre regrava os acessos', async 
   const deps = fakeDeps();
   const access = { ...OFF, gamer: 'shared', sentinela: true, steam_id: STEAM };
   assert.equal((await send({ op: 'update', id: FRIEND, email: 'amigo@example.test', name: 'Amigo', access }, deps)).status, 200);
-  assert.deepEqual(deps.calls, [['saveAccess', OWNER, FRIEND, { shared: ['gamer', 'sentinela'], ownGamer: false, steamId: STEAM }]]);
+  assert.deepEqual(deps.calls, [['saveAccess', OWNER, FRIEND, { shared: ['gamer', 'sentinela'], accounts: accounts(STEAM) }]]);
 
   const renamed = fakeDeps();
   await send({ op: 'update', id: FRIEND, email: 'outro@example.test', name: '', access }, renamed);
