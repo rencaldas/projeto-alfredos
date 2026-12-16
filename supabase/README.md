@@ -1,6 +1,6 @@
 # Supabase dos Alfredos
 
-Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as mensagens assinadas dos bots e dispara o push, e as funções `device` e `dismiss`, usadas pelo app. O plano completo está em [docs/plano-interface.md](../docs/plano-interface.md) e [docs/plano-app.md](../docs/plano-app.md).
+Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as mensagens assinadas dos bots e dispara o push, e as funções `device`, `dismiss` e `members`, usadas pelo app. O plano completo está em [docs/plano-interface.md](../docs/plano-interface.md) e [docs/plano-app.md](../docs/plano-app.md).
 
 | Caminho | Conteúdo |
 | --- | --- |
@@ -13,12 +13,14 @@ Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as m
 | `migrations/20261214130000_bot_access.sql` | Compartilhamento por Alfredo, com RLS para mensagens e execuções, estado e candidaturas próprios por usuário, além de `my_bot_access()` para a interface. |
 | `migrations/20261215120000_opinioes.sql` | Opinião (👍/👎 e motivo, nas vagas) em `message_state`; `set_message_vote` para o app, só em notícias, vagas e jogos; `bot_feedback`, só para `service_role`, com as opiniões do dono; a visão `inbox` ganha `vote` e `vote_reason`. |
 | `migrations/20261215180000_bot_accounts.sql` | Contas com um Gamer próprio (`bot_accounts`: usuário, SteamID64 e se está ativa), sem acesso pelo app; `my_bot_access()` deixa de tratar essas contas como dono. |
+| `migrations/20261216120000_pessoas.sql` | `set_member_access`, só para `service_role`, grava de uma vez os acessos de uma pessoa; com o Gamer próprio desligado, as mensagens antigas dele somem para ela sem serem apagadas. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC, núcleo da ingestão, push pelo FCM v1 e núcleos de `device` e `dismiss`. Não dependem de Deno e são testados no Node. |
 | `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get`, `state_put`, `feedback_get` e `accounts_get` dos bots, com `account` opcional para gravar na conta de quem está em `bot_accounts` (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
 | `functions/device/` | Chamada pelo Android direto da notificação, com o token e a chave do aparelho: `preview` devolve o texto completo e `state` marca como lida ou salva. |
 | `functions/dismiss/` | Chamada pelo app depois de ler ou arquivar: confere a sessão e manda ao celular só os ids, para a notificação sumir. |
+| `functions/members/` | Tela Pessoas do app: lista, convida, edita e remove usuários e escolhe os Alfredos de cada um. Só responde à sessão de `ALFREDOS_OWNER_ID`. |
 
-Todas usam `verify_jwt = false` (ver `config.toml`): a `ingest` confere a assinatura HMAC, a `device` confere a chave do aparelho e a `dismiss` confere a sessão com `auth.getUser`.
+Todas usam `verify_jwt = false` (ver `config.toml`): a `ingest` confere a assinatura HMAC, a `device` confere a chave do aparelho, e a `dismiss` e a `members` conferem a sessão com `auth.getUser`.
 
 ### Push
 
@@ -70,6 +72,20 @@ O segredo de ingestão nunca vai para o repositório nem para o app.
 1. Aplicar `20261213120000_estado_e_candidaturas.sql`.
 2. Publicar de novo a função `ingest`, que passa a aceitar `state_get`, `state_put` e o campo `application_deadline` das vagas.
 3. Só então fazer o merge dos bots e dos workflows. Ao contrário, os bots falham ao ler o estado (422) e o app falha ao ler a visão `inbox` sem as colunas novas.
+
+### Gerenciar pessoas pelo app
+
+O dono vê o botão **Pessoas** à esquerda da engrenagem, no site e no Android. Lá ele convida, edita, remove e escolhe os Alfredos de cada pessoa. O Gamer pode ser próprio (com a Steam da pessoa) ou o mesmo do dono; os outros são sempre os do dono.
+
+O convite não manda e-mail: o app mostra um link para copiar, que vale uma vez e vence no prazo de Authentication → Providers → Email → Email OTP Expiration.
+
+Para publicar, nesta ordem:
+
+1. Aplicar `20261216120000_pessoas.sql`.
+2. Publicar a função `members` com `verify_jwt = false`. Ela usa os secrets que já existem.
+3. Publicar o app. O site precisa sair antes do primeiro convite, porque é ele que abre o link.
+
+As seções abaixo, com SQL, continuam valendo para fazer o mesmo à mão.
 
 ### Links de convite e de senha
 
