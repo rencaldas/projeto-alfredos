@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'rea
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Category, type Msg } from '../lib/model';
-import { isNative, tapFeedback } from '../lib/native';
+import { appLayout, isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { useProfile } from '../lib/profileData';
 import { PROFILE_PATH, listPath, pathFor } from '../lib/routes';
@@ -42,7 +42,7 @@ export function Shell({ category, activeBot = null, messages, allowedBots, isOwn
   };
   const pickBot = (bot: BotKey) => showBot(bot === currentBot ? null : bot);
   const tabActive = (key: Tab) => key === category || (key === 'all' && isBot(category));
-  const dock = isNative && showBots;
+  const dock = appLayout && showBots;
   const bell = useNotifications(messages);
   const me = useProfile(isOwner).data;
   const photo = <Avatar src={me?.github?.data.avatar} name="" className="nav-avatar" fallback={<Icon name="profile" />} />;
@@ -111,7 +111,7 @@ export function Shell({ category, activeBot = null, messages, allowedBots, isOwn
       </header>
 
       <main ref={main} className={`content${dock ? ' has-dock' : ''}`} id="main">
-        <nav className="bot-row" aria-label="Alfredos" hidden={!showBots || isNative}>
+        <nav className="bot-row" aria-label="Alfredos" hidden={!showBots || appLayout}>
           {allowedBots.map((key) => {
             const pool = messages.filter((m) => !m.archived && m.bot === key);
             const unread = unreadCount(messages, key);

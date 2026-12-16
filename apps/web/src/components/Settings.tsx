@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import type { BotAccess } from '../lib/data';
 import { biometricAvailable, disableBiometricLogin, enableBiometricLogin } from '../lib/biometric';
-import { isNative, onAppResume } from '../lib/native';
+import { isIosApp, isNative, onAppResume } from '../lib/native';
 import {
   githubLockScreen, githubUser, isGithubUser, normalizeGithubUser, setGithubLockScreen, setGithubUser, setWidgetDetails, widgetDetails
 } from '../lib/prefs';
@@ -377,7 +377,7 @@ export function Settings({ access, theme, onToggleTheme, onSignOut, onWidgetsCha
         </section>
       )}
 
-      {!isNative && (
+      {!isNative && !isIosApp && (
         <section className="settings-card" aria-labelledby="ajustes-app">
           <h2 id="ajustes-app">No celular</h2>
           <p className="settings-hint settings-hint-flat">Widgets, entrada com a digital e as novidades na tela de bloqueio são recursos do Android: os ajustes deles aparecem aqui quando você abre o app Alfredos no celular.</p>

@@ -647,6 +647,10 @@ html.native .content { touch-action: pan-y pinch-zoom; }
 .toast-action { padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: #9fd0ff; font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .toast-action:active { background: #ffffff1f; }
 html.native .toast { bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
+/* iPhone com o site instalado: com o celular deitado não há dock, então os Alfredos continuam no topo. */
+@media (max-width: 900px) { html.ios-app .topbar.show-bots .nav-bots { display: none; } }
+/* Abaixo de 16px, o iOS dá zoom na tela ao tocar no campo. */
+html.ios-app :is(input, select, textarea) { font-size: 16px; }
 
 @media (pointer: coarse) { html { overscroll-behavior-y: contain; } }
 

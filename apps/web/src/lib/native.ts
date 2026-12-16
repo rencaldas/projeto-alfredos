@@ -6,6 +6,14 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 
 export const isNative = Capacitor.isNativePlatform();
 
+/** O site instalado na Tela de Início do iPhone. `standalone` em `navigator` só existe no Safari da Apple. */
+export const isIosHomeApp = (nav: { userAgent: string; standalone?: boolean }) => nav.standalone === true && /iPhone|iPod/.test(nav.userAgent);
+
+export const isIosApp = !isNative && typeof navigator !== 'undefined' && isIosHomeApp(navigator);
+
+/** Só o visual de app (dock dos Alfredos, destaques que deslizam). Para recursos do Android, use `isNative`. */
+export const appLayout = isNative || isIosApp;
+
 export function routeFromDeepLink(url: string): string | null {
   let parsed: URL;
   try {

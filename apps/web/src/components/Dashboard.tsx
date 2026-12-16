@@ -6,7 +6,7 @@ import {
   mediaUrl, timeLabel, type BotKey, type BotRun, type DashSection, type Msg
 } from '../lib/model';
 import { messagePath, pathFor } from '../lib/routes';
-import { isNative } from '../lib/native';
+import { appLayout } from '../lib/native';
 import { BotArtwork, Badge, DashEmpty, DealTag, FeatureCardContent, GameCover, Icon, SectionHead, Thumb, TileContent } from './ui';
 import { Carousel } from './Carousel';
 import { MessageLink } from './MessageLink';
@@ -162,7 +162,7 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
   };
 
   return (
-    <div className={`dashboard${isNative ? ' is-native' : ''}`}>
+    <div className={`dashboard${appLayout ? ' is-native' : ''}`}>
       {DASH_SECTIONS
         .filter((key) => (key !== 'wishlist' || allowedBots.includes('game')) && (key !== 'applications' || allowedBots.includes('job')))
         .map((key) => <Fragment key={key}>{sections[key]}</Fragment>)}
