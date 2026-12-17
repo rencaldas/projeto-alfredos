@@ -39,7 +39,7 @@ const deps = {
     return data ?? [];
   },
   async accounts() {
-    const { data, error } = await supabase.from('bot_accounts').select('user_id, steam_id, active').eq('bot', 'gamer');
+    const { data, error } = await supabase.from('bot_accounts').select('user_id, bot, active, steam_id, settings');
     if (error) throw error;
     return data ?? [];
   },
@@ -56,9 +56,9 @@ const deps = {
     });
     if (error) throw error;
   },
-  async saveAccess(owner: string, member: string, access: { shared: string[]; ownGamer: boolean; steamId: string | null }) {
-    const { error } = await supabase.rpc('set_member_access', {
-      p_owner: owner, p_member: member, p_shared: access.shared, p_own_gamer: access.ownGamer, p_steam_id: access.steamId
+  async saveAccess(owner: string, member: string, access: { shared: string[]; accounts: object[] }) {
+    const { error } = await supabase.rpc('set_member_bots', {
+      p_owner: owner, p_member: member, p_shared: access.shared, p_accounts: access.accounts
     });
     if (error) throw error;
   },

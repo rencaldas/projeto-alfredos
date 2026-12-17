@@ -3,6 +3,7 @@ import { parseFeed, safeImageUrl, summarizeHtml } from './feeds.mjs';
 
 const USER_AGENT = 'Projeto Alfredo GitHub Actions News Bot';
 const FETCH_TIMEOUT_MS = 20000;
+const BING_NEWS = 'https://www.bing.com/news/search';
 const HACKER_NEWS_API = 'https://hn.algolia.com/api/v1/search';
 
 export async function loadNoticiasConfig(filePath) {
@@ -44,7 +45,9 @@ async function fetchSource(fonte, config, now) {
 
   const items = fonte.tipo === 'hackernews'
     ? await fetchHackerNews(fonte, since)
-    : await fetchFeed(fonte);
+    : fonte.tipo === 'assunto'
+      ? await fetchTopic(fonte)
+      : await fetchFeed(fonte);
 
   return items
     .filter((item) => item.title && item.link && item.publishedAt && item.publishedAt >= since && item.publishedAt <= now)
@@ -54,7 +57,7 @@ async function fetchSource(fonte, config, now) {
       ...item,
       link: stripTracking(item.link),
       summary: stripFeedBoilerplate(item.summary),
-      source: fonte.nome,
+      source: item.source ?? fonte.nome,
       id: newsId(item)
     }));
 }
@@ -62,6 +65,30 @@ async function fetchSource(fonte, config, now) {
 async function fetchFeed(fonte) {
   const xml = await fetchText(fonte.url);
   return parseFeed(xml, { summaryLimit: 600 });
+}
+
+/** Busca de notícias do Bing por assunto, para quem não segue sites fixos. */
+async function fetchTopic(fonte) {
+  const params = new URLSearchParams({ q: fonte.assunto, format: 'rss', mkt: 'pt-BR', cc: 'BR', setlang: 'pt-BR', qft: 'sortbydate="1"' });
+  return parseTopicFeed(await fetchText(`${BING_NEWS}?${params}`));
+}
+
+/** O link do Bing passa por um redirecionador: fica só o endereço da notícia, e a fonte é o site dela. */
+export function parseTopicFeed(xml) {
+  return parseFeed(xml, { summaryLimit: 600 }).flatMap((item) => {
+    const link = articleUrl(item.link);
+    return link ? [{ ...item, id: link, link, source: new URL(link).hostname.replace(/^www\./, '') }] : [];
+  });
+}
+
+function articleUrl(value) {
+  try {
+    const url = new URL(value);
+    const target = /(^|\.)bing\.com$/.test(url.hostname) ? new URL(url.searchParams.get('url') ?? '') : url;
+    return /^https?:$/.test(target.protocol) && !target.username && !target.password ? target.href : null;
+  } catch {
+    return null;
+  }
 }
 
 async function fetchHackerNews(fonte, since) {

@@ -10,6 +10,9 @@ import { createInbox } from './app-inbox.mjs';
 import { buildJobMessage } from './secretario-inbox.mjs';
 import { createStateStore } from './state-store.mjs';
 import { checkJobOpen, loadTracked, recheckTracked, trackJob } from './vaga-aberta.mjs';
+import { searchTramposJobs, withDescription } from './trampos.mjs';
+import { accountsWith, jobConfigFor } from './configuracoes.mjs';
+import { runForAccounts } from './contas.mjs';
 
 const CONFIG_PATH = 'config/vagas.json';
 const LEGACY_HISTORY = '.github/state/secretario-vagas-history.json';
@@ -21,42 +24,51 @@ const PAUSE_BETWEEN_GEMINI_CALLS_MS = 4000;
 
 const geminiApiKey = optionalEnv('ALFREDO_SECRETARIO_GEMINI_API_KEY', process.env.GEMINI_API_KEY);
 const geminiModel = optionalEnv('GEMINI_MODEL', DEFAULT_GEMINI_MODEL);
-const perfil = optionalEnv('ALFREDO_SECRETARIO_PERFIL', '');
+const ownerPerfil = optionalEnv('ALFREDO_SECRETARIO_PERFIL', '');
 const dryRun = boolEnv('ALFREDO_SECRETARIO_DRY_RUN', false);
 const hashKey = optionalEnv('ALFREDO_SECRETARIO_HASH_KEY', optionalEnv('ALFREDO_SECRETARIO_BOT_TOKEN', ''));
 const githubToken = optionalEnv('GITHUB_TOKEN', '');
 
 if (!hashKey) requireEnv('ALFREDO_SECRETARIO_HASH_KEY');
 if (!geminiApiKey) requireEnv('ALFREDO_SECRETARIO_GEMINI_API_KEY');
-if (!perfil) requireEnv('ALFREDO_SECRETARIO_PERFIL');
+if (!ownerPerfil) requireEnv('ALFREDO_SECRETARIO_PERFIL');
 
 console.log(`[Alfredo Secretário] Iniciando busca de vagas. Modelo Gemini: ${geminiModel}.${dryRun ? ' (modo teste)' : ''}`);
 
-const config = await loadVagasConfig(CONFIG_PATH);
-const store = createStateStore('secretario', { dryRun });
-const history = await loadHistory(store, 'vagas-vistas', LEGACY_HISTORY);
-const tracked = loadTracked(await store.load('vagas-publicadas'));
-const usage = dailyUsage(await store.load('uso-gemini'));
 const historyKey = (job) => hashJobId(job.id, hashKey);
 const sourceKey = (job) => `job:${historyKey(job)}`;
 const isOpen = (job) => checkJobOpen(job, { token: githubToken });
 
-const inbox = createInbox('secretario', { dryRun });
-await inbox.startRun();
+const ownerConfig = await loadVagasConfig(CONFIG_PATH);
+await runForAccounts({
+  owner: { config: ownerConfig, perfil: ownerPerfil, legacy: true },
+  others: () => accountsWith(createStateStore('secretario'), (settings) => jobConfigFor(ownerConfig, settings)),
+  run: runAccount
+});
 
-try {
-  const summary = await run();
-  await inbox.finishRun('success', summary);
-} catch (error) {
-  await inbox.finishRun('failure');
-  throw error;
-} finally {
-  await saveHistory(history);
-  if (tracked.needsSave) await store.save('vagas-publicadas', { vagas: tracked.vagas });
-  if (usage.needsSave) await store.save('uso-gemini', { dia: usage.dia, textos: usage.textos });
+async function runAccount({ account, config, perfil, legacy = false }) {
+  const store = createStateStore('secretario', { dryRun, account });
+  const history = await loadHistory(store, 'vagas-vistas', legacy ? LEGACY_HISTORY : undefined);
+  const tracked = loadTracked(await store.load('vagas-publicadas'));
+  const usage = dailyUsage(await store.load('uso-gemini'));
+  const inbox = createInbox('secretario', { dryRun, account });
+  await inbox.startRun();
+
+  try {
+    const summary = await findJobs({ config, perfil, store, history, tracked, usage, inbox });
+    await inbox.finishRun('success', summary);
+  } catch (error) {
+    await inbox.finishRun('failure');
+    throw error;
+  } finally {
+    await saveHistory(history);
+    if (tracked.needsSave) await store.save('vagas-publicadas', { vagas: tracked.vagas });
+    if (usage.needsSave) await store.save('uso-gemini', { dia: usage.dia, textos: usage.textos });
+  }
 }
 
-async function run() {
+async function findJobs(context) {
+  const { config, history, tracked, usage, inbox } = context;
   if (inbox.enabled) {
     const rechecked = await recheckTracked(tracked, { expire: (key) => inbox.expire(key), check: isOpen });
     if (rechecked.checked) {
@@ -64,9 +76,10 @@ async function run() {
     }
   }
 
-  const found = await collectJobs();
+  const found = await collectJobs(config);
   const unseen = filterJobs(found, config).filter((job) => !wasSent(history, historyKey(job)));
-  const toEvaluate = pickBalanced(unseen, config.maxVagasParaAvaliar ?? 40);
+  const toEvaluate = [];
+  for (const job of pickBalanced(unseen, config.maxVagasParaAvaliar ?? 40)) toEvaluate.push(await withDescription(job));
 
   console.log(
     `[Alfredo Secretário] ${found.length} resultado(s) na busca, ${unseen.length} vaga(s) nova(s) após os filtros, ${toEvaluate.length} enviada(s) para avaliação (${countBy(toEvaluate)}).`
@@ -76,7 +89,7 @@ async function run() {
     return { evaluated: 0, published: 0, skipped: 0 };
   }
 
-  const scores = await scoreJobs(toEvaluate);
+  const scores = await scoreJobs(toEvaluate, context);
   const notaMinima = config.notaMinima ?? 7;
   const approved = toEvaluate
     .map((job) => ({ job, ...(scores.get(job.id) ?? { nota: 0, motivo: 'Sem avaliação.' }) }))
@@ -102,13 +115,13 @@ async function run() {
   }
 
   for (const item of detailed) {
-    const texts = await generateTextsSafely(item.job);
+    const texts = await generateTextsSafely(item.job, context.perfil);
     usage.textos += 1;
     usage.needsSave = true;
-    await deliver(buildJobMessage({ ...item, texts }, historyKey(item.job)), item.job);
+    await deliver(buildJobMessage({ ...item, texts }, historyKey(item.job)), item.job, context);
   }
   for (const item of extras) {
-    await deliver(buildJobMessage(item, historyKey(item.job)), item.job);
+    await deliver(buildJobMessage(item, historyKey(item.job)), item.job, context);
   }
 
   console.log('[Alfredo Secretário] Execução concluída.');
@@ -118,8 +131,9 @@ async function run() {
   return { evaluated: toEvaluate.length, published: inbox.stats.created, skipped: good.length - inbox.stats.published };
 }
 
-function searchScopes() {
-  return [{ state: config.local.estado }, { workplaceType: 'remote' }];
+/** Sem cidade, valem só as remotas. */
+function searchScopes(local) {
+  return [...(local ? [{ state: local.estado }] : []), { workplaceType: 'remote' }];
 }
 
 function countBy(jobs) {
@@ -128,21 +142,39 @@ function countBy(jobs) {
   return Object.entries(counts).map(([origin, count]) => `${origin} ${count}`).join(', ') || 'nenhuma';
 }
 
-async function collectJobs() {
-  const [gupy, github] = await Promise.all([collectGupyJobs(), collectGithubJobs()]);
-  if (!gupy.ok && !github.ok) {
-    throw new Error('Todas as buscas de vagas falharam (Gupy e GitHub). Verifique se as APIs mudaram ou estão fora do ar.');
+async function collectJobs(config) {
+  const results = await Promise.all([
+    collectGupyJobs(config),
+    ...(config.repositoriosGithub?.length ? [collectGithubJobs(config)] : []),
+    ...(config.trampos ? [collectTramposJobs(config)] : [])
+  ]);
+  if (!results.some((result) => result.ok)) {
+    throw new Error('Todas as buscas de vagas falharam. Verifique se as APIs mudaram ou estão fora do ar.');
   }
-  return [...gupy.jobs, ...github.jobs];
+  return results.flatMap((result) => result.jobs);
 }
 
-async function collectGupyJobs() {
+async function collectTramposJobs(config) {
+  const jobs = [];
+  let failures = 0;
+  for (const term of config.termosDeBusca) {
+    try {
+      jobs.push(...(await searchTramposJobs({ term })));
+    } catch (error) {
+      failures += 1;
+      console.warn(`[Alfredo Secretário] Busca no trampos.co falhou: ${error.message}`);
+    }
+  }
+  return { ok: failures < config.termosDeBusca.length, jobs };
+}
+
+async function collectGupyJobs(config) {
   const results = [];
   let failures = 0;
 
   for (const term of config.termosDeBusca) {
     try {
-      for (const filters of searchScopes()) {
+      for (const filters of searchScopes(config.local)) {
         results.push(...(await searchGupyJobs({ term, limit: config.resultadosPorTermo ?? 50, filters })));
       }
     } catch (error) {
@@ -157,7 +189,7 @@ async function collectGupyJobs() {
   return { ok: failures < config.termosDeBusca.length, jobs: results };
 }
 
-async function collectGithubJobs() {
+async function collectGithubJobs(config) {
   const repos = config.repositoriosGithub ?? [];
   const results = [];
   let failures = 0;
@@ -172,7 +204,7 @@ async function collectGithubJobs() {
   return { ok: repos.length > 0 && failures < repos.length, jobs: results };
 }
 
-async function scoreJobs(jobs) {
+async function scoreJobs(jobs, { config, store, perfil }) {
   const opinions = opinionsPrompt(await store.opinions(), { subject: 'vagas' });
   const listing = jobs
     .map((job, index) =>
@@ -189,7 +221,7 @@ async function scoreJobs(jobs) {
     .join('\n\n');
 
   const prompt = [
-    'Você é um recrutador técnico experiente ajudando o candidato abaixo a decidir em quais vagas vale a pena se candidatar.',
+    `Você é um ${config.recrutador ?? 'recrutador técnico experiente'} ajudando o candidato abaixo a decidir em quais vagas vale a pena se candidatar.`,
     'Dê uma nota inteira de 0 a 10 de aderência para cada vaga, considerando nesta ordem:',
     '1. Se o candidato cumpre os requisitos obrigatórios com experiência que ESTÁ no perfil. Ferramenta ou tecnologia exigida como central (ex.: em nível avançado) que o perfil não cita derruba a nota para 4 ou menos.',
     '2. Se o nível é compatível com o momento do candidato. Vagas para profissionais experientes, pleno com muitos anos exigidos ou sênior recebem nota baixa.',
@@ -237,18 +269,18 @@ async function scoreJobs(jobs) {
   return scores;
 }
 
-async function generateTextsSafely(job) {
+async function generateTextsSafely(job, perfil) {
   await sleep(PAUSE_BETWEEN_GEMINI_CALLS_MS);
 
   try {
-    return await generateTexts(job);
+    return await generateTexts(job, perfil);
   } catch (error) {
     console.warn(`[Alfredo Secretário] Não foi possível gerar os textos de uma vaga: ${error.message}`);
     return null;
   }
 }
 
-async function generateTexts(job) {
+async function generateTexts(job, perfil) {
   const prompt = [
     `Você é um especialista em recrutamento e escreve textos de candidatura para o candidato abaixo, prontos para colar ${job.source === 'Gupy' ? 'no formulário da vaga na Gupy' : 'na candidatura (formulário, e-mail ou mensagem indicada na vaga)'}.`,
     '',
@@ -322,7 +354,7 @@ async function generateTexts(job) {
   };
 }
 
-async function deliver(message, job) {
+async function deliver(message, job, { inbox, history, tracked }) {
   if (dryRun) {
     console.log(`\n----- [modo teste] ${message.title} · ${message.payload.company} (${message.payload.score}/10)\n${message.payload.reason}`);
     return;

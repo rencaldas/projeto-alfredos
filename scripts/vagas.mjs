@@ -27,6 +27,8 @@ export function matchesLocation(job, local) {
     return true;
   }
 
+  if (!local) return false;
+
   const city = normalizeText(job.city);
   const state = normalizeText(job.state);
   const sameCity = city === normalizeText(local.cidade);

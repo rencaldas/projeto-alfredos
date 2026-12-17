@@ -1,19 +1,67 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { LABELS } from '../lib/model';
 import { useInvitePerson, usePeople, usePersonLink, useRemovePerson, useUpdatePerson, type Person, type PersonLink } from '../lib/people';
-import { NO_ACCESS, accessBots, peopleError, readSteamId, type GamerMode, type PersonAccess } from '../lib/peopleRules';
+import {
+  LIMITS, NO_ACCESS, UFS, accessBots, jobDraft, newsDraft, peopleError, readJob, readNews, readSteamId, type BotMode, type PersonAccess
+} from '../lib/peopleRules';
 import { Badge, Icon, Switch, useConfirm, useToast } from './ui';
 
-const GAMER_OPTIONS: { mode: GamerMode; label: string; hint: string }[] = [
-  { mode: 'off', label: 'Sem acesso', hint: 'O Gamer não aparece para a pessoa.' },
-  { mode: 'own', label: 'Gamer próprio', hint: 'Com a lista de desejos da Steam dela. A sua não aparece.' },
-  { mode: 'shared', label: 'Ver o meu', hint: 'As mesmas mensagens que você, inclusive a sua lista de desejos.' }
-];
-const SHARED: { key: 'jornalista' | 'secretario' | 'sentinela'; label: string; hint: string }[] = [
-  { key: 'jornalista', label: 'Jornalista', hint: 'As mesmas notícias que você recebe.' },
-  { key: 'secretario', label: 'Secretário', hint: 'As suas vagas e os textos de candidatura escritos com o seu perfil.' },
-  { key: 'sentinela', label: 'Sentinela', hint: 'Os alertas dos seus repositórios, inclusive os privados.' }
-];
+type OwnBot = 'gamer' | 'jornalista' | 'secretario';
+const BOT_CHOICES: Record<OwnBot, { label: string; options: { mode: BotMode; label: string; hint: string }[] }> = {
+  gamer: {
+    label: 'Gamer',
+    options: [
+      { mode: 'off', label: 'Sem acesso', hint: 'O Gamer não aparece para a pessoa.' },
+      { mode: 'own', label: 'Gamer próprio', hint: 'Com a lista de desejos da Steam dela. A sua não aparece.' },
+      { mode: 'shared', label: 'Ver o meu', hint: 'As mesmas mensagens que você, inclusive a sua lista de desejos.' }
+    ]
+  },
+  jornalista: {
+    label: 'Jornalista',
+    options: [
+      { mode: 'off', label: 'Sem acesso', hint: 'O Jornalista não aparece para a pessoa.' },
+      { mode: 'own', label: 'Jornalista próprio', hint: 'Notícias dos assuntos dela, escolhidas pelos interesses dela.' },
+      { mode: 'shared', label: 'Ver o meu', hint: 'As mesmas notícias que você recebe.' }
+    ]
+  },
+  secretario: {
+    label: 'Secretário',
+    options: [
+      { mode: 'off', label: 'Sem acesso', hint: 'O Secretário não aparece para a pessoa.' },
+      { mode: 'own', label: 'Secretário próprio', hint: 'Vagas da área dela, com nota e textos de candidatura feitos com o perfil dela.' },
+      { mode: 'shared', label: 'Ver o meu', hint: 'As suas vagas e os textos de candidatura escritos com o seu perfil.' }
+    ]
+  }
+};
+
+function BotChoice({ bot, mode, onPick, children }: { bot: OwnBot; mode: BotMode; onPick: (mode: BotMode) => void; children: ReactNode }) {
+  const { label, options } = BOT_CHOICES[bot];
+  return (
+    <fieldset className="person-access">
+      <legend>{label}</legend>
+      {options.map((option) => (
+        <label key={option.mode} className="person-option">
+          <input type="radio" name={`pessoa-${bot}`} checked={mode === option.mode} onChange={() => onPick(option.mode)} />
+          <span className="setting-copy"><strong>{option.label}</strong><span>{option.hint}</span></span>
+        </label>
+      ))}
+      {mode === 'own' && <div className="person-own">{children}</div>}
+    </fieldset>
+  );
+}
+
+function TextField({ id, label, hint, value, rows, maxLength, placeholder, onChange }: {
+  id: string; label: string; hint: string; value: string; rows: number; maxLength: number; placeholder?: string; onChange: (value: string) => void;
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <span className="field-box"><textarea id={id} rows={rows} maxLength={maxLength} placeholder={placeholder} aria-describedby={`${id}-dica`}
+        value={value} onChange={(event) => onChange(event.target.value)} /></span>
+      <small id={`${id}-dica`}>{hint}</small>
+    </div>
+  );
+}
 
 function PersonForm({ person, onClose, onInvited }: { person?: Person; onClose: () => void; onInvited: (link: PersonLink) => void }) {
   const toast = useToast();
@@ -23,6 +71,8 @@ function PersonForm({ person, onClose, onInvited }: { person?: Person; onClose: 
   const [email, setEmail] = useState(person?.email ?? '');
   const [access, setAccess] = useState<PersonAccess>(person?.access ?? { ...NO_ACCESS, gamer: 'own' });
   const [steam, setSteam] = useState(person?.access.steam_id ?? '');
+  const [news, setNews] = useState(() => newsDraft(person?.access.jornalista_config ?? null));
+  const [job, setJob] = useState(() => jobDraft(person?.access.secretario_config ?? null));
   const [error, setError] = useState('');
   const busy = invite.isPending || update.isPending;
   const change = (next: Partial<PersonAccess>) => setAccess((current) => ({ ...current, ...next }));
@@ -34,7 +84,21 @@ function PersonForm({ person, onClose, onInvited }: { person?: Person; onClose: 
       setError('Use os 17 números do SteamID64 ou o link steamcommunity.com/profiles/…');
       return;
     }
-    const input = { name: name.trim(), email: email.trim().toLowerCase(), access: { ...access, steam_id: steamId ?? null } };
+    const newsRead = readNews(news);
+    const jobRead = readJob(job);
+    if (access.jornalista === 'own' && 'error' in newsRead) { setError(newsRead.error); return; }
+    if (access.secretario === 'own' && 'error' in jobRead) { setError(jobRead.error); return; }
+    // Com o Alfredo desligado, o que estiver pela metade é descartado; o que estiver completo fica guardado.
+    const input = {
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      access: {
+        ...access,
+        steam_id: steamId ?? null,
+        jornalista_config: 'value' in newsRead ? newsRead.value : null,
+        secretario_config: 'value' in jobRead ? jobRead.value : null
+      }
+    };
     setError('');
     try {
       if (person) {
@@ -63,29 +127,54 @@ function PersonForm({ person, onClose, onInvited }: { person?: Person; onClose: 
         </div>
       </div>
 
-      <fieldset className="person-access">
-        <legend>Gamer</legend>
-        {GAMER_OPTIONS.map((option) => (
-          <label key={option.mode} className="person-option">
-            <input type="radio" name="pessoa-gamer" checked={access.gamer === option.mode} onChange={() => change({ gamer: option.mode })} />
-            <span className="setting-copy"><strong>{option.label}</strong><span>{option.hint}</span></span>
-          </label>
-        ))}
-        {access.gamer === 'own' && (
+      <BotChoice bot="gamer" mode={access.gamer} onPick={(gamer) => change({ gamer })}>
+        <div className="field">
+          <label htmlFor="pessoa-steam">SteamID64</label>
+          <span className="field-box"><input id="pessoa-steam" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="76561190000000000" aria-describedby="pessoa-steam-dica"
+            value={steam} onChange={(event) => setSteam(event.target.value)} /></span>
+          <small id="pessoa-steam-dica">O perfil e os detalhes dos jogos precisam estar públicos na Steam. Sem o número, chegam só jogos grátis e promoções gerais.</small>
+        </div>
+      </BotChoice>
+
+      <BotChoice bot="jornalista" mode={access.jornalista} onPick={(jornalista) => change({ jornalista })}>
+        <TextField id="pessoa-interesses" label="O que a pessoa quer acompanhar" rows={3} maxLength={LIMITS.interesses} value={news.interesses}
+          placeholder="Produz vídeos curtos para YouTube e TikTok. Quer saber de mudanças nas plataformas, ferramentas de edição e formas de monetizar."
+          hint="É por este texto que o Jornalista decide o que vale a leitura." onChange={(interesses) => setNews({ ...news, interesses })} />
+        <TextField id="pessoa-assuntos" label="Assuntos para buscar" rows={2} maxLength={700} value={news.assuntos}
+          placeholder="criadores de conteúdo, edição de vídeo, monetização no YouTube"
+          hint={`Separe com vírgula, até ${LIMITS.assuntos}. Assunto específico funciona melhor: só "YouTube" traz muita coisa fora do tema.`} onChange={(assuntos) => setNews({ ...news, assuntos })} />
+      </BotChoice>
+
+      <BotChoice bot="secretario" mode={access.secretario} onPick={(secretario) => change({ secretario })}>
+        <TextField id="pessoa-perfil" label="Perfil profissional" rows={6} maxLength={LIMITS.perfil} value={job.perfil}
+          placeholder="Experiência, ferramentas, formação, resultados e o tipo de vaga que procura."
+          hint="As notas e os textos de candidatura usam só o que estiver aqui. O texto é enviado ao Gemini, do Google: peça para a pessoa revisar e não inclua documentos, telefone nem endereço."
+          onChange={(perfil) => setJob({ ...job, perfil })} />
+        <TextField id="pessoa-termos" label="Vagas para buscar" rows={3} maxLength={1000} value={job.termos}
+          placeholder="produção de conteúdo, social media, editor de vídeo, videomaker, redator"
+          hint={`Separe com vírgula, até ${LIMITS.termos}. Inclua cargos parecidos. A busca é na Gupy e no trampos.co.`} onChange={(termos) => setJob({ ...job, termos })} />
+        <div className="person-place">
           <div className="field">
-            <label htmlFor="pessoa-steam">SteamID64</label>
-            <span className="field-box"><input id="pessoa-steam" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="76561190000000000" aria-describedby="pessoa-steam-dica"
-              value={steam} onChange={(event) => setSteam(event.target.value)} /></span>
-            <small id="pessoa-steam-dica">O perfil e os detalhes dos jogos precisam estar públicos na Steam. Sem o número, chegam só jogos grátis e promoções gerais.</small>
+            <label htmlFor="pessoa-cidade">Cidade</label>
+            <span className="field-box"><input id="pessoa-cidade" type="text" autoComplete="off" maxLength={80} placeholder="Opcional" aria-describedby="pessoa-local-dica" value={job.cidade}
+              onChange={(event) => setJob({ ...job, cidade: event.target.value })} /></span>
           </div>
-        )}
-      </fieldset>
+          <div className="field">
+            <label htmlFor="pessoa-uf">Estado</label>
+            <span className="field-box"><select id="pessoa-uf" aria-describedby="pessoa-local-dica" value={job.uf} onChange={(event) => setJob({ ...job, uf: event.target.value })}>
+              <option value="">–</option>
+              {UFS.map((uf) => <option key={uf}>{uf}</option>)}
+            </select></span>
+          </div>
+          <small id="pessoa-local-dica">Vagas presenciais e híbridas só entram nessa cidade. Sem cidade, só as remotas.</small>
+        </div>
+        <TextField id="pessoa-ignorar" label="Ignorar no título" rows={2} maxLength={1300} value={job.ignorar} placeholder="gerente, coordenador, sênior"
+          hint="Opcional. Vagas com uma destas palavras no título nem são avaliadas." onChange={(ignorar) => setJob({ ...job, ignorar })} />
+      </BotChoice>
 
       <fieldset className="person-access">
-        <legend>Outros Alfredos</legend>
-        {SHARED.map(({ key, label, hint }) => (
-          <Switch key={key} label={label} hint={hint} on={access[key]} onToggle={() => change({ [key]: !access[key] })} />
-        ))}
+        <legend>Sentinela</legend>
+        <Switch label="Ver o meu" hint="Os alertas dos seus repositórios, inclusive os privados." on={access.sentinela} onToggle={() => change({ sentinela: !access.sentinela })} />
       </fieldset>
 
       {error && <p className="auth-error" role="alert">{error}</p>}

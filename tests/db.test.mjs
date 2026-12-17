@@ -382,6 +382,38 @@ test('acesso compartilhado: só os bots autorizados, com estado e candidaturas p
   )), /row-level security/);
 });
 
+test('limpar o sino vale para a conta, não mexe no resto e não toca na mensagem de outro dono', async () => {
+  const db = await freshDatabase();
+  const a = await as(db, 'service_role', null, () => ingest(db, USER_A, 'game:a1'));
+  const b = await as(db, 'service_role', null, () => ingest(db, USER_B, 'game:b1'));
+  const clear = (role, user, ids) => as(db, role, user, async () => (await db.query('select public.clear_bell($1::uuid[]) as n', [ids])).rows[0].n);
+  const inbox = async (user) => (await as(db, 'authenticated', user, () => db.query('select read_at, saved_at, archived_at, bell_cleared_at from public.inbox'))).rows[0];
+
+  await as(db, 'authenticated', USER_A, () => db.query(`select public.set_message_state($1::uuid[], 'saved', true)`, [[a.message_id]]));
+  assert.equal(await clear('authenticated', USER_A, [a.message_id, b.message_id]), 1);
+  const first = await inbox(USER_A);
+  assert.ok(first.bell_cleared_at && first.saved_at);
+  assert.equal(first.read_at, null);
+  assert.equal(first.archived_at, null);
+  assert.equal((await inbox(USER_B)).bell_cleared_at, null);
+
+  await as(db, 'authenticated', USER_A, () => db.query(`select public.set_message_state($1::uuid[], 'read', true)`, [[a.message_id]]));
+  await clear('authenticated', USER_A, [a.message_id]);
+  assert.deepEqual((await inbox(USER_A)).bell_cleared_at, first.bell_cleared_at, 'ler ou limpar de novo mantém a primeira limpeza');
+
+  await assert.rejects(clear('anon', null, [a.message_id]), /permission denied/);
+});
+
+test('limpar o sino: quem recebeu acesso limpa só o próprio sino', async () => {
+  const db = await freshDatabase();
+  const { message_id: id } = await as(db, 'service_role', null, () => ingest(db, USER_A, 'game:a1'));
+  await db.query("insert into public.bot_access (owner_id, member_id, bot) values ($1, $2, 'gamer')", [USER_A, USER_B]);
+  const cleared = (user) => as(db, 'authenticated', user, async () => (await db.query('select bell_cleared_at is not null as ok from public.inbox')).rows[0].ok);
+  await as(db, 'authenticated', USER_B, () => db.query('select public.clear_bell($1::uuid[])', [[id]]));
+  assert.equal(await cleared(USER_B), true);
+  assert.equal(await cleared(USER_A), false);
+});
+
 test('opiniões: o dono vota, muda e desfaz; conta como lida e aparece na caixa', async () => {
   const db = await freshDatabase();
   const { message_id: job } = await as(db, 'service_role', null, () => ingest(db, USER_A, 'job:v1', { bot: 'secretario', kind: 'job', title: 'Vaga', payload: { company: 'Acme' } }));
@@ -445,14 +477,15 @@ test('conta com Gamer próprio: não vira dono, vê só o Gamer e nenhum dos doi
   assert.deepEqual(await access(USER_B), { is_owner: false, bots: [] });
 });
 
-test('bot_accounts: só o servidor lê e grava, só para o Gamer e com SteamID64', async () => {
+test('bot_accounts: só o servidor lê e grava, sem Sentinela e com SteamID64 só no Gamer', async () => {
   const db = await freshDatabase();
   for (const user of [USER_A, USER_B]) {
     await assert.rejects(as(db, 'authenticated', user, () => db.query('select * from public.bot_accounts')), /permission denied/);
     await assert.rejects(as(db, 'authenticated', user, () => db.query('insert into public.bot_accounts (user_id) values ($1)', [user])), /permission denied/);
   }
   const add = (bot, steam) => as(db, 'service_role', null, () => db.query('insert into public.bot_accounts (user_id, bot, steam_id) values ($1, $2, $3)', [USER_B, bot, steam]));
-  await assert.rejects(add('secretario', null), /bot_accounts_bot_valid/);
+  await assert.rejects(add('sentinela', null), /bot_accounts_bot_valid/);
+  await assert.rejects(add('secretario', '76561190000000002'), /bot_accounts_steam_only_gamer/);
   await assert.rejects(add('gamer', 'https://steamcommunity.com/id/x'), /bot_accounts_steam_id_valid/);
   await add('gamer', null);
 });
@@ -483,6 +516,37 @@ test('pessoas: set_member_access troca os acessos de uma vez e só o servidor ch
   await server(['jornalista'], false);
   await assert.rejects(server(['sentinela'], true, 'abc'), /bot_accounts_steam_id_valid/);
   assert.deepEqual(await access(), { is_owner: false, bots: ['jornalista'] }, 'falha no meio não muda nada');
+});
+
+test('pessoas: set_member_bots liga Jornalista e Secretário próprios, com as mensagens de cada um separadas', async () => {
+  const db = await freshDatabase();
+  const account = (bot, active, extra = {}) => ({ bot, active, steam_id: null, settings: null, ...extra });
+  const set = (shared, accounts, member = USER_B) => db.query('select public.set_member_bots($1, $2, $3::text[]::public.bot_name[], $4::jsonb)', [USER_A, member, shared, JSON.stringify(accounts)]);
+  const server = (...args) => as(db, 'service_role', null, () => set(...args));
+  const bots = async () => (await as(db, 'authenticated', USER_B, () => db.query('select is_owner, array_to_json(bots) as bots from public.my_bot_access()'))).rows[0];
+  const keys = async (user) => (await as(db, 'authenticated', user, () => db.query('select source_key from public.inbox order by 1'))).rows.map((row) => row.source_key);
+  const settings = { perfil: 'Editor de vídeo', termos: ['editor'] };
+
+  for (const user of [USER_A, USER_B]) await assert.rejects(as(db, 'authenticated', user, () => set([], [account('gamer', false)])), /permission denied/);
+  await as(db, 'service_role', null, async () => {
+    await ingest(db, USER_A, 'job:dono', { bot: 'secretario', kind: 'job' });
+    await ingest(db, USER_B, 'job:amigo', { bot: 'secretario', kind: 'job' });
+  });
+
+  await server(['jornalista'], [account('gamer', false), account('jornalista', false), account('secretario', true, { settings })]);
+  assert.deepEqual(await bots(), { is_owner: false, bots: ['jornalista', 'secretario'] });
+  assert.deepEqual(await keys(USER_B), ['job:amigo']);
+  assert.deepEqual(await keys(USER_A), ['job:dono']);
+
+  await server(['secretario'], [account('gamer', false), account('secretario', false, { settings })]);
+  assert.deepEqual(await keys(USER_B), ['job:dono']);
+  assert.deepEqual((await db.query("select active, settings from public.bot_accounts where bot = 'secretario'")).rows, [{ active: false, settings }]);
+
+  await assert.rejects(server(['secretario'], [account('gamer', false), account('secretario', true)]), /próprio ou compartilhado/);
+  await assert.rejects(server([], [account('secretario', true)]), /Gamer é obrigatória/);
+  await assert.rejects(server([], [account('gamer', false)], USER_A), /o dono não pode/);
+  await assert.rejects(server([], [account('gamer', false), account('sentinela', true)]), /bot_accounts_bot_valid/);
+  assert.deepEqual(await bots(), { is_owner: false, bots: ['secretario'] }, 'falha no meio não muda nada');
 });
 
 test('pessoas: desligar o Gamer próprio esconde as mensagens dele sem apagar, e religar traz de volta', async () => {

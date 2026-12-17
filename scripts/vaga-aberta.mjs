@@ -1,3 +1,5 @@
+import { fetchTramposJob } from './trampos.mjs';
+
 const USER_AGENT = 'Projeto Alfredo GitHub Actions Secretario Bot';
 const TIMEOUT_MS = 15000;
 const MAX_HTML_BYTES = 800_000;
@@ -9,6 +11,7 @@ export async function checkJobOpen(job, { fetchImpl = fetch, token = '', now = n
   const origin = String(job.id ?? '').split(':')[0];
   try {
     if (origin === 'github') return await githubIssueState(job.id, { fetchImpl, token, timeoutMs });
+    if (origin === 'trampos') return await tramposJobState(job.id, { fetchImpl, timeoutMs });
     if (origin === 'gupy' && job.url) return await gupyJobState(job.url, { fetchImpl, timeoutMs });
   } catch {
     return 'unknown';
@@ -26,6 +29,13 @@ async function githubIssueState(id, { fetchImpl, token, timeoutMs }) {
   if (!response.ok) return 'unknown';
   const issue = await response.json();
   return issue?.state === 'closed' ? 'closed' : issue?.state === 'open' ? 'open' : 'unknown';
+}
+
+/** Vaga encerrada sai da API do trampos.co, que responde 200 com "not_found". */
+async function tramposJobState(id, { fetchImpl, timeoutMs }) {
+  const data = await fetchTramposJob(String(id).split(':')[1], { fetchImpl, timeoutMs });
+  if (data?.status === 'not_found') return 'closed';
+  return data?.opportunity ? 'open' : 'unknown';
 }
 
 async function gupyJobState(url, { fetchImpl, timeoutMs }) {

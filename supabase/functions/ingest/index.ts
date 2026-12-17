@@ -107,10 +107,10 @@ const db = {
     return (data ?? []) as Record<string, unknown>[];
   },
   async getAccounts(bot: string) {
-    const { data, error } = await supabase.from('bot_accounts').select('user_id, steam_id')
+    const { data, error } = await supabase.from('bot_accounts').select('user_id, steam_id, settings')
       .eq('bot', bot).eq('active', true).neq('user_id', ownerId).order('created_at').limit(20);
     if (error) throw error;
-    return (data ?? []).map((row) => ({ account: row.user_id as string, steam_id: row.steam_id as string | null }));
+    return (data ?? []).map((row) => ({ account: row.user_id as string, steam_id: row.steam_id as string | null, settings: row.settings as Record<string, unknown> | null }));
   },
   async putProfile(owner: string, source: string, value: Record<string, unknown>) {
     const { error } = await supabase.from('profile_snapshots')

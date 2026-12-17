@@ -1,10 +1,17 @@
+import { readJobSettings, readNewsSettings } from './bot-settings.mjs';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const STEAM_ID = /^[0-9]{17}$/;
-const GAMER_MODES = new Set(['off', 'own', 'shared']);
-const SHARED_BOTS = ['jornalista', 'sentinela', 'secretario'];
+/** Cada Alfredo pode ser próprio da pessoa ou o mesmo do dono. O Sentinela não tem versão própria. */
+const MODES = new Set(['off', 'own', 'shared']);
+const OWN_BOTS = ['gamer', 'jornalista', 'secretario'];
+const SETTINGS = {
+  jornalista: { read: readNewsSettings, error: 'invalid_news_settings' },
+  secretario: { read: readJobSettings, error: 'invalid_job_settings' }
+};
 
-export const MAX_MEMBERS_BODY = 8 * 1024;
+export const MAX_MEMBERS_BODY = 32 * 1024;
 const MAX_NAME = 80;
 const MAX_EMAIL = 254;
 
@@ -22,20 +29,29 @@ function readPerson(input) {
   if (name.length > MAX_NAME) return { error: 'invalid_name' };
 
   const access = input.access;
-  if (!access || typeof access !== 'object' || !GAMER_MODES.has(access.gamer) || !SHARED_BOTS.every((bot) => typeof access[bot] === 'boolean')) {
+  if (!access || typeof access !== 'object' || typeof access.sentinela !== 'boolean' || !OWN_BOTS.every((bot) => MODES.has(access[bot]))) {
     return { error: 'invalid_access' };
   }
   const steamId = access.steam_id ?? null;
   if (steamId !== null && (typeof steamId !== 'string' || !STEAM_ID.test(steamId))) return { error: 'invalid_steam_id' };
+
+  // As configurações ficam guardadas mesmo com o Alfredo desligado, para voltar como estavam ao religar.
+  const accounts = [{ bot: 'gamer', active: access.gamer === 'own', steam_id: steamId, settings: null }];
+  for (const [bot, { read, error }] of Object.entries(SETTINGS)) {
+    const input = access[`${bot}_config`] ?? null;
+    const settings = read(input);
+    const active = access[bot] === 'own';
+    if (!settings && (active || input !== null)) return { error };
+    accounts.push({ bot, active, steam_id: null, settings });
+  }
 
   return {
     value: {
       email,
       name,
       access: {
-        shared: [...(access.gamer === 'shared' ? ['gamer'] : []), ...SHARED_BOTS.filter((bot) => access[bot])],
-        ownGamer: access.gamer === 'own',
-        steamId
+        shared: [...OWN_BOTS.filter((bot) => access[bot] === 'shared'), ...(access.sentinela ? ['sentinela'] : [])],
+        accounts
       }
     }
   };
@@ -45,13 +61,14 @@ async function listPeople(deps) {
   const [users, grants, accounts] = await Promise.all([deps.users(), deps.grants(deps.ownerId), deps.accounts()]);
   return users.filter((user) => user.id !== deps.ownerId).map((user) => {
     const shared = new Set(grants.filter((grant) => grant.member_id === user.id).map((grant) => grant.bot));
-    const account = accounts.find((item) => item.user_id === user.id);
+    const account = (bot) => accounts.find((item) => item.user_id === user.id && item.bot === bot);
     return {
       ...user,
       access: {
-        gamer: account?.active ? 'own' : shared.has('gamer') ? 'shared' : 'off',
-        steam_id: account?.steam_id ?? null,
-        ...Object.fromEntries(SHARED_BOTS.map((bot) => [bot, shared.has(bot)]))
+        ...Object.fromEntries(OWN_BOTS.map((bot) => [bot, account(bot)?.active ? 'own' : shared.has(bot) ? 'shared' : 'off'])),
+        sentinela: shared.has('sentinela'),
+        steam_id: account('gamer')?.steam_id ?? null,
+        ...Object.fromEntries(Object.keys(SETTINGS).map((bot) => [`${bot}_config`, account(bot)?.settings ?? null]))
       }
     };
   });

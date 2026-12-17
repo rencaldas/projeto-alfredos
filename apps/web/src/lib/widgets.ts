@@ -1,4 +1,4 @@
-import { BOT_KEYS, LABELS, alertCount, bellFeed, isAlertGroup, newSince, type BotKey, type Msg } from './model';
+import { BOT_KEYS, LABELS, alertCount, bellFeed, currentFeed, isAlertGroup, newSince, type BotKey, type Msg } from './model';
 import { messagePath, pathFor } from './routes';
 
 export interface WidgetItem { id: string; bot: BotKey; title: string; at: string; link: string }
@@ -12,7 +12,7 @@ interface WidgetDigest {
   recent: Record<BotKey, WidgetItem[]>;
   details: boolean;
 }
-/** O que o sino deste aparelho já mostrou e o que foi limpo nele. */
+/** O que o sino deste aparelho já mostrou e o que foi limpo nele e ainda não chegou ao banco. */
 export interface BellState { seenAt: number; cleared: ReadonlySet<string> }
 /** As não lidas, para a Caixa de entrada e o Resumo. */
 export interface WidgetSnapshot extends WidgetDigest {
@@ -65,7 +65,7 @@ function digest(list: Msg[], details: boolean): WidgetDigest {
 const NEVER_OPENED: BellState = { seenAt: 0, cleared: new Set() };
 
 export function buildWidgetSnapshot(messages: Msg[], details: boolean, bots: BotKey[] = BOT_KEYS, bell = NEVER_OPENED): WidgetSnapshot {
-  const unread = bellFeed(messages).filter((m) => !m.read);
+  const unread = currentFeed(messages).filter((m) => !m.read);
   const summary = digest(unread, details);
   const { counts } = summary;
   const grouped = new Set<BotKey>();

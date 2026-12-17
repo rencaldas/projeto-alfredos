@@ -41,6 +41,7 @@ export interface InboxRow {
   read_at: string | null;
   saved_at: string | null;
   archived_at: string | null;
+  bell_cleared_at?: string | null;
   application_status?: ApplicationStatus | null;
   applied_at?: string | null;
   application_status_at?: string | null;
@@ -67,6 +68,8 @@ export interface Msg {
   saved: boolean;
   /** Tirada da caixa pela limpeza automática do banco; só continua visível em Salvos. */
   archived: boolean;
+  /** Tirada do sino pelo botão Limpar, em qualquer aparelho da conta. */
+  bellCleared: boolean;
   expired: boolean;
   application: Application | null;
   vote: Vote | null;
@@ -96,6 +99,7 @@ export function toMsg(row: InboxRow, now = new Date()): Msg {
     read: Boolean(row.read_at),
     saved: Boolean(row.saved_at),
     archived: Boolean(row.archived_at),
+    bellCleared: Boolean(row.bell_cleared_at),
     expired: (row.kind === 'game' && (row.status === 'expired' || (!Number.isNaN(endsAt) && endsAt <= now.valueOf())))
       || (row.kind === 'job' && row.status === 'expired'),
     application: row.kind === 'job' && row.application_status
@@ -307,9 +311,19 @@ export function shelves(visible: Msg[], pinned: Set<string>, { splitWishlist = f
 export const unreadCount = (all: Msg[], bot?: BotKey) =>
   all.filter((m) => !m.read && !m.archived && !m.expired && (!bot || m.bot === bot)).length;
 
-/** Tudo o que aparece no sino, de qualquer Alfredo, do mais novo para o mais antigo, menos o que você limpou. */
-export const bellFeed = (all: Msg[], cleared: ReadonlySet<string> = new Set()): Msg[] =>
-  all.filter((m) => !m.archived && !m.expired && !cleared.has(m.id)).sort((a, b) => b.at.valueOf() - a.at.valueOf());
+/** O que está valendo, de qualquer Alfredo, do mais novo para o mais antigo. */
+export const currentFeed = (all: Msg[]): Msg[] =>
+  all.filter((m) => !m.archived && !m.expired).sort((a, b) => b.at.valueOf() - a.at.valueOf());
+
+/** O que aparece no sino, menos o que você limpou. `pending` são as limpas aqui que ainda não chegaram ao banco. */
+export const bellFeed = (all: Msg[], pending: ReadonlySet<string> = new Set()): Msg[] =>
+  currentFeed(all).filter((m) => !m.bellCleared && !pending.has(m.id));
+
+/** Separa as limpas neste aparelho entre as que o banco já confirmou e as que falta enviar. */
+export function bellSync(all: Msg[], pending: ReadonlySet<string>): { confirmed: string[]; unsent: string[] } {
+  const mine = all.filter((m) => pending.has(m.id));
+  return { confirmed: mine.filter((m) => m.bellCleared).map((m) => m.id), unsent: mine.filter((m) => !m.bellCleared).map((m) => m.id) };
+}
 
 /** As que chegaram depois da última vez que o painel foi aberto e ainda não foram lidas. */
 export const newSince = (feed: Msg[], seenAt: number): Msg[] => feed.filter((m) => !m.read && m.at.valueOf() > seenAt);

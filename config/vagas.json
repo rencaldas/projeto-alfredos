@@ -73,5 +73,10 @@
   "maxVagasParaAvaliar": 80,
   "notaMinima": 7,
   "maxVagasComTextos": 5,
-  "maxTextosPorDia": 20
+  "maxTextosPorDia": 20,
+  "outrasContas": {
+    "maxVagasParaAvaliar": 30,
+    "maxVagasComTextos": 3,
+    "maxTextosPorDia": 8
+  }
 }

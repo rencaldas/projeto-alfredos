@@ -1,4 +1,6 @@
 import type { BotRun, InboxRow } from './model';
+import type { Person } from './people';
+import { NO_ACCESS } from './peopleRules';
 import type { ContributionDay, ProfileData } from './profile';
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
@@ -215,9 +217,14 @@ export function demoProfile(): ProfileData {
   };
 }
 
-let demoPeople = [
-  { id: 'p1', email: 'amiga@exemplo.com', name: 'Amiga da Steam', confirmed: true, last_sign_in_at: ago(20) as string | null, access: { gamer: 'own', steam_id: '76561190000000002' as string | null, jornalista: false, sentinela: false, secretario: false } },
-  { id: 'p2', email: 'colega.com.um.email.bem.comprido@exemplo.com', name: '', confirmed: false, last_sign_in_at: null, access: { gamer: 'shared', steam_id: null, jornalista: true, sentinela: false, secretario: true } }
+let demoPeople: Person[] = [
+  { id: 'p1', email: 'amiga@exemplo.com', name: 'Amiga da Steam', confirmed: true, last_sign_in_at: ago(20), access: { ...NO_ACCESS, gamer: 'own', steam_id: '76561190000000002' } },
+  { id: 'p3', email: 'amigo@exemplo.com', name: 'Amigo dos vídeos', confirmed: true, last_sign_in_at: ago(50), access: {
+    ...NO_ACCESS,
+    jornalista: 'own', jornalista_config: { interesses: 'Produz vídeos curtos e quer saber de mudanças nas plataformas e de ferramentas de edição.', assuntos: ['criadores de conteúdo', 'edição de vídeo'] },
+    secretario: 'own', secretario_config: { perfil: 'Editor de vídeo há dois anos, com CapCut e Premiere. Procura vaga em produção de conteúdo.', termos: ['produção de conteúdo', 'social media', 'editor de vídeo'], cidade: 'Rio de Janeiro', uf: 'RJ', ignorar: ['gerente'] }
+  } },
+  { id: 'p2', email: 'colega.com.um.email.bem.comprido@exemplo.com', name: '', confirmed: false, last_sign_in_at: null, access: { ...NO_ACCESS, gamer: 'shared', jornalista: 'shared', secretario: 'shared' } }
 ];
 
 /** Faz de conta que é a função `members`, só para ver a tela no modo demo. */
@@ -226,6 +233,6 @@ export function demoMembers(body: { op: string; id?: string }): unknown {
   if (op === 'list') return { people: demoPeople };
   if (op === 'remove') demoPeople = demoPeople.filter((person) => person.id !== id);
   if (op === 'update') demoPeople = demoPeople.map((person) => (person.id === id ? { ...person, ...input } : person));
-  if (op === 'invite') demoPeople = [...demoPeople, { id: `p${Date.now()}`, confirmed: false, last_sign_in_at: null, ...input } as typeof demoPeople[number]];
+  if (op === 'invite') demoPeople = [...demoPeople, { id: `p${Date.now()}`, confirmed: false, last_sign_in_at: null, ...input } as Person];
   return { id, step: op === 'invite' ? 'invite' : 'recovery', token_hash: 'demo' };
 }

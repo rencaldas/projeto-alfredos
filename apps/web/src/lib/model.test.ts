@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   canVote, botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, dashboardShelves, DASH_SECTIONS, dayLabel, directLink, gameCta, gamePromotionShelves, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
-  alertText, bellFeed, newSince, projectOf, unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers,
+  alertText, bellFeed, bellSync, newSince, projectOf, unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
 
@@ -132,6 +132,18 @@ describe('sino de notificações', () => {
     const all = msgs(row({ id: 'nova', published_at: at(11) }), row({ id: 'limpa', published_at: at(10), read_at: NOW.toISOString() }));
     expect(bellFeed(all, new Set(['limpa'])).map((m) => m.id)).toEqual(['nova']);
     expect(visibleMessages(all, view()).map((m) => m.id)).toEqual(['nova', 'limpa']);
+  });
+
+  it('esconde o que foi limpo em outro aparelho, mesmo sem nada guardado neste', () => {
+    const all = msgs(row({ id: 'nova', published_at: at(11) }), row({ id: 'limpa', published_at: at(10), bell_cleared_at: NOW.toISOString() }));
+    expect(bellFeed(all).map((m) => m.id)).toEqual(['nova']);
+    expect(visibleMessages(all, view()).map((m) => m.id)).toEqual(['nova', 'limpa']);
+    expect(unreadCount(all)).toBe(2);
+  });
+
+  it('envia ao banco só as limpas daqui que ele ainda não tem', () => {
+    const all = msgs(row({ id: 'nova' }), row({ id: 'enviar' }), row({ id: 'gravada', bell_cleared_at: NOW.toISOString() }));
+    expect(bellSync(all, new Set(['enviar', 'gravada', 'de-outra-conta']))).toEqual({ confirmed: ['gravada'], unsent: ['enviar'] });
   });
 
   it('conta as não lidas que chegaram depois da última visita', () => {
