@@ -43,6 +43,12 @@ const deps = {
     if (error) throw error;
     return data ?? [];
   },
+  // Só leitura, sem criar sessão: a conta da pessoa fica como estava, inclusive a última entrada.
+  async view(id: string) {
+    const { data, error } = await supabase.rpc('member_view', { p_member: id });
+    if (error) throw error;
+    return data;
+  },
   // Só gera o código: nenhum e-mail sai daqui. O app monta o link e o dono manda por onde quiser.
   async createLink(type: 'invite' | 'recovery', email: string) {
     const { data, error } = await supabase.auth.admin.generateLink({ type, email });
