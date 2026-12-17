@@ -707,6 +707,14 @@ html.ios-app :is(input, select, textarea) { font-size: 16px; }
 .person-bots .none { color: var(--muted); font-weight: 400; }
 .settings-btn.person-remove { color: var(--red); }
 .settings-btn:disabled { opacity: .5; }
+.person-view { display: inline-flex; align-items: center; gap: 7px; }
+.person-view svg { width: 17px; height: 17px; }
+.assist-bar { display: flex; align-items: center; gap: 10px; padding: 7px max(14px, calc((100% - 1380px) / 2)); border-bottom: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); background: var(--amber-soft); color: var(--amber); font-size: 14px; }
+.assist-bar svg { flex: none; width: 19px; height: 19px; }
+.assist-bar p { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assist-bar small { margin-left: 10px; font-size: 12.5px; }
+.assist-bar button { flex: none; min-height: 34px; padding: 4px 14px; border: 1px solid currentColor; border-radius: 4px; background: transparent; color: inherit; font-size: 13px; font-weight: 700; }
+@media (max-width: 560px) { .assist-bar small { display: block; margin-left: 0; } }
 .person-form { display: grid; gap: 20px; }
 .person-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 .person-form .field-box :is(input, textarea, select), .person-link .field-box input { background: var(--canvas); }

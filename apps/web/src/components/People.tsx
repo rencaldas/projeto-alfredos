@@ -216,7 +216,7 @@ const statusOf = (person: Person) => {
   return person.confirmed ? 'Ainda não entrou' : 'Convite pendente';
 };
 
-export function People() {
+export function People({ onView }: { onView: (person: Person) => void }) {
   const toast = useToast();
   const confirm = useConfirm();
   const people = usePeople();
@@ -288,6 +288,7 @@ export function People() {
                     {bots.length === 0 && <li className="none">Sem acesso a nenhum Alfredo</li>}
                   </ul>
                   <div className="settings-actions">
+                    <button className="settings-btn person-view" type="button" onClick={() => onView(person)}><Icon name="i-eye" />Ver como a pessoa</button>
                     <button className="settings-btn" type="button" onClick={() => open(person.id)}>Editar</button>
                     <button className="settings-btn" type="button" disabled={busy} onClick={() => askLink(person)}>{person.confirmed ? 'Link para nova senha' : 'Novo link de convite'}</button>
                     <button className="settings-btn person-remove" type="button" disabled={busy} onClick={() => askRemove(person)}>Remover</button>

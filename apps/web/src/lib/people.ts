@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SITE_URL } from '../config';
 import { isDemo } from './data';
 import { supabase } from './supabase';
+import type { PersonView } from './assist';
 import type { PasswordStep } from './password';
 import type { PersonAccess } from './peopleRules';
 
@@ -21,7 +22,7 @@ type Request =
   | { op: 'list' }
   | ({ op: 'invite' } & PersonInput)
   | ({ op: 'update'; id: string } & PersonInput)
-  | { op: 'link' | 'remove'; id: string };
+  | { op: 'view' | 'link' | 'remove'; id: string };
 
 /** Chama a função `members`. O erro lançado leva o código dela, que `peopleError` traduz. */
 async function call<T>(body: Request): Promise<T> {
@@ -36,6 +37,9 @@ async function call<T>(body: Request): Promise<T> {
 const linkFor = (reply: { step: PasswordStep; token_hash: string }, email: string): PersonLink => ({
   email, step: reply.step, url: `${SITE_URL}#${new URLSearchParams({ token_hash: reply.token_hash, type: reply.step })}`
 });
+
+/** O que a pessoa vê no app, só para leitura. */
+export const loadPersonView = (id: string) => call<PersonView>({ op: 'view', id });
 
 export const usePeople = () => useQuery({
   queryKey: ['people'],

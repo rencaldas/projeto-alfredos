@@ -7,6 +7,7 @@ import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { useProfile } from '../lib/profileData';
 import { PEOPLE_PATH, PROFILE_PATH, listPath, pathFor } from '../lib/routes';
 import { enterPage, usePageSwipe } from '../lib/swipeNav';
+import { AssistBar } from './Assist';
 import { Avatar } from './Avatar';
 import { BellIcon, NotificationsPanel, bellLabel, type Notifications } from './Notifications';
 import { Badge, Icon } from './ui';
@@ -73,6 +74,7 @@ export function Shell({ category, activeBot = null, messages, bell, allowedBots,
         <span className="pull-spinner" />
       </div>
       <header className={`topbar${isNative ? '' : ' show-bots'}`} id="topbar">
+        <AssistBar />
         <div className="topbar-inner">
           <button className="brand" type="button" onClick={() => go('dashboard')} aria-label="alfredos, ir para o início">
             <svg className="brand-logo" aria-hidden="true"><use href="#logo-alfredos" /></svg><span>alfredos</span>
