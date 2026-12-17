@@ -39,6 +39,7 @@ function fakeDeps({ fail = {}, ownerId = OWNER } = {}) {
       { user_id: FRIEND, bot: 'secretario', steam_id: null, active: true, settings: JOB },
       { user_id: PENDING, bot: 'gamer', steam_id: null, active: false, settings: null }
     ],
+    view: call('view', { bots: ['gamer'], messages: [{ title: 'Vaga secreta' }], runs: [] }),
     createLink: call('createLink', () => ({ id: NEW, token_hash: 'codigo' })),
     updateUser: call('updateUser'),
     saveAccess: call('saveAccess'),
@@ -49,7 +50,7 @@ function fakeDeps({ fail = {}, ownerId = OWNER } = {}) {
 const send = (body, deps = fakeDeps(), userId = OWNER) => handleMembers({ method: 'POST', bodyText: JSON.stringify(body), userId }, deps);
 
 test('members: só o dono usa, em qualquer operação', async () => {
-  for (const op of ['list', 'invite', 'update', 'link', 'remove']) {
+  for (const op of ['list', 'view', 'invite', 'update', 'link', 'remove']) {
     const deps = fakeDeps();
     const body = { op, id: PENDING, email: 'x@example.test', name: '', access: OFF };
     assert.equal((await send(body, deps, FRIEND)).status, 403, op);
@@ -130,9 +131,19 @@ test('members: o link é de convite para quem não entrou e de senha para quem j
   assert.deepEqual(deps.calls, [['createLink', 'invite', 'novo@example.test'], ['createLink', 'recovery', 'amigo@example.test']]);
 });
 
+test('members: ver como a pessoa só lê, e o log não leva o conteúdo', async () => {
+  const deps = fakeDeps();
+  const { status, body } = await send({ op: 'view', id: FRIEND }, deps);
+  assert.equal(status, 200);
+  assert.deepEqual(body.bots, ['gamer']);
+  assert.deepEqual(deps.calls, [['view', FRIEND]]);
+  assert.deepEqual(deps.logs, [{ event: 'members', op: 'view', status: 200 }]);
+  assert.equal((await send({ op: 'view', id: NEW }, deps)).status, 404);
+});
+
 test('members: remove a pessoa, nunca o dono nem quem não existe', async () => {
   const deps = fakeDeps();
-  for (const op of ['remove', 'link', 'update']) {
+  for (const op of ['remove', 'link', 'update', 'view']) {
     assert.equal((await send({ op, id: OWNER.toUpperCase(), email: 'x@example.test', access: OFF }, deps)).status, 403, op);
   }
   assert.equal((await send({ op: 'remove', id: NEW }, deps)).status, 404);

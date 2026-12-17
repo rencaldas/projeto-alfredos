@@ -106,7 +106,7 @@ export async function handleMembers(request, deps) {
     return json(400, { error: 'invalid_json' });
   }
   const op = input?.op;
-  if (!['list', 'invite', 'update', 'link', 'remove'].includes(op)) return json(422, { error: 'invalid_op' });
+  if (!['list', 'view', 'invite', 'update', 'link', 'remove'].includes(op)) return json(422, { error: 'invalid_op' });
 
   // Os logs levam só a operação: nada de e-mail, nome ou id.
   try {
@@ -131,6 +131,11 @@ export async function handleMembers(request, deps) {
     const target = users.find((user) => user.id === id);
     if (!target) return json(404, { error: 'not_found' });
 
+    if (op === 'view') {
+      const view = await deps.view(id);
+      log({ event: 'members', op, status: 200 });
+      return json(200, view);
+    }
     if (op === 'update') {
       if (users.some((user) => user.id !== id && user.email === person.email)) return json(409, { error: 'email_exists' });
       const changes = {

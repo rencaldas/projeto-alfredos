@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { openAuthLink } from './account';
 import { tapFeedback } from './native';
+import { fetchView, useViewing } from './assist';
 import { BOT_KEYS, toMsg, type ApplicationStatus, type BotKey, type BotRun, type InboxRow, type StateField, type Vote, type VoteReason } from './model';
 
 export const isDemo = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo');
@@ -34,8 +35,12 @@ async function fetchRuns(bots: BotKey[]): Promise<BotRun[]> {
 }
 
 export function useInbox() {
-  const live = useLive();
-  const query = useQuery({ queryKey: ['inbox'], queryFn: fetchInbox, refetchInterval: live ? 300_000 : 60_000, refetchOnWindowFocus: true, staleTime: 15_000 });
+  const client = useQueryClient();
+  const viewing = useViewing();
+  // O tempo real é da conta de quem entrou: vendo outra pessoa, a busca é sempre a cada minuto.
+  const live = useLive() && !viewing;
+  const queryFn = async () => (viewing ? (await fetchView(client, viewing)).messages : fetchInbox());
+  const query = useQuery({ queryKey: ['inbox'], queryFn, refetchInterval: live ? 300_000 : 60_000, refetchOnWindowFocus: true, staleTime: 15_000 });
   const messages = useMemo(() => (query.data ?? []).map((row) => toMsg(row)), [query.data]);
   return { ...query, messages };
 }
@@ -45,27 +50,34 @@ export interface BotAccess {
   bots: BotKey[];
 }
 
+const toBotKeys = (names: string[]) => names.map((name) => BOT_KEYS_BY_NAME[name]).filter((bot): bot is BotKey => Boolean(bot));
+
 export function useBotAccess(enabled: boolean) {
+  const client = useQueryClient();
+  const viewing = useViewing();
   return useQuery({
     queryKey: ['bot_access'],
     queryFn: async (): Promise<BotAccess> => {
+      // Nunca como dono: Pessoas e Perfil usam a sessão de quem está vendo.
+      if (viewing) return { isOwner: false, bots: toBotKeys((await fetchView(client, viewing)).bots) };
       if (isDemo) return { isOwner: true, bots: BOT_KEYS };
       const { data, error } = await supabase.rpc('my_bot_access');
       if (error) throw error;
       const row = (data as Array<{ is_owner: boolean; bots: string[] }> | null)?.[0];
       if (!row) throw new Error('O banco não retornou as permissões do usuário.');
-      const bots = row.bots.map((bot) => BOT_KEYS_BY_NAME[bot]).filter((bot): bot is BotKey => Boolean(bot));
-      return { isOwner: row.is_owner, bots: row.is_owner ? BOT_KEYS : bots };
+      return { isOwner: row.is_owner, bots: row.is_owner ? BOT_KEYS : toBotKeys(row.bots) };
     },
     enabled
   });
 }
 
 export function useBotRuns(bots: BotKey[]) {
-  const live = useLive();
+  const client = useQueryClient();
+  const viewing = useViewing();
+  const live = useLive() && !viewing;
   return useQuery({
     queryKey: ['bot_runs', bots],
-    queryFn: () => fetchRuns(bots),
+    queryFn: async () => (viewing ? (await fetchView(client, viewing)).runs : fetchRuns(bots)),
     refetchInterval: live ? 600_000 : 120_000,
     staleTime: 30_000
   });

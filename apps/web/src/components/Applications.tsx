@@ -5,6 +5,7 @@ import {
 } from '../lib/model';
 import { useSetApplication } from '../lib/data';
 import { APPLICATIONS_PATH, messagePath } from '../lib/routes';
+import { useViewOnly } from './Assist';
 import { DashEmpty, Icon, SectionHead, Thumb, useToast } from './ui';
 
 const shortDate = (date: Date) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(date);
@@ -12,7 +13,9 @@ const shortDate = (date: Date) => new Intl.DateTimeFormat('pt-BR', { day: '2-dig
 function useChooseStatus(m: Msg) {
   const setApplication = useSetApplication();
   const toast = useToast();
+  const viewOnly = useViewOnly();
   return (status: ApplicationStatus | null) => {
+    if (viewOnly()) return;
     setApplication.mutate({ id: m.id, status }, { onError: () => toast('Não consegui salvar a candidatura; tente de novo') });
     toast(status ? `Candidatura: ${APPLICATION_LABEL[status].toLowerCase()}` : 'Candidatura removida');
   };

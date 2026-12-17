@@ -1,5 +1,6 @@
 import { useSetVote } from '../lib/data';
 import { VOTE_REASONS, VOTE_REASON_LABEL, type Msg, type Vote, type VoteReason } from '../lib/model';
+import { useViewOnly } from './Assist';
 import { Icon, useToast } from './ui';
 
 export type VoteHandler = (vote: Vote | null, reason?: VoteReason | null) => void;
@@ -15,7 +16,9 @@ function voteText(m: Msg, vote: Vote | null): string {
 export function useVote() {
   const setVote = useSetVote();
   const toast = useToast();
+  const viewOnly = useViewOnly();
   return (m: Msg, vote: Vote | null, reason: VoteReason | null = null) => {
+    if (viewOnly()) return;
     const send = (next: Vote | null, why: VoteReason | null) => setVote.mutateAsync({ id: m.id, vote: next, reason: why })
       .catch(() => toast('Não consegui salvar sua opinião. Tente de novo.'));
     void send(vote, reason);

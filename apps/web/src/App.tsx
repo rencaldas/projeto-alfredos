@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { isDemo, useBotAccess, useBotRuns, useInbox, useRealtime, useSession, type BotAccess } from './lib/data';
 import { supabase } from './lib/supabase';
 import { clearPasswordStep, openAuthLink } from './lib/account';
 import { hideSplash, listenNative, syncStatusBar } from './lib/native';
-import { botFromSlug, categoryFromSlug } from './lib/routes';
+import { PEOPLE_PATH, botFromSlug, categoryFromSlug } from './lib/routes';
+import { ViewingProvider, createViewClient, useViewing, type Viewing } from './lib/assist';
+import { loadPersonView, type Person } from './lib/people';
+import { peopleError } from './lib/peopleRules';
 import { clearWidgets, pushWidgets, syncGithub, useWidgetSync } from './lib/widgetSync';
 import { startPush, unregisterPush } from './lib/push';
 import { BOT_KEYS, type BotKey, type Category } from './lib/model';
+import { AssistBar, AssistSettings } from './components/Assist';
 import { Shell } from './components/Shell';
 import { useNotifications } from './components/Notifications';
 import { Dashboard } from './components/Dashboard';
@@ -36,9 +40,12 @@ function useTheme(): [Theme, () => void] {
 
 type Place = Category | 'settings' | 'applications' | 'profile' | 'people';
 
-function Screen({ category, access }: { category: Place | 'message'; access: BotAccess }) {
+type OnView = (person: Person) => void;
+
+function Screen({ category, access, onView }: { category: Place | 'message'; access: BotAccess; onView?: OnView }) {
   const [theme, toggleTheme] = useTheme();
   const client = useQueryClient();
+  const viewing = useViewing();
   const inbox = useInbox();
   const runs = useBotRuns(access.bots);
   const { id } = useParams();
@@ -49,7 +56,8 @@ function Screen({ category, access }: { category: Place | 'message'; access: Bot
   const openMsg = openId ? inbox.messages.find((m) => m.id === openId) : undefined;
   const resolved: Place = category === 'message' ? 'all' : category;
   const listBot = resolved === 'saved' ? botFromSlug(search.get('alfredo')) : null;
-  const inboxReady = !inbox.isPending && !inbox.isError && !isDemo;
+  // Os widgets são do celular de quem entrou: a conta que ele está só vendo não vai para lá.
+  const inboxReady = !inbox.isPending && !inbox.isError && !isDemo && !viewing;
   const bell = useNotifications(inbox.messages, inbox.dataUpdatedAt);
   useWidgetSync(inbox.messages, access.bots, bell, inboxReady, inbox.dataUpdatedAt);
 
@@ -61,11 +69,13 @@ function Screen({ category, access }: { category: Place | 'message'; access: Bot
   };
 
   let content;
-  if (resolved === 'settings') {
+  if (resolved === 'settings' && viewing) {
+    content = <AssistSettings />;
+  } else if (resolved === 'settings') {
     content = <Settings access={access} theme={theme} onToggleTheme={toggleTheme} onSignOut={isDemo ? undefined : signOut}
       onWidgetsChanged={() => { if (inboxReady) pushWidgets(inbox.messages, access.bots, bell); }} />;
   } else if (resolved === 'people') {
-    content = <People />;
+    content = onView ? <People onView={onView} /> : null;
   } else if (inbox.isPending) {
     content = <div className="empty state-box"><h3>Buscando suas mensagens…</h3></div>;
   } else if (inbox.isError) {
@@ -104,15 +114,86 @@ function InboxRoute({ access }: { access: BotAccess }) {
   return category ? <Screen category={category} access={access} /> : <Navigate to="/caixa" replace />;
 }
 
-function useNativeBridge() {
+function StateScreen({ title, text, onRetry, children }: { title: string; text: string; onRetry: () => void; children?: ReactNode }) {
+  return (
+    <>
+      {children}
+      <main className="content" id="main">
+        <div className="empty state-box" role="alert">
+          <Icon name="i-close" /><h3>{title}</h3>
+          <p>{text}</p>
+          <button className="primary-btn" type="button" onClick={onRetry}>Tentar de novo</button>
+        </div>
+      </main>
+    </>
+  );
+}
+
+function AppRoutes({ access, onView }: { access: BotAccess; onView?: OnView }) {
+  const viewing = useViewing();
+  return (
+    <Routes>
+      <Route path="/" element={<Screen category="dashboard" access={access} />} />
+      <Route path="/caixa" element={<InboxRoute access={access} />} />
+      <Route path="/caixa/:slug" element={<InboxRoute access={access} />} />
+      <Route path="/m/:id" element={<Screen category="message" access={access} />} />
+      <Route path="/ajustes" element={<Screen category="settings" access={access} />} />
+      <Route path="/candidaturas" element={access.bots.includes('job')
+        ? <Screen category="applications" access={access} />
+        : <Navigate to="/" replace />} />
+      <Route path="/perfil" element={access.isOwner
+        ? <Screen category="profile" access={access} />
+        : <Navigate to="/" replace />} />
+      <Route path="/pessoas" element={access.isOwner
+        ? <Screen category="people" access={access} onView={onView} />
+        // Voltar para Pessoas sai da visualização (useAssist): redirecionar aqui levaria ao Início.
+        : viewing ? null : <Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+/** O app inteiro com os dados da pessoa, montado dentro do cache e do contexto dela. */
+function ViewedApp() {
+  const access = useBotAccess(true);
+  const viewing = useViewing();
+  const bar = <header className="topbar"><AssistBar /></header>;
+  if (access.isPending) return <>{bar}<main className="content" id="main"><div className="empty state-box"><h3>Abrindo a conta de {viewing?.name}…</h3></div></main></>;
+  if (access.isError) return <StateScreen title="Não consegui abrir a conta da pessoa" text={peopleError(access.error)} onRetry={() => access.refetch()}>{bar}</StateScreen>;
+  return <AppRoutes access={access.data} />;
+}
+
+/** Entra e sai da visualização de outra conta. Voltar para Pessoas também sai. */
+function useAssist(userId: string | undefined) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [current, setCurrent] = useState<{ viewing: Viewing; client: ReturnType<typeof createViewClient> } | null>(null);
+  const leave = () => setCurrent(null);
+  useEffect(leave, [userId]);
+  useEffect(() => { if (pathname === PEOPLE_PATH) leave(); }, [pathname]);
+  const enter = (person: Person) => {
+    setCurrent({
+      client: createViewClient(),
+      viewing: { id: person.id, name: person.name || person.email, load: () => loadPersonView(person.id), exit: () => { leave(); navigate(PEOPLE_PATH); } }
+    });
+    navigate('/');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  return { current, enter, leave };
+}
+
+function useNativeBridge(onDeepLink: () => void) {
   const navigate = useNavigate();
   const location = useLocation();
   const nav = useRef(navigate);
   const path = useRef(location.pathname);
+  const deepLink = useRef(onDeepLink);
   nav.current = navigate;
+  deepLink.current = onDeepLink;
   path.current = location.pathname;
   useEffect(() => listenNative({
-    navigate: (to) => nav.current(to),
+    // O toque num aviso ou widget é sempre da conta de quem entrou.
+    navigate: (to) => { deepLink.current(); nav.current(to); },
     back: () => {
       const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
       if (dialog) {
@@ -137,11 +218,12 @@ export function App() {
   const session = useSession();
   const access = useBotAccess(Boolean(session));
   useRealtime(Boolean(session) && !isDemo);
-  useNativeBridge();
+  const userId = session?.user?.id;
+  const assist = useAssist(userId);
+  useNativeBridge(assist.leave);
   useEffect(() => { if (session !== undefined) hideSplash(); }, [session]);
   const isOwner = access.data?.isOwner;
   useEffect(() => { if (isOwner !== undefined) syncGithub(isOwner); }, [isOwner]);
-  const userId = session?.user?.id;
   useEffect(() => { if (userId && !isDemo) startPush(); }, [userId]);
   if (session === undefined) return null;
   if (!session) return <Login expiredLink={link === 'expired'} />;
@@ -151,34 +233,15 @@ export function App() {
   }
   if (access.isPending) return null;
   if (access.isError || !access.data) {
+    return <StateScreen title="Não consegui carregar suas permissões" text="Confira a conexão e tente de novo." onRetry={() => access.refetch()} />;
+  }
+  if (assist.current && access.data.isOwner) {
+    const { viewing, client } = assist.current;
     return (
-      <main className="content" id="main">
-        <div className="empty state-box" role="alert">
-          <Icon name="i-close" /><h3>Não consegui carregar suas permissões</h3>
-          <p>Confira a conexão e tente de novo.</p>
-          <button className="primary-btn" type="button" onClick={() => access.refetch()}>Tentar de novo</button>
-        </div>
-      </main>
+      <QueryClientProvider key={viewing.id} client={client}>
+        <ViewingProvider value={viewing}><ViewedApp /></ViewingProvider>
+      </QueryClientProvider>
     );
   }
-  const userAccess = access.data;
-  return (
-    <Routes>
-      <Route path="/" element={<Screen category="dashboard" access={userAccess} />} />
-      <Route path="/caixa" element={<InboxRoute access={userAccess} />} />
-      <Route path="/caixa/:slug" element={<InboxRoute access={userAccess} />} />
-      <Route path="/m/:id" element={<Screen category="message" access={userAccess} />} />
-      <Route path="/ajustes" element={<Screen category="settings" access={userAccess} />} />
-      <Route path="/candidaturas" element={userAccess.bots.includes('job')
-        ? <Screen category="applications" access={userAccess} />
-        : <Navigate to="/" replace />} />
-      <Route path="/perfil" element={userAccess.isOwner
-        ? <Screen category="profile" access={userAccess} />
-        : <Navigate to="/" replace />} />
-      <Route path="/pessoas" element={userAccess.isOwner
-        ? <Screen category="people" access={userAccess} />
-        : <Navigate to="/" replace />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  );
+  return <AppRoutes access={access.data} onView={assist.enter} />;
 }

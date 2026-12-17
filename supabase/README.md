@@ -16,11 +16,12 @@ Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as m
 | `migrations/20261216120000_pessoas.sql` | `set_member_access`, só para `service_role`, grava de uma vez os acessos de uma pessoa; com o Gamer próprio desligado, as mensagens antigas dele somem para ela sem serem apagadas. |
 | `migrations/20261216200000_limpar_sino.sql` | `bell_cleared_at` em `message_state` e `clear_bell`, para o Limpar do sino valer em todos os aparelhos da conta; a visão `inbox` ganha `bell_cleared_at`. |
 | `migrations/20261216210000_bots_por_pessoa.sql` | `bot_accounts` passa a aceitar Jornalista e Secretário próprios, com `settings` (interesses, perfil e buscas da pessoa, sem acesso pelo app); `set_member_bots`, só para `service_role`, substitui `set_member_access`. |
+| `migrations/20261216220000_ver_como_pessoa.sql` | `member_view`, só para `service_role`: devolve os Alfredos, as mensagens e as execuções como a pessoa vê, sem gravar nada. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC, núcleo da ingestão, push pelo FCM v1 e núcleos de `device` e `dismiss`. Não dependem de Deno e são testados no Node. |
 | `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get`, `state_put`, `feedback_get` e `accounts_get` dos bots, com `account` opcional para gravar na conta de quem está em `bot_accounts` (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
 | `functions/device/` | Chamada pelo Android direto da notificação, com o token e a chave do aparelho: `preview` devolve o texto completo e `state` marca como lida ou salva. |
 | `functions/dismiss/` | Chamada pelo app depois de ler ou arquivar: confere a sessão e manda ao celular só os ids, para a notificação sumir. |
-| `functions/members/` | Tela Pessoas do app: lista, convida, edita e remove usuários e escolhe os Alfredos de cada um. Só responde à sessão de `ALFREDOS_OWNER_ID`. |
+| `functions/members/` | Tela Pessoas do app: lista, convida, edita e remove usuários, escolhe os Alfredos de cada um e mostra o app como a pessoa vê. Só responde à sessão de `ALFREDOS_OWNER_ID`. |
 
 Todas usam `verify_jwt = false` (ver `config.toml`): a `ingest` confere a assinatura HMAC, a `device` confere a chave do aparelho, e a `dismiss` e a `members` conferem a sessão com `auth.getUser`.
 
@@ -93,6 +94,18 @@ Para publicar, nesta ordem:
 3. Publicar o site logo em seguida: a tela Pessoas antiga não conversa com a função nova. Ele também precisa sair antes do primeiro convite, porque é ele que abre o link.
 4. Fazer o merge dos bots. Se eles subirem antes, rodam só para o dono.
 5. Gerar o APK novo. Até lá, gerencie as pessoas pelo site.
+
+#### Ver como a pessoa
+
+Em **Pessoas**, o botão **Ver como a pessoa** abre o app com as vitrines, os cards, o sino, os salvos e as candidaturas da conta dela. Uma faixa no topo mostra de quem é a conta; **Sair** volta para a tela Pessoas.
+
+- A sessão continua sendo a do dono. Nenhum login é feito na conta da pessoa, e a última entrada dela não muda.
+- É só visualização: abrir, salvar, opinar, marcar candidatura e limpar o sino não gravam nada em nenhuma das duas contas.
+- Tema, avisos, widgets e o que já foi visto no sino ficam no aparelho da pessoa e não aparecem. Por isso, o número do sino conta todas as não lidas.
+
+`member_view` repete as regras de leitura de `messages` e `bot_runs`. Ao mudar o RLS delas, mude a função também: `tests/db.test.mjs` compara os dois resultados.
+
+Para publicar, nesta ordem: aplicar `20261216220000_ver_como_pessoa.sql`, publicar a função `members` com `verify_jwt = false` e só então o site.
 
 As seções abaixo, com SQL, continuam valendo para fazer o mesmo à mão.
 

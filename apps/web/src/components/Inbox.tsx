@@ -6,6 +6,8 @@ import {
 import { Link } from 'react-router';
 import { useSetState } from '../lib/data';
 import { APPLICATIONS_PATH } from '../lib/routes';
+import { useViewing } from '../lib/assist';
+import { useViewOnly } from './Assist';
 import { DashEmpty, Icon, TileContent, useToast } from './ui';
 import { Carousel, revealInCarousel } from './Carousel';
 import { Detail } from './Detail';
@@ -31,6 +33,8 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const toast = useToast();
   const setState = useSetState();
   const sendVote = useVote();
+  const viewing = useViewing();
+  const viewOnly = useViewOnly();
   const [asking, setAsking] = useState<string | null>(null);
   const [filter, setFilter] = useState<ViewFilter['filter']>(initialFilter);
   const [query, setQuery] = useState('');
@@ -145,6 +149,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   };
 
   const cardAction = (m: Msg, field: StateField, value: boolean) => {
+    if (viewOnly()) return;
     if (field === 'read' && !value) setPinned((prev) => { const next = new Set(prev); next.delete(m.id); return next; });
     if (field === 'saved' && !value && category === 'saved') { setOpen(null); resetSpacer(); }
     undoable([m.id], field, value, TOAST_TEXT[field][value ? 0 : 1]);
@@ -152,7 +157,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
 
   const applyBulk = (action: 'read' | 'unread' | 'save') => {
     const ids = [...chosen];
-    if (!ids.length) return;
+    if (!ids.length || viewOnly()) return;
     const text = `${ids.length} mensagens atualizadas`;
     if (action === 'read' || action === 'unread') undoable(ids, 'read', action === 'read', text);
     if (action === 'unread') setPinned((prev) => { const next = new Set(prev); ids.forEach((id) => next.delete(id)); return next; });
@@ -186,7 +191,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const vote = (m: Msg): VoteHandler => (value, reason = null) => {
     // Opinar marca como lida; o card fica onde está até você sair da tela.
     if (!m.read) setPinned((prev) => new Set(prev).add(m.id));
-    setAsking(value === -1 && !reason && m.kind === 'job' && open !== m.id ? m.id : null);
+    if (!viewing) setAsking(value === -1 && !reason && m.kind === 'job' && open !== m.id ? m.id : null);
     sendVote(m, value, reason);
   };
 

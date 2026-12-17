@@ -569,3 +569,65 @@ test('pessoas: desligar o Gamer próprio esconde as mensagens dele sem apagar, e
   assert.deepEqual(await keys(USER_B), ['wish:amigo']);
   assert.deepEqual(await keys(USER_A), ['wish:dono']);
 });
+
+test('ver como a pessoa: igual ao que ela vê logada, sem gravar nada, e só o servidor chama', async () => {
+  const db = await freshDatabase();
+  const account = (bot, active) => ({ bot, active, steam_id: null, settings: null });
+  const access = (shared, own) => as(db, 'service_role', null, () => db.query(
+    'select public.set_member_bots($1, $2, $3::text[]::public.bot_name[], $4::jsonb)',
+    [USER_A, USER_B, shared, JSON.stringify(['gamer', 'jornalista', 'secretario'].map((bot) => account(bot, own.includes(bot))))]));
+  const view = (role, user) => as(db, role, user, async () => (await db.query('select public.member_view($1) as v', [USER_B])).rows[0].v);
+  // O mesmo que o app busca com a sessão da pessoa, em JSON para comparar os campos como chegam ao app.
+  const logged = () => as(db, 'authenticated', USER_B, async () => ({
+    bots: (await db.query('select to_jsonb(bots) as v from public.my_bot_access()')).rows[0].v,
+    messages: (await db.query('select to_jsonb(i) as v from public.inbox i order by published_at desc')).rows.map((row) => row.v),
+    runs: (await db.query('select bot, status, published_count from public.bot_runs order by started_at desc')).rows
+  }));
+  const same = async () => {
+    const [seen, real] = [await view('service_role', null), await logged()];
+    assert.deepEqual(seen.bots, real.bots);
+    assert.deepEqual(seen.messages, real.messages);
+    assert.deepEqual(seen.runs.map(({ bot, status, published_count }) => ({ bot, status, published_count })), real.runs);
+    return seen;
+  };
+
+  const ids = {};
+  await as(db, 'service_role', null, async () => {
+    for (const [owner, key, bot, kind] of [
+      [USER_A, 'dono:jogo', 'gamer', 'game'], [USER_A, 'dono:vaga', 'secretario', 'job'],
+      [USER_A, 'dono:alerta', 'sentinela', 'security_alert'], [USER_B, 'dela:jogo', 'gamer', 'game'], [USER_B, 'dela:vaga', 'secretario', 'job']
+    ]) ids[key] = (await ingest(db, owner, key, { bot, kind })).message_id;
+    await db.query(`select public.record_bot_run($1, 'gamer', 'run:a', now(), now(), 'success', 7, '{}'::jsonb)`, [USER_A]);
+    await db.query(`select public.record_bot_run($1, 'gamer', 'run:b', now() - interval '1 hour', now(), 'failure', 0, '{}'::jsonb)`, [USER_B]);
+  });
+  const keys = (seen) => seen.messages.map((m) => m.source_key).sort();
+
+  await access(['secretario'], ['gamer']);
+  // A pessoa e o dono marcam a mesma vaga: só o estado dela pode aparecer.
+  await as(db, 'authenticated', USER_B, async () => {
+    await db.query(`select public.set_message_state($1::uuid[], 'saved', true)`, [[ids['dela:jogo']]]);
+    await db.query(`select public.set_message_vote($1, -1::smallint, 'level')`, [ids['dono:vaga']]);
+    await db.query(`select public.set_job_application($1, 'applied')`, [ids['dono:vaga']]);
+  });
+  await as(db, 'authenticated', USER_A, () => db.query(`select public.set_message_state($1::uuid[], 'saved', true)`, [[ids['dono:vaga']]]));
+
+  const state = () => db.query('select * from public.message_state order by user_id, message_id');
+  const before = (await state()).rows;
+  const seen = await same();
+  assert.deepEqual(keys(seen), ['dela:jogo', 'dono:vaga']);
+  const job = seen.messages.find((m) => m.source_key === 'dono:vaga');
+  assert.deepEqual([job.vote, job.application_status, job.saved_at], [-1, 'applied', null]);
+  assert.deepEqual((await state()).rows, before);
+
+  await access(['gamer', 'sentinela'], []);
+  assert.deepEqual(keys(await same()), ['dono:alerta', 'dono:jogo'], 'com os próprios desligados, as mensagens dela somem');
+  await access([], []);
+  const none = await same();
+  assert.deepEqual([none.bots, none.messages], [[], []]);
+
+  for (const [role, user] of [['authenticated', USER_A], ['authenticated', USER_B], ['anon', null]]) {
+    await assert.rejects(view(role, user), /permission denied/, `${role} ${user}`);
+  }
+  // A identidade trocada não sobra para a próxima consulta.
+  assert.equal((await as(db, 'service_role', null, () => db.query('select auth.uid() as id'))).rows[0].id, null);
+});

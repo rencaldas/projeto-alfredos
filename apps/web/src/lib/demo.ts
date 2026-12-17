@@ -231,6 +231,11 @@ let demoPeople: Person[] = [
 export function demoMembers(body: { op: string; id?: string }): unknown {
   const { op, id, ...input } = body;
   if (op === 'list') return { people: demoPeople };
+  if (op === 'view') {
+    const access = demoPeople.find((person) => person.id === id)?.access ?? NO_ACCESS;
+    const bots = (['gamer', 'jornalista', 'secretario'] as const).filter((bot) => access[bot] !== 'off').map(String).concat(access.sentinela ? 'sentinela' : []);
+    return { bots, messages: demoRows().filter((item) => bots.includes(item.bot)), runs: demoRuns().filter((run) => bots.includes(run.bot)) };
+  }
   if (op === 'remove') demoPeople = demoPeople.filter((person) => person.id !== id);
   if (op === 'update') demoPeople = demoPeople.map((person) => (person.id === id ? { ...person, ...input } : person));
   if (op === 'invite') demoPeople = [...demoPeople, { id: `p${Date.now()}`, confirmed: false, last_sign_in_at: null, ...input } as Person];

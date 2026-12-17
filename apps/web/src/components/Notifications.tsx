@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { LABELS, bellFeed, bellSync, dayLabel, newSince, sourceOf, timeLabel, type BotKey, type Msg } from '../lib/model';
+import { useViewing } from '../lib/assist';
 import { isDemo, useClearBell } from '../lib/data';
 import { addBellCleared, bellCleared, bellSeenAt, removeBellCleared, setBellSeenAt } from '../lib/prefs';
+import { useViewOnly } from './Assist';
 import { MessageLink } from './MessageLink';
 import { Badge, DashEmpty, FeatureCardContent, Icon } from './ui';
 
@@ -11,33 +13,36 @@ const PANEL_LIMIT = 30;
 /**
  * Sino com tudo o que os Alfredos publicam. O número some ao abrir o painel; a etiqueta "Nova" fica até a
  * mensagem ser lida. Limpar esvazia só o sino: lidas ou não, elas continuam em Mensagens. O que foi limpo fica na
- * conta e some do sino em todos os aparelhos; o que já foi visto fica guardado só neste. `fetchedAt` muda a cada busca.
+ * conta e some do sino em todos os aparelhos; o que já foi visto fica guardado só neste. Por isso, vendo a conta de
+ * outra pessoa, o número conta todas as não lidas do sino dela. `fetchedAt` muda a cada busca.
  */
 export function useNotifications(messages: Msg[], fetchedAt: number) {
   const [open, setOpen] = useState(false);
-  const [seenAt, setSeenAt] = useState(bellSeenAt);
-  const [cleared, setCleared] = useState(bellCleared);
+  const viewing = useViewing();
+  const viewOnly = useViewOnly();
+  const [seenAt, setSeenAt] = useState(() => (viewing ? 0 : bellSeenAt()));
+  const [cleared, setCleared] = useState(() => (viewing ? new Set<string>() : bellCleared()));
   const feed = bellFeed(messages, cleared);
   const latest = feed[0]?.at.valueOf() ?? 0;
 
   // Com o painel aberto, o que chega já conta como visto.
   useEffect(() => {
     if (!open || latest <= seenAt) return;
-    setBellSeenAt(latest);
+    if (!viewing) setBellSeenAt(latest);
     setSeenAt(latest);
-  }, [open, latest, seenAt]);
+  }, [open, latest, seenAt, viewing]);
 
   // A limpa some na hora e espera neste aparelho até o banco confirmar. Se o envio falhar, a próxima busca tenta de novo.
   const sendCleared = useClearBell();
   const sending = useRef(false);
   useEffect(() => {
-    if (isDemo || cleared.size === 0) return;
+    if (isDemo || viewing || cleared.size === 0) return;
     const { confirmed, unsent } = bellSync(messages, cleared);
     if (confirmed.length) setCleared(removeBellCleared(confirmed));
     if (!unsent.length || sending.current) return;
     sending.current = true;
     sendCleared(unsent).catch(() => {}).finally(() => { sending.current = false; });
-  }, [messages, cleared, fetchedAt, sendCleared]);
+  }, [messages, cleared, fetchedAt, sendCleared, viewing]);
 
   return {
     open,
@@ -47,7 +52,12 @@ export function useNotifications(messages: Msg[], fetchedAt: number) {
     cleared,
     show: () => setOpen(true),
     close: () => setOpen(false),
-    clear: (ids: string[]) => setCleared(addBellCleared(ids))
+    /** Devolve false quando nada foi limpo. */
+    clear: (ids: string[]) => {
+      if (viewOnly()) return false;
+      setCleared(addBellCleared(ids));
+      return true;
+    }
   };
 }
 
@@ -75,7 +85,7 @@ function PanelBody({ feed, close, clear, bots }: Pick<Notifications, 'feed' | 'c
   const shown = matching.slice(0, PANEL_LIMIT);
   const pick = (next: BotKey | null) => { setBot(next); setJustCleared(false); list.current?.scrollTo({ top: 0 }); };
   const clearAll = () => {
-    clear(matching.map((m) => m.id));
+    if (!clear(matching.map((m) => m.id))) return;
     setJustCleared(true);
     // Com o sino vazio o botão fica desligado; o foco vai para a lista em vez de se perder.
     list.current?.focus();
