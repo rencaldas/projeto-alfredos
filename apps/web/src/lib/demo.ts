@@ -129,7 +129,12 @@ export function demoRows(): InboxRow[] {
     }, { priority: 'low', read_at: ago(20) }),
     row('sentinela', 'security_report', 30, 'Relatório de segurança de hoje', '12 repositório(s) e 340 dependência(s) verificados.', {
       repositories: 12, dependencies: 340, ecosystems: ['npm', 'PyPI'], critical_projects: 0, vulnerable_projects: 1, outdated_projects: 3,
-      vulnerabilities: 1, critical_vulnerabilities: 0, updates: 4, new_alerts: 1, errors: []
+      vulnerabilities: 1, critical_vulnerabilities: 0, updates: 4, new_alerts: 1, errors: [],
+      repos: [
+        { name: 'rencaldas/liac-club', url: 'https://github.com/rencaldas/liac-club', grade: 'C', score: 70, vulnerabilities: 1, critical: 0, updates: 3, major_updates: 2, reasons: ['1 vulnerabilidade alta', '2 atualizações major pendentes', '1 atualização menor pendente'] },
+        { name: 'rencaldas/portfolio', url: 'https://github.com/rencaldas/portfolio', grade: 'B', score: 88, updates: 1, major_updates: 1, reasons: ['1 atualização major pendente', 'Sem commit há 7 meses'] },
+        { name: 'rencaldas/projeto-alfredos', url: 'https://github.com/rencaldas/projeto-alfredos', grade: 'A', score: 100, reasons: ['Dependências em dia e sem vulnerabilidades conhecidas'] }
+      ]
     }, { priority: 'low', read_at: ago(29) }),
     row('gamer', 'game', 80, 'Strange Antiquities', 'A oferta terminou.', {
       store: 'Epic Games Store', platforms: 'PC, Epic Games Store', url: 'https://store.epicgames.com/',

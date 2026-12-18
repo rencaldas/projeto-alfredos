@@ -23,7 +23,8 @@ import { Settings } from './components/Settings';
 import { Applications } from './components/Applications';
 import { Profile } from './components/Profile';
 import { People } from './components/People';
-import { Icon } from './components/ui';
+import { Icon, OfflineBanner, Skeleton } from './components/ui';
+import { clearSnapshots, offlineText, setOfflineUser, useOnline } from './lib/offline';
 
 type Theme = 'dark' | 'light';
 
@@ -47,6 +48,7 @@ function Screen({ category, access, onView }: { category: Place | 'message'; acc
   const client = useQueryClient();
   const viewing = useViewing();
   const inbox = useInbox();
+  const online = useOnline();
   const runs = useBotRuns(access.bots);
   const { id } = useParams();
   const [search] = useSearchParams();
@@ -62,6 +64,7 @@ function Screen({ category, access, onView }: { category: Place | 'message'; acc
   useWidgetSync(inbox.messages, access.bots, bell, inboxReady, inbox.dataUpdatedAt);
 
   const signOut = async () => {
+    clearSnapshots();
     clearWidgets();
     await unregisterPush();
     await supabase.auth.signOut();
@@ -77,8 +80,8 @@ function Screen({ category, access, onView }: { category: Place | 'message'; acc
   } else if (resolved === 'people') {
     content = onView ? <People onView={onView} /> : null;
   } else if (inbox.isPending) {
-    content = <div className="empty state-box"><h3>Buscando suas mensagens…</h3></div>;
-  } else if (inbox.isError) {
+    content = <Skeleton label="Buscando suas mensagens…" />;
+  } else if (inbox.isError && !inbox.data) {
     content = (
       <div className="empty state-box">
         <Icon name="i-close" /><h3>Não consegui carregar as mensagens</h3>
@@ -99,8 +102,11 @@ function Screen({ category, access, onView }: { category: Place | 'message'; acc
     );
   }
 
+  // Sem internet (ou com o servidor fora), a tela continua com a cópia do aparelho e avisa até quando ela vai.
+  const stale = !viewing && !isDemo && Boolean(inbox.data) && (!online || inbox.isError);
   return (
     <Shell category={resolved} activeBot={listBot} messages={inbox.messages} bell={bell} allowedBots={access.bots} isOwner={access.isOwner}>
+      {stale && <OfflineBanner text={online ? 'Não consegui atualizar agora. Mostrando a última cópia guardada; tento de novo sozinho.' : offlineText(inbox.dataUpdatedAt)} />}
       {content}
     </Shell>
   );
@@ -158,7 +164,7 @@ function ViewedApp() {
   const access = useBotAccess(true);
   const viewing = useViewing();
   const bar = <header className="topbar"><AssistBar /></header>;
-  if (access.isPending) return <>{bar}<main className="content" id="main"><div className="empty state-box"><h3>Abrindo a conta de {viewing?.name}…</h3></div></main></>;
+  if (access.isPending) return <>{bar}<main className="content" id="main"><Skeleton label={`Abrindo a conta de ${viewing?.name ?? 'outra pessoa'}…`} /></main></>;
   if (access.isError) return <StateScreen title="Não consegui abrir a conta da pessoa" text={peopleError(access.error)} onRetry={() => access.refetch()}>{bar}</StateScreen>;
   return <AppRoutes access={access.data} />;
 }
@@ -216,6 +222,7 @@ export function App() {
   const [link, setLink] = useState<Awaited<ReturnType<typeof openAuthLink>>>(null);
   useEffect(() => { openAuthLink().then(setLink); }, []);
   const session = useSession();
+  setOfflineUser(isDemo ? null : session?.user?.id);
   const access = useBotAccess(Boolean(session));
   useRealtime(Boolean(session) && !isDemo);
   const userId = session?.user?.id;
@@ -232,7 +239,7 @@ export function App() {
       onCancel={() => { clearPasswordStep(); supabase.auth.signOut({ scope: 'local' }).finally(() => setLink(null)); }} />;
   }
   if (access.isPending) return null;
-  if (access.isError || !access.data) {
+  if (!access.data) {
     return <StateScreen title="Não consegui carregar suas permissões" text="Confira a conexão e tente de novo." onRetry={() => access.refetch()} />;
   }
   if (assist.current && access.data.isOwner) {

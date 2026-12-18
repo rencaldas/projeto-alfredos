@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   canVote, botHealth, cardKicker, cardNote, dashboardData, dashboardFlags, dashboardShelves, DASH_SECTIONS, dayLabel, directLink, gameCta, gamePromotionShelves, isSale, jobSource, joinPt, latestRuns, mediaUrl, needsAttention, phrase, shelves, toMsg,
-  alertText, bellFeed, bellSync, newSince, projectOf, unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers,
+  alertText, bellFeed, bellSync, newSince, projectOf, unreadCount, visibleMessages, applicationsData, deadlineLabel, needsFollowUp, isWishlist, storeOffers, repoHealth,
   type InboxRow, type Msg, type ViewFilter
 } from './model';
 
@@ -590,5 +590,26 @@ describe('opinião', () => {
       toMsg(row({ id: 'boa', bot: 'jornalista', kind: 'news', published_at: '2026-12-11T09:00:00-03:00' }), NOW)
     ];
     expect(dashboardData(news, NOW).side.map((m) => m.id)).toEqual(['boa']);
+  });
+});
+
+describe('saúde dos repositórios', () => {
+  const report = (repos: unknown) => toMsg(row({ bot: 'sentinela', kind: 'security_report', payload: { repositories: 3, repos } }), NOW);
+
+  it('lê do pior para o melhor e ignora entradas quebradas', () => {
+    const m = report([
+      { name: 'b', grade: 'A', score: 100 },
+      { name: 'a', grade: 'D', score: 55, reasons: ['1 vulnerabilidade crítica ou explorada'] },
+      { name: 'x', grade: 'Z', score: 1 },
+      null
+    ]);
+    expect(repoHealth(m).map((repo) => repo.name)).toEqual(['a', 'b']);
+    expect(cardNote(m)).toBe('3 repositórios verificados · pior nota: D');
+  });
+
+  it('relatório antigo continua como antes', () => {
+    const m = report(undefined);
+    expect(repoHealth(m)).toEqual([]);
+    expect(cardNote(m)).toBe('3 repositórios verificados');
   });
 });

@@ -4,7 +4,7 @@ import { useInvitePerson, usePeople, usePersonLink, useRemovePerson, useUpdatePe
 import {
   LIMITS, NO_ACCESS, UFS, accessBots, jobDraft, newsDraft, peopleError, readJob, readNews, readSteamId, type BotMode, type PersonAccess
 } from '../lib/peopleRules';
-import { Badge, Icon, Switch, useConfirm, useToast } from './ui';
+import { Badge, Icon, Skeleton, Switch, useConfirm, useToast } from './ui';
 
 type OwnBot = 'gamer' | 'jornalista' | 'secretario';
 const BOT_CHOICES: Record<OwnBot, { label: string; options: { mode: BotMode; label: string; hint: string }[] }> = {
@@ -260,7 +260,7 @@ export function People({ onView }: { onView: (person: Person) => void }) {
         </section>
       )}
 
-      {people.isPending && <div className="empty state-box"><h3>Buscando as pessoas…</h3></div>}
+      {people.isPending && <Skeleton kind="list" label="Buscando as pessoas…" />}
       {people.isError && (
         <div className="empty state-box" role="alert">
           <Icon name="i-close" /><h3>Não consegui carregar as pessoas</h3><p>{peopleError(people.error)}</p>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { alertCount, canVote, deadlineLabel, endsLabel, gameCta, isAlertGroup, isHistoricalLow, isSale, isWishlist, jobSource, severityLabel, storeOffers, type Msg, type StateField } from '../lib/model';
+import { alertCount, canVote, deadlineLabel, endsLabel, gameCta, isAlertGroup, isHistoricalLow, isSale, isWishlist, jobSource, repoHealth, severityLabel, storeOffers, type Msg, type RepoHealth, type StateField } from '../lib/model';
 import { APPLICATIONS_PATH } from '../lib/routes';
 import { ApplicationPicker } from './Applications';
 import { Icon, useToast } from './ui';
@@ -40,6 +40,28 @@ function CopyBlock({ title, value }: { title: string; value: string }) {
       <div className="copy-head"><strong>{title}</strong><button type="button" onClick={copy}><Icon name="i-copy" />Copiar</button></div>
       <p>{value}</p>
     </div>
+  );
+}
+
+const GRADE_TEXT: Record<RepoHealth['grade'], string> = { A: 'ótima', B: 'boa', C: 'regular', D: 'ruim', F: 'crítica' };
+
+/** Nota de saúde de cada repositório, do pior para o melhor. */
+function HealthList({ repos }: { repos: RepoHealth[] }) {
+  return (
+    <ul className="health-list">
+      {repos.map((repo) => (
+        <li key={repo.name}>
+          <span className={`health-grade grade-${repo.grade}`} title={`Saúde ${GRADE_TEXT[repo.grade]}: ${repo.score} de 100`}>
+            {repo.grade}<span className="sr-only">, saúde {GRADE_TEXT[repo.grade]}</span>
+          </span>
+          <span className="health-copy">
+            {repo.url ? <a href={repo.url} target="_blank" rel="noopener noreferrer">{repo.name}</a> : <strong>{repo.name}</strong>}
+            {repo.reasons?.length ? <small>{repo.reasons.join(' · ')}</small> : null}
+          </span>
+          <span className="health-score" aria-label={`${repo.score} de 100`}>{repo.score}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -185,6 +207,12 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
               ['Atualizações relevantes', p.updates], ['Alertas novos', p.new_alerts],
               ['Ecossistemas', p.ecosystems?.join(', ')]
             ]} />
+            {repoHealth(m).length > 0 && (
+              <Section title="Saúde dos repositórios">
+                <p className="health-note">Nota de A a F: vulnerabilidades pesam mais, depois atualizações major pendentes e tempo sem commit. Com uma vulnerabilidade crítica, a nota não passa de D.</p>
+                <HealthList repos={repoHealth(m)} />
+              </Section>
+            )}
             {p.errors?.length > 0 && (
               <Section title="Repositórios com erro de auditoria"><ul className="read-more">{p.errors.map((e: string) => <li key={e}>{e}</li>)}</ul></Section>
             )}

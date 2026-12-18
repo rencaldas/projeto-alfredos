@@ -5,6 +5,7 @@ import { supabase } from './supabase';
 import { openAuthLink } from './account';
 import { tapFeedback } from './native';
 import { fetchView, useViewing } from './assist';
+import { readSnapshot, writeSnapshot } from './offline';
 import { BOT_KEYS, toMsg, type ApplicationStatus, type BotKey, type BotRun, type InboxRow, type StateField, type Vote, type VoteReason } from './model';
 
 export const isDemo = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo');
@@ -40,9 +41,24 @@ export function useInbox() {
   // O tempo real é da conta de quem entrou: vendo outra pessoa, a busca é sempre a cada minuto.
   const live = useLive() && !viewing;
   const queryFn = async () => (viewing ? (await fetchView(client, viewing)).messages : fetchInbox());
-  const query = useQuery({ queryKey: ['inbox'], queryFn, refetchInterval: live ? 300_000 : 60_000, refetchOnWindowFocus: true, staleTime: 15_000 });
+  // Sem internet, abre com a última cópia guardada no aparelho; vendo outra pessoa, nunca.
+  const offline = !viewing && !isDemo;
+  const cached = offline ? readSnapshot<InboxRow[]>('inbox') : undefined;
+  const query = useQuery({
+    queryKey: ['inbox'], queryFn, refetchInterval: live ? 300_000 : 60_000, refetchOnWindowFocus: true, staleTime: 15_000,
+    initialData: cached?.data, initialDataUpdatedAt: cached?.at
+  });
+  useKeepOffline('inbox', offline, query.data, query.dataUpdatedAt);
   const messages = useMemo(() => (query.data ?? []).map((row) => toMsg(row)), [query.data]);
   return { ...query, messages };
+}
+
+/** Guarda no aparelho cada versão nova do que veio do servidor. */
+function useKeepOffline<T>(key: string, enabled: boolean, data: T | undefined, updatedAt: number) {
+  useEffect(() => {
+    if (!enabled || data === undefined || readSnapshot(key)?.at === updatedAt) return;
+    writeSnapshot(key, data, updatedAt);
+  }, [key, enabled, data, updatedAt]);
 }
 
 export interface BotAccess {
@@ -55,7 +71,9 @@ const toBotKeys = (names: string[]) => names.map((name) => BOT_KEYS_BY_NAME[name
 export function useBotAccess(enabled: boolean) {
   const client = useQueryClient();
   const viewing = useViewing();
-  return useQuery({
+  const offline = !viewing && !isDemo && enabled;
+  const cached = offline ? readSnapshot<BotAccess>('access') : undefined;
+  const query = useQuery({
     queryKey: ['bot_access'],
     queryFn: async (): Promise<BotAccess> => {
       // Nunca como dono: Pessoas e Perfil usam a sessão de quem está vendo.
@@ -67,8 +85,12 @@ export function useBotAccess(enabled: boolean) {
       if (!row) throw new Error('O banco não retornou as permissões do usuário.');
       return { isOwner: row.is_owner, bots: row.is_owner ? BOT_KEYS : toBotKeys(row.bots) };
     },
-    enabled
+    enabled,
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.at
   });
+  useKeepOffline('access', offline, query.data, query.dataUpdatedAt);
+  return query;
 }
 
 export function useBotRuns(bots: BotKey[]) {
