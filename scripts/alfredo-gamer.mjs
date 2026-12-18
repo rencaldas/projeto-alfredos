@@ -5,7 +5,8 @@ import { createStateStore } from './state-store.mjs';
 import { loadAppState, saveAppState, syncGamesToApp } from './gamer-inbox.mjs';
 import { fetchJson, loadDealsState, rulesFromEnv, saveDealsState, syncDeals } from './game-deals.mjs';
 import { rejectedTitles } from './opinioes.mjs';
-import { fetchText, loadWishlistState, postJson, saveWishlistState, syncWishlist } from './wishlist.mjs';
+import { fetchText, fetchWishlist, loadWishlistState, postJson, resolveSteamId, saveWishlistState, syncWishlist } from './wishlist.mjs';
+import { sharedCounts, syncLibrary } from './biblioteca.mjs';
 
 const DEFAULT_GAMERPOWER_URL = 'https://www.gamerpower.com/api/filter?platform=epic-games-store.steam.gog&type=game';
 const LEGACY_APP_STATE = '.github/state/games-app.json';
@@ -16,32 +17,56 @@ const gamerPowerUrl = optionalEnv('GAMERPOWER_URL', DEFAULT_GAMERPOWER_URL);
 const dealsOn = boolEnv('DEALS_ENABLED', true);
 const steamProfile = optionalEnv('STEAM_PERFIL', '');
 const itadKey = optionalEnv('ITAD_API_KEY', '');
+const steamKey = optionalEnv('STEAM_API_KEY', '');
 
 // A lista de jogos grátis é a mesma para todos: é buscada uma vez, antes da primeira conta.
 let giveaways;
 
-await runForAccounts({
-  owner: { steamProfile, legacy: true },
-  others: async () => (await createStateStore('gamer').accounts()).map((item) => ({ account: item.account, steamProfile: item.steam_id ?? '' })),
-  run: runAccount
-});
+const accounts = [
+  { steamProfile, legacy: true },
+  ...(await createStateStore('gamer').accounts()).map((item) => ({ account: item.account, steamProfile: item.steam_id ?? '' }))
+];
 
-async function runAccount({ account, steamProfile, legacy = false }) {
+// As listas de desejos de todas as contas vêm antes, para cada uma saber o que as outras também querem.
+for (const item of accounts) {
+  if (!item.steamProfile) continue;
+  try {
+    item.wishlist = await fetchWishlist(item.steamProfile, { getJson: fetchJson, getText: fetchText });
+  } catch (error) {
+    item.wishlistError = error;
+  }
+}
+const sharedWith = sharedCounts(accounts.map((item) => item.wishlist?.appids ?? []));
+
+await runForAccounts({ owner: accounts[0], others: async () => accounts.slice(1), run: runAccount });
+
+async function runAccount({ account, steamProfile, legacy = false, wishlist, wishlistError }) {
   if (account && !giveaways) throw new Error('sem a lista de jogos grátis nesta execução');
   const inbox = createInbox('gamer', { account });
   const store = createStateStore('gamer', { account });
   await inbox.startRun();
   try {
     giveaways ??= await activeGiveaways();
-    await inbox.finishRun('success', await sync({ inbox, store, steamProfile, legacy }));
+    await inbox.finishRun('success', await sync({ inbox, store, steamProfile, legacy, prefetched: wishlist, wishlistError }));
   } catch (error) {
     await inbox.finishRun('failure');
     throw error;
   }
 }
 
-async function sync({ inbox, store, steamProfile, legacy }) {
-  const rejected = rejectedTitles(await store.opinions());
+async function sync({ inbox, store, steamProfile, legacy, prefetched, wishlistError }) {
+  let owned = { steam: 0, total: 0, appids: new Set(), titles: new Set() };
+  try {
+    const steamid = prefetched?.steamid ?? (steamKey && steamProfile ? await resolveSteamId(steamProfile, fetchText) : '');
+    owned = await syncLibrary({ store, steamid, key: steamKey, getJson: fetchJson });
+  } catch (error) {
+    console.warn(`[biblioteca] não foi possível atualizar: ${error.message}`);
+  }
+  const libraryWhere = steamKey ? 'Steam e resgatados no app' : 'só os resgatados no app (sem STEAM_API_KEY)';
+  console.log(`[biblioteca] ${owned.total} jogo(s) (${libraryWhere}); o Gamer não avisa os que você já tem.`);
+
+  // Jogo que você já tem conta como recusado: não chega de novo como grátis nem em promoção.
+  const rejected = new Set([...rejectedTitles(await store.opinions()), ...owned.titles]);
   const appState = await loadAppState(store, 'jogos-gratis', legacy ? LEGACY_APP_STATE : undefined);
   let free;
   try {
@@ -55,7 +80,11 @@ async function sync({ inbox, store, steamProfile, legacy }) {
   if (steamProfile) {
     const wishlistState = await loadWishlistState(store, 'lista-de-desejos');
     try {
-      wishlist = await syncWishlist({ inbox, state: wishlistState, profile: steamProfile, itadKey, getJson: fetchJson, getText: fetchText, postJson });
+      if (wishlistError) throw wishlistError;
+      wishlist = await syncWishlist({
+        inbox, state: wishlistState, profile: steamProfile, itadKey, getJson: fetchJson, getText: fetchText, postJson,
+        prefetched, sharedWith, saveList: (games) => store.putGames('wishlist', games)
+      });
     } catch (error) {
       console.warn(`[lista de desejos] não foi possível atualizar: ${error.message}`);
     }
@@ -68,7 +97,7 @@ async function sync({ inbox, store, steamProfile, legacy }) {
   if (dealsOn) {
     const dealsState = await loadDealsState(store, 'promocoes', legacy ? LEGACY_DEALS_STATE : undefined);
     try {
-      deals = await syncDeals({ inbox, state: dealsState, rules: rulesFromEnv(process.env), exclude: wishlist.appids, rejected });
+      deals = await syncDeals({ inbox, state: dealsState, rules: rulesFromEnv(process.env), exclude: new Set([...wishlist.appids, ...owned.appids]), rejected });
     } catch (error) {
       console.warn(`[promoções] não foi possível atualizar: ${error.message}`);
     }

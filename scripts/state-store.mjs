@@ -47,6 +47,29 @@ export function createStateStore(bot, { env = process.env, fetchImpl = fetch, dr
       }
     },
 
+    /** Jogos que a conta já tem (da Steam e os resgatados no app). Sem eles, o bot segue avisando tudo. */
+    async library() {
+      if (!remote?.getLibrary) return [];
+      try {
+        const data = await remote.getLibrary();
+        return Array.isArray(data?.library) ? data.library : [];
+      } catch (error) {
+        log.warn(`[biblioteca] não consegui ler: ${describe(error)}. Seguindo sem ela.`);
+        return [];
+      }
+    },
+
+    /** Troca a biblioteca ou a lista de desejos da Steam guardada para o app. */
+    async putGames(list, games) {
+      if (dryRun || !remote?.putGames) return false;
+      try {
+        await remote.putGames(list, games);
+      } catch (error) {
+        throw new Error(`[jogos] não consegui gravar a lista "${list}": ${describe(error)}`);
+      }
+      return true;
+    },
+
     async save(name, value) {
       if (dryRun || !remote) return false;
       try {
@@ -66,6 +89,9 @@ export function memoryStore(initial = {}) {
     data,
     load: async (name) => (data.has(name) ? structuredClone(data.get(name)) : null),
     opinions: async () => [],
+    games: new Map(),
+    library: async () => [],
+    async putGames(list, games) { this.games.set(list, structuredClone(games)); return true; },
     save: async (name, value) => { data.set(name, structuredClone(value)); return true; }
   };
 }

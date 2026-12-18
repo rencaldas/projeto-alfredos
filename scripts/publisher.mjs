@@ -54,6 +54,8 @@ export function createPublisher({ url, secret, account, fetchImpl = fetch, retri
     putState: (bot, name, value) => send({ op: 'state_put', bot, name, value }),
     getFeedback: (bot) => send({ op: 'feedback_get', bot }),
     getAccounts: (bot) => send({ op: 'accounts_get', bot }),
-    putProfile: (source, value) => send({ op: 'profile_put', source, value })
+    putProfile: (source, value) => send({ op: 'profile_put', source, value }),
+    putGames: (list, games) => send({ op: 'games_put', list, games }),
+    getLibrary: () => send({ op: 'games_get' })
   };
 }
