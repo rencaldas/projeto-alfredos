@@ -112,6 +112,16 @@ const db = {
     if (error) throw error;
     return (data ?? []).map((row) => ({ account: row.user_id as string, steam_id: row.steam_id as string | null, settings: row.settings as Record<string, unknown> | null }));
   },
+  async putGames(owner: string, list: string, games: Record<string, unknown>[]) {
+    const { data, error } = await supabase.rpc('replace_steam_games', { p_owner: owner, p_list: list, p_games: games });
+    if (error) throw error;
+    return data as number;
+  },
+  async getLibrary(owner: string) {
+    const { data, error } = await supabase.rpc('bot_library', { p_owner: owner });
+    if (error) throw error;
+    return (data ?? []) as Record<string, unknown>[];
+  },
   async putProfile(owner: string, source: string, value: Record<string, unknown>) {
     const { error } = await supabase.from('profile_snapshots')
       .upsert({ owner_id: owner, source, data: value, fetched_at: new Date().toISOString() }, { onConflict: 'owner_id,source' });

@@ -12,7 +12,7 @@ import { appLayout } from '../lib/native';
 import { projectCover, type ProjectCover } from '../lib/projects';
 import { Avatar } from './Avatar';
 import { Carousel } from './Carousel';
-import { Badge, DashEmpty, Icon, SectionHead, useConfirm, useToast } from './ui';
+import { Badge, DashEmpty, Icon, SectionHead, Skeleton, useConfirm, useToast } from './ui';
 
 const BRAND_ICON: Record<LinkKind, string> = {
   github: 'br-github', linkedin: 'br-linkedin', steam: 'br-steam', email: 'i-mail', instagram: 'br-instagram', youtube: 'br-youtube', x: 'br-x', whatsapp: 'br-whatsapp', site: 'i-globe'
@@ -596,7 +596,7 @@ export function Profile({ messages }: { messages: Msg[] }) {
     requestAnimationFrame(() => editor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
-  if (query.isPending) return <div className="empty state-box"><h3>Montando seu perfil…</h3></div>;
+  if (query.isPending) return <Skeleton kind="profile" label="Montando seu perfil…" />;
   if (query.isError) {
     return (
       <div className="empty state-box">

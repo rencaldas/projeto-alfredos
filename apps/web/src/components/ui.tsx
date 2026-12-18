@@ -34,6 +34,34 @@ export const DashEmpty = ({ icon, title, text }: { icon: string; title: string; 
   </div>
 );
 
+/**
+ * Formato da tela enquanto os dados chegam, no lugar de um "Carregando…". Leitores de tela ouvem só o rótulo.
+ * `cards`: vitrines de cards (Início e caixas); `list`: linhas (Pessoas); `profile`: capa e blocos.
+ */
+export function Skeleton({ kind = 'cards', label }: { kind?: 'cards' | 'list' | 'profile'; label: string }) {
+  const cards = (n: number) => Array.from({ length: n }, (_, i) => (
+    <div key={i} className="sk-card"><span className="sk sk-media" /><span className="sk sk-line w80" /><span className="sk sk-line w50" /></div>
+  ));
+  return (
+    <div className="skeleton" role="status" aria-live="polite">
+      <span className="sr-only">{label}</span>
+      <div aria-hidden="true">
+        {kind === 'profile' && <span className="sk sk-cover" />}
+        <span className="sk sk-title" />
+        {kind === 'list'
+          ? Array.from({ length: 4 }, (_, i) => <div key={i} className="sk-row"><span className="sk sk-avatar" /><span className="sk sk-line w60" /></div>)
+          : <><span className="sk sk-line w30" /><div className="sk-grid">{cards(kind === 'profile' ? 2 : 3)}</div>
+            <span className="sk sk-line w30" /><div className="sk-grid">{cards(3)}</div></>}
+      </div>
+    </div>
+  );
+}
+
+/** Aviso de que o app está mostrando a cópia guardada no aparelho. */
+export const OfflineBanner = ({ text }: { text: string }) => (
+  <div className="offline-banner" role="status"><Icon name="i-clock" /><span>{text}</span></div>
+);
+
 export function Badge({ bot, size = '' }: { bot: BotKey; size?: '' | 'sm' }) {
   const name = `Alfredo ${LABELS[bot]}`;
   return (

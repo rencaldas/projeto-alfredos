@@ -11,6 +11,12 @@ export const RUN_STATUSES = Object.freeze(['running', 'success', 'failure']);
 export const PROFILE_SOURCES = Object.freeze(['github', 'steam']);
 export const MAX_BODY_BYTES = 64 * 1024;
 export const MAX_STATE_BYTES = 768 * 1024;
+export const HEALTH_GRADES = Object.freeze(['A', 'B', 'C', 'D', 'F']);
+export const MAX_HEALTH_REPOS = 60;
+export const GAME_LISTS = Object.freeze(['library', 'wishlist']);
+export const MAX_GAMES = 5000;
+/** Operações que mandam listas grandes: valem até MAX_STATE_BYTES, e não MAX_BODY_BYTES. */
+export const LARGE_OPS = Object.freeze(['state_put', 'profile_put', 'games_put']);
 const STATE_NAME = /^[a-z][a-z0-9-]{2,59}$/;
 
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -207,6 +213,8 @@ export const PAYLOADS = Object.freeze({
     reviews: count(),
     metacritic: integer(0, 100),
     historical_low: bool(),
+    appid: integer(1, 2_147_483_647),
+    shared: integer(1, 50),
     offers: list(object({
       store: text(60, { required: true }),
       price: text(40),
@@ -275,7 +283,19 @@ export const PAYLOADS = Object.freeze({
     critical_vulnerabilities: count(),
     updates: count(),
     new_alerts: count(),
-    errors: list(text(300, { required: true }), 10)
+    errors: list(text(300, { required: true }), 10),
+    repos: list(object({
+      name: text(200, { required: true }),
+      url: url(),
+      grade: oneOf(HEALTH_GRADES, { required: true }),
+      score: integer(0, 100, { required: true }),
+      vulnerabilities: count(),
+      critical: count(),
+      updates: count(),
+      major_updates: count(),
+      pushed_at: isoDate(),
+      reasons: list(text(200, { required: true }), 4)
+    }), MAX_HEALTH_REPOS)
   }, { required: true })
 });
 
@@ -338,7 +358,14 @@ const runSchema = object({
 }, { required: true });
 
 const ACCOUNT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const ACCOUNT_OPS = ['publish', 'expire', 'run', 'state_get', 'state_put', 'feedback_get'];
+const ACCOUNT_OPS = ['publish', 'expire', 'run', 'state_get', 'state_put', 'feedback_get', 'games_put', 'games_get'];
+
+const steamGame = object({
+  appid: integer(1, 2_147_483_647, { required: true }),
+  title: text(200),
+  minutes: count(),
+  last_played_at: isoDate()
+}, { required: true });
 
 /** `account` diz em nome de quem o bot está rodando. Sem ele, vale a conta do dono. */
 export function validateRequest(input) {
@@ -404,5 +431,18 @@ function validateOperation(input) {
     return errors.length ? { ok: false, errors } : { ok: true, value: { op, source, value } };
   }
 
-  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get, state_put, feedback_get, accounts_get ou profile_put'] };
+  // Biblioteca e lista de desejos são só do Gamer, então o bot fica fixo.
+  if (op === 'games_put') {
+    const errors = extra(['op', 'list', 'games']);
+    const name = oneOf(GAME_LISTS, { required: true })(input.list, 'list', errors);
+    const games = list(steamGame, MAX_GAMES, { required: true })(input.games, 'games', errors);
+    return errors.length ? { ok: false, errors } : { ok: true, value: { op, bot: 'gamer', list: name, games } };
+  }
+
+  if (op === 'games_get') {
+    const errors = extra(['op']);
+    return errors.length ? { ok: false, errors } : { ok: true, value: { op, bot: 'gamer' } };
+  }
+
+  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get, state_put, feedback_get, accounts_get, profile_put, games_put ou games_get'] };
 }

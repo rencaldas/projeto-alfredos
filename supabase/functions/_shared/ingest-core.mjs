@@ -1,4 +1,4 @@
-import { MAX_BODY_BYTES, MAX_STATE_BYTES, validateRequest } from './contract.mjs';
+import { LARGE_OPS, MAX_BODY_BYTES, MAX_STATE_BYTES, validateRequest } from './contract.mjs';
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifyBody } from './signature.mjs';
 
 const json = (status, body) => ({ status, body });
@@ -33,7 +33,7 @@ export async function handleIngest(request, deps) {
   }
 
   const input = validation.value;
-  if (input.op !== 'state_put' && input.op !== 'profile_put' && size > MAX_BODY_BYTES) return json(413, { error: 'payload_too_large' });
+  if (!LARGE_OPS.includes(input.op) && size > MAX_BODY_BYTES) return json(413, { error: 'payload_too_large' });
 
   try {
     if (input.op === 'accounts_get') {
@@ -77,6 +77,16 @@ export async function handleIngest(request, deps) {
       const opinions = await deps.db.getFeedback(owner, input.bot);
       log({ event: 'feedback_get', bot: input.bot, count: opinions.length });
       return json(200, { opinions });
+    }
+    if (input.op === 'games_put') {
+      const saved = await deps.db.putGames(owner, input.list, input.games);
+      log({ event: 'games_put', list: input.list, count: saved });
+      return json(200, { ok: true, count: saved });
+    }
+    if (input.op === 'games_get') {
+      const library = await deps.db.getLibrary(owner);
+      log({ event: 'games_get', count: library.length });
+      return json(200, { library });
     }
     if (input.op === 'profile_put') {
       await deps.db.putProfile(owner, input.source, input.value);

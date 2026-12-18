@@ -17,6 +17,7 @@ Eventos tech, meetups e hackathons no Rio de Janeiro e online, chamadas para pal
 Duas formas, que podem conviver:
 
 - **Lista própria no app:** uma busca de jogos (API de busca da loja Steam, `store.steampowered.com/api/storesearch`, com preço em reais e sem chave) para escolher jogos e, opcionalmente, um preço-alvo. A busca passa por uma Edge Function, porque a Steam não libera chamadas direto do navegador. A lista fica numa tabela `game_watchlist` com RLS, e o Gamer a lê pela função `ingest`, como o estado. De hora em hora, o bot consulta o preço de todos os jogos da lista numa chamada só (`appdetails` com vários `appids` e `cc=br`) e avisa quando entram em promoção ou ficam abaixo do preço-alvo.
+- **Feito também:** a biblioteca da Steam (`STEAM_API_KEY`) e os jogos marcados como resgatados no app formam a **Minha biblioteca**, e o Gamer não avisa o que você já tem; a vitrine **Em comum com a conta** mostra os jogos da sua lista que outra pessoa também quer ou já tem.
 - **Feito:** a wishlist da Steam já é lida pelo Gamer (`STEAM_PERFIL`) e os preços de todas as lojas vêm do IsThereAnyDeal (`ITAD_API_KEY`). Falta só a lista própria no app, para jogos que não estão na wishlist da Steam; ela pode reaproveitar o mesmo `syncWishlist` com os appids da tabela.
 
 ## 3. Opinião nas mensagens (👍/👎) — feito

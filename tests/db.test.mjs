@@ -11,7 +11,7 @@ const SUPABASE_STUB = `
   create role authenticated nologin;
   create role service_role nologin bypassrls;
   create schema auth;
-  create table auth.users (id uuid primary key, email text);
+  create table auth.users (id uuid primary key, email text, raw_app_meta_data jsonb not null default '{}'::jsonb);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated, service_role;
@@ -630,4 +630,85 @@ test('ver como a pessoa: igual ao que ela vê logada, sem gravar nada, e só o s
   }
   // A identidade trocada não sobra para a próxima consulta.
   assert.equal((await as(db, 'service_role', null, () => db.query('select auth.uid() as id'))).rows[0].id, null);
+});
+
+const steamGames = (list) => JSON.stringify(list.map(([appid, title, minutes = 0]) => ({ appid, title, minutes })));
+
+test('jogos: o servidor troca a lista da Steam sem apagar os resgatados, e o dono só lê a própria', async () => {
+  const db = await freshDatabase();
+  await as(db, 'service_role', null, async () => {
+    await db.query(`select public.replace_steam_games($1, 'library', $2::jsonb)`, [USER_A, steamGames([[620, 'Portal 2', 600], [730, 'CS2', 9000]])]);
+    await db.query(`insert into public.game_lists (owner_id, list, game_key, title, store, source) values ($1, 'library', 'title:jogo da epic', 'Jogo da Epic', 'Epic Games Store', 'resgate')`, [USER_A]);
+    await db.query(`insert into public.game_lists (owner_id, list, game_key, appid, title, source) values ($1, 'library', 'steam:400', 400, 'Portal', 'resgate')`, [USER_A]);
+    const { rows } = await db.query(`select public.replace_steam_games($1, 'library', $2::jsonb) as n`, [USER_A, steamGames([[730, 'CS2', 9100], [400, 'Portal', 30], [730, 'repetido']])]);
+    assert.equal(rows[0].n, 2);
+  });
+
+  const library = await as(db, 'authenticated', USER_A, () => db.query('select public.my_library() as games'));
+  assert.deepEqual(library.rows[0].games.map((game) => [game.key, game.source, game.minutes]), [
+    ['steam:730', 'steam', 9100], ['steam:400', 'steam', 30], ['title:jogo da epic', 'resgate', 0]
+  ], 'Portal 2 saiu, o resgatado da Epic ficou e o Portal virou da Steam');
+
+  const fromB = await as(db, 'authenticated', USER_B, () => db.query('select count(*)::int as n from public.game_lists'));
+  assert.equal(fromB.rows[0].n, 0);
+  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.game_lists')), /permission denied/);
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query(
+    `insert into public.game_lists (owner_id, list, game_key, source) values ($1, 'library', 'steam:1', 'steam')`, [USER_A])), /row-level security/);
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query(
+    `insert into public.game_lists (owner_id, list, game_key, source) values ($1, 'library', 'title:x', 'resgate')`, [USER_B])), /row-level security/);
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query(`update public.game_lists set minutes = 1`)), /permission denied/);
+  const steamDelete = await as(db, 'authenticated', USER_A, () => db.query(`delete from public.game_lists where source = 'steam'`));
+  assert.equal(steamDelete.affectedRows, 0, 'os da Steam não saem pelo app');
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query(`select public.replace_steam_games($1, 'library', '[]'::jsonb)`, [USER_A])), /permission denied/);
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query(`select public.bot_library($1)`, [USER_A])), /permission denied/);
+  await assert.rejects(as(db, 'service_role', null, () => db.query(
+    `insert into public.game_lists (owner_id, list, game_key, source) values ($1, 'wishlist', 'title:x y', 'resgate')`, [USER_A])), /check constraint/);
+
+  const bot = await as(db, 'service_role', null, () => db.query('select public.bot_library($1) as games', [USER_A]));
+  assert.equal(bot.rows[0].games.length, 3);
+});
+
+test('jogos: resgatar um jogo grátis vai para a biblioteca, conta como lida e desfaz', async () => {
+  const db = await freshDatabase();
+  const free = await as(db, 'service_role', null, () => ingest(db, USER_A, 'game:gratis', { title: '  Jogo   Grátis ', payload: { url: 'https://store.example/jogo', store: 'GOG' } }));
+  const news = await as(db, 'service_role', null, () => ingest(db, USER_A, 'news:1', { bot: 'jornalista', kind: 'news', payload: { url: 'https://n.example', source: 'x', category: 'y', score: 8 } }));
+  const fromB = await as(db, 'service_role', null, () => ingest(db, USER_B, 'game:de-b'));
+
+  await as(db, 'authenticated', USER_A, async () => {
+    await db.query('select public.claim_game($1, true)', [free.message_id]);
+    await db.query('select public.claim_game($1, true)', [free.message_id]);
+  });
+  const claimed = await as(db, 'authenticated', USER_A, () => db.query('select game_key, title, store, source from public.game_lists'));
+  assert.deepEqual(claimed.rows, [{ game_key: 'title:jogo grátis', title: '  Jogo   Grátis ', store: 'GOG', source: 'resgate' }]);
+  const read = await as(db, 'authenticated', USER_A, () => db.query('select read_at is not null as read from public.inbox where id = $1', [free.message_id]));
+  assert.equal(read.rows[0].read, true);
+
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query('select public.claim_game($1, true)', [news.message_id])), /só jogos/);
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query('select public.claim_game($1, true)', [fromB.message_id])), /não encontrada/);
+  await assert.rejects(as(db, 'anon', null, () => db.query('select public.claim_game($1, true)', [free.message_id])), /permission denied/);
+
+  await as(db, 'authenticated', USER_A, () => db.query('select public.claim_game($1, false)', [free.message_id]));
+  const after = await as(db, 'authenticated', USER_A, () => db.query('select count(*)::int as n from public.game_lists'));
+  assert.equal(after.rows[0].n, 0);
+});
+
+test('jogos em comum: mostra quem também quer ou já tem, só com o nome e só jogos da minha lista', async () => {
+  const db = await freshDatabase();
+  await db.query(`update auth.users set raw_app_meta_data = '{"name":"Primo"}'::jsonb where id = $1`, [USER_B]);
+  await as(db, 'service_role', null, async () => {
+    await db.query(`select public.replace_steam_games($1, 'wishlist', $2::jsonb)`, [USER_A, steamGames([[10, ''], [20, 'Jogo 20'], [30, 'Só meu']])]);
+    await db.query(`select public.replace_steam_games($1, 'wishlist', $2::jsonb)`, [USER_B, steamGames([[10, 'Jogo 10'], [99, 'Só do primo']])]);
+    await db.query(`select public.replace_steam_games($1, 'library', $2::jsonb)`, [USER_B, steamGames([[20, 'Jogo 20', 500]])]);
+  });
+
+  const fromA = await as(db, 'authenticated', USER_A, () => db.query('select public.games_in_common() as games'));
+  assert.deepEqual(fromA.rows[0].games, [
+    { appid: 10, title: 'Jogo 10', wanted_by: ['Primo'], owned_by: [] },
+    { appid: 20, title: 'Jogo 20', wanted_by: [], owned_by: ['Primo'] }
+  ]);
+
+  const fromB = await as(db, 'authenticated', USER_B, () => db.query('select public.games_in_common() as games'));
+  assert.deepEqual(fromB.rows[0].games, [{ appid: 10, title: 'Jogo 10', wanted_by: ['Alguém'], owned_by: [] }]);
+
+  await assert.rejects(as(db, 'anon', null, () => db.query('select public.games_in_common()')), /permission denied/);
 });

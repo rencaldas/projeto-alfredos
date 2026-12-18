@@ -13,7 +13,7 @@ O projeto nasceu em n8n self-hosted com Docker, foi migrado para GitHub Actions 
 
 1. **Alfredo Jornalista**: a cada 2 horas, busca notícias para devs em fontes oficiais e técnicas (PHP.net, GitHub Changelog, Node.js, TypeScript, OpenAI, Google AI, AWS, Docker, Kubernetes, InfoQ, Hacker News e outras). O Google Gemini descarta o que não importa, junta numa mensagem só a mesma notícia vinda de fontes diferentes e resume o resto em português, com o motivo pelo qual importa e a imagem oficial da matéria (ver [detalhes](#alfredo-jornalista--curadoria-de-notícias)).
 2. **Alfredo Gamer**: a cada 30 minutos, avisa jogos grátis da Epic Games Store, da Steam e da GOG e promoções boas de jogos famosos na Steam e promoções dos jogos da sua **lista de desejos da Steam em qualquer loja** (Nuuvem, GOG, Epic e outras), com preço em reais, desconto, avaliação e o selo de menor preço já visto. Quando a oferta acaba, a mensagem é encerrada (ver [detalhes](#alfredo-gamer--jogos-grátis-e-promoções)).
-3. **Alfredo Sentinela**: todo dia, audita os repositórios do GitHub, encontra as dependências pelos lockfiles e manifestos, consulta vulnerabilidades públicas e avisa sobre riscos e atualizações relevantes. Os alertas do mesmo repositório chegam juntos, numa mensagem só.
+3. **Alfredo Sentinela**: todo dia, audita os repositórios do GitHub, encontra as dependências pelos lockfiles e manifestos, consulta vulnerabilidades públicas e avisa sobre riscos e atualizações relevantes. Os alertas do mesmo repositório chegam juntos, numa mensagem só, e o relatório dá uma **nota de saúde de A a F** a cada repositório (ver [Saúde dos repositórios](#saúde-dos-repositórios)).
 4. **Alfredo Secretário**: a cada 30 minutos, busca vagas na Gupy e nos repositórios de vagas das comunidades no GitHub, usa o Gemini para dar nota a cada uma conforme o perfil do candidato e entrega as melhores com resumo profissional, áreas de interesse e o texto "sobre você" prontos para colar. Confere se cada vaga entregue continua aberta e tem um painel para acompanhar as candidaturas (ver [detalhes](#alfredo-secretário--vagas-com-candidatura-pronta)).
 
 ## Como funciona
@@ -62,6 +62,7 @@ Um único código (React + TypeScript + Vite) em três lugares:
 - **Widgets:** Novidades de cada Alfredo, Resumo dos Alfredos, Caixa de entrada, Jogo grátis e Contribuições no GitHub.
 - **Novidades de cada Alfredo na tela de bloqueio:** um cartão fixo e sem som, ou o próprio widget nos Androids que aceitam. Conta só as novas do sino, não tudo o que está sem ler, e zera quando você abre o sino. Atualiza com o app fechado.
 - **Gráfico de contribuições do GitHub** na tela de bloqueio, como cartão fixo ou papel de parede.
+- **Sem internet:** o app abre com a última cópia das mensagens guardada no aparelho e avisa até quando ela vai. A cópia é da conta que entrou e é apagada ao sair.
 - **Atalhos no ícone** (Não lidas, Jogos grátis, Vagas) e links `alfredos://m/{id}`.
 
 **Limpeza automática:** depois de cada execução de bot, notícias com mais de 30 dias, jogos encerrados há mais de 1 dia e relatórios do Sentinela com mais de 14 dias saem da caixa. Nada é apagado do banco, e o que foi salvo continua em Salvos.
@@ -97,6 +98,7 @@ No repositório do GitHub, acesse **Settings > Secrets and variables > Actions**
 | `ALFREDO_SENTINELA_GITHUB_TOKEN` | Personal Access Token para ler os repositórios auditados |
 | `ALFREDO_SECRETARIO_GEMINI_API_KEY` | Chave da API do Google Gemini. Também usada pelo Jornalista quando `ALFREDO_NEWS_GEMINI_API_KEY` não existe |
 | `ALFREDO_SECRETARIO_PERFIL` | Perfil do candidato em texto livre (ver [O perfil do candidato](#o-perfil-do-candidato)) |
+| `STEAM_API_KEY` | Opcional. Chave da Steam Web API: com ela, o Gamer lê a biblioteca da Steam de cada conta e não avisa jogo que a pessoa já tem (ver [Minha biblioteca](#minha-biblioteca)) |
 | `ITAD_API_KEY` | Opcional. Chave gratuita do IsThereAnyDeal: com ela, a lista de desejos do Gamer olha todas as lojas; sem ela, só a Steam (ver [Lista de desejos da Steam](#lista-de-desejos-da-steam-em-todas-as-lojas)) |
 | `ALFREDO_SECRETARIO_HASH_KEY` | Chave do HMAC do histórico de vagas. Sem ela, vale `ALFREDO_SECRETARIO_BOT_TOKEN`, o token do antigo bot do Telegram, que por isso não deve ser apagado antes de criar esta com o mesmo valor |
 
@@ -233,9 +235,45 @@ Com a variável `STEAM_PERFIL` preenchida, o Gamer lê a sua lista de desejos da
 4. Quando o preço muda, a loja mais barata muda ou a promoção acaba, a mensagem antiga é encerrada e, se ainda houver promoção, sai uma nova com o preço atual. Até 10 novas por execução.
 5. Os jogos da lista de desejos não aparecem de novo nas promoções gerais.
 
+### Minha biblioteca
+
+O Gamer não avisa jogo grátis nem promoção de jogo que você já tem.
+
+- **Jogos da Steam:** com o secret `STEAM_API_KEY`, o Gamer lê a sua biblioteca da Steam a cada execução (`IPlayerService/GetOwnedGames`, com as horas jogadas). O perfil precisa estar com **Detalhes dos jogos** público. Se a Steam mandar a lista vazia (perfil privado ou fora do ar), a biblioteca guardada não é apagada.
+- **Jogos resgatados:** nos cards de jogo grátis, o botão **Resgatei** põe o jogo na biblioteca (de qualquer loja: Epic, GOG, Steam) e marca a mensagem como lida. Tocar de novo tira.
+- Na tela do Gamer, a vitrine **Minha biblioteca** mostra quantos jogos e quantas horas, os mais jogados e a lista completa com busca. Os resgatados podem ser tirados de lá.
+- O jogo da biblioteca conta como recusado: não chega de novo como grátis nem nas promoções. A comparação é pelo appid da Steam e pelo nome do jogo.
+
+Para criar a chave da Steam: entre em [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) com a sua conta, registre um domínio qualquer (por exemplo `alfredos-caixa.pages.dev`) e copie a chave para o secret `STEAM_API_KEY` do repositório. A mesma chave serve para a biblioteca de todas as contas. Ela vai só na chamada à API da Steam e nunca aparece no log.
+
+### Lista de desejos em comum
+
+Antes de rodar cada conta, o Gamer busca a lista de desejos de todas, para saber o que mais de uma pessoa quer.
+
+- O aviso de promoção da lista de desejos diz quando o jogo está na lista de mais alguém da conta ("dá para jogar junto").
+- Na tela do Gamer, a vitrine **Em comum com a conta** mostra os jogos da sua lista que outra pessoa também quer ou já tem, com o nome dela e o preço quando o jogo está em promoção.
+- A comparação é com todo mundo da conta (o dono e quem ele cadastrou em Pessoas). Só aparecem o nome da pessoa e o jogo em comum: nada de horas jogadas, e-mail ou o resto da lista dela.
+
 Outras pessoas podem ter um Gamer, um Jornalista e um Secretário próprios: cada bot roda uma vez para cada conta cadastrada, com a lista de desejos, os assuntos ou o perfil dela. O dono convida e escolhe os acessos no botão **Pessoas** do app (ver [Gerenciar pessoas pelo app](supabase/README.md#gerenciar-pessoas-pelo-app)).
 
 Para criar a chave do IsThereAnyDeal: entre em [isthereanydeal.com/apps/my](https://isthereanydeal.com/apps/my/), registre um app (uso pessoal) e copie a **API key** para o secret `ITAD_API_KEY` do repositório. Os preços vêm do IsThereAnyDeal, e os links das lojas são os que ele fornece, sem alteração.
+
+## Saúde dos repositórios
+
+O relatório diário do Sentinela traz uma nota de A a F para cada repositório auditado, do pior para o melhor, com os motivos que mais pesaram. A pontuação começa em 100 e perde:
+
+| O quê | Quanto |
+| --- | --- |
+| Vulnerabilidade crítica ou explorada | 30 cada |
+| Vulnerabilidade alta | 15 cada |
+| Vulnerabilidade média | 6 cada |
+| Vulnerabilidade baixa ou sem classificação | 2 cada |
+| Atualização major pendente | 4 cada, até 20 |
+| Atualização minor ou patch pendente | 1 cada, até 10 |
+| Sem commit há mais de 6 meses / mais de 1 ano | 8 / 15 |
+| A auditoria não leu todos os arquivos | 5 |
+
+Nota: A de 90 a 100, B de 75 a 89, C de 60 a 74, D de 40 a 59 e F abaixo de 40. Com uma vulnerabilidade crítica ou explorada, a nota não passa de D. O resumo do relatório conta as notas ("Saúde dos repositórios: 3 A, 1 C e 1 F") e o card mostra a pior.
 
 ## Alfredo Secretário — vagas com candidatura pronta
 

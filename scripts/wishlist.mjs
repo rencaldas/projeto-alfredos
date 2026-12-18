@@ -35,6 +35,15 @@ export function parseWishlist(payload) {
     .map((item) => String(item.appid));
 }
 
+/** SteamID64 e appids da lista de desejos, na ordem de prioridade. */
+export async function fetchWishlist(profile, { getJson, getText }) {
+  const steamid = await resolveSteamId(profile, getText);
+  return { steamid, appids: parseWishlist(await getJson(`${WISHLIST_URL}?steamid=${steamid}`)) };
+}
+
+const MAX_SHARED_NAMES = 15;
+const peopleText = (count) => (count === 1 ? 'mais 1 pessoa' : `mais ${count} pessoas`);
+
 export function formatMoney(amount, currency = 'BRL') {
   if (!Number.isFinite(amount)) return '';
   try {
@@ -93,18 +102,20 @@ export const wishlistSourceKey = (appid, offer, now = new Date()) => sourceKeyFo
 
 const joinStores = (stores) => (stores.length > 1 ? `${stores.slice(0, -1).join(', ')} e ${stores.at(-1)}` : stores[0] ?? '');
 
-export function buildWishlistMessage({ appid, title, thumbnail }, offers, { historicalLow: low = false, now = new Date() } = {}) {
+export function buildWishlistMessage({ appid, title, thumbnail }, offers, { historicalLow: low = false, shared = 0, now = new Date() } = {}) {
   const [best, ...others] = offers;
   const listed = others.slice(0, 3).map((offer) => `${offer.store} (${offer.price})`);
   if (others.length > 3) listed.push(`mais ${others.length - 3} ${others.length - 3 === 1 ? 'loja' : 'lojas'}`);
   const also = listed.length ? ` Também em promoção: ${joinStores(listed)}.` : '';
+  const together = shared > 0 ? ` Está na lista de desejos de ${peopleText(shared)} da conta: dá para jogar junto.` : '';
+  const numericId = Number(appid);
   return {
     schema_version: 1,
     bot: 'gamer',
     kind: 'game',
     source_key: wishlistSourceKey(appid, best, now),
     title: clip(title, 300) || `Jogo ${appid}`,
-    summary: clip(`${low ? 'Menor preço já visto. ' : ''}Da sua lista de desejos: ${best.price} (-${best.discount}%) na ${best.store}.${also}`, 2000) ?? '',
+    summary: clip(`${low ? 'Menor preço já visto. ' : ''}Da sua lista de desejos: ${best.price} (-${best.discount}%) na ${best.store}.${also}${together}`, 2000) ?? '',
     priority: 'normal',
     payload: {
       offer: 'wishlist',
@@ -117,6 +128,8 @@ export function buildWishlistMessage({ appid, title, thumbnail }, offers, { hist
       regular_price: clip(best.regular, 40),
       discount: best.discount,
       historical_low: low || undefined,
+      appid: Number.isInteger(numericId) && numericId > 0 ? numericId : undefined,
+      shared: shared > 0 ? Math.min(shared, 50) : undefined,
       offers: offers.map((offer) => ({
         store: clip(offer.store, 60),
         price: clip(offer.price, 40),
@@ -200,12 +213,18 @@ async function gameInfo(appid, state, getJson) {
   return info;
 }
 
-export async function syncWishlist({ inbox, state, profile, itadKey = '', getJson, getText, postJson, rules = DEFAULT_WISHLIST_RULES, now = new Date(), log = console }) {
+/**
+ * `prefetched` é a lista já buscada (o Gamer busca a de todas as contas antes, para saber o que é em comum).
+ * `sharedWith(appid)` diz quantas outras contas querem o jogo, e `saveList` guarda a lista inteira para o app.
+ */
+export async function syncWishlist({
+  inbox, state, profile, itadKey = '', getJson, getText, postJson, rules = DEFAULT_WISHLIST_RULES, now = new Date(), log = console,
+  prefetched = null, sharedWith = () => 0, saveList = null
+}) {
   const summary = { wishlist: 0, onSale: 0, published: 0, expired: 0, appids: new Set() };
   if (!inbox.enabled || !profile) return summary;
 
-  const steamid = await resolveSteamId(profile, getText);
-  const appids = parseWishlist(await getJson(`${WISHLIST_URL}?steamid=${steamid}`));
+  const { appids } = prefetched ?? await fetchWishlist(profile, { getJson, getText });
   summary.wishlist = appids.length;
   summary.appids = new Set(appids);
   if (!appids.length) {
@@ -221,7 +240,7 @@ export async function syncWishlist({ inbox, state, profile, itadKey = '', getJso
 
   const publish = async (appid, list) => {
     const info = await gameInfo(appid, state, getJson);
-    const message = buildWishlistMessage({ appid, ...info }, list, { historicalLow: lows.has(appid), now });
+    const message = buildWishlistMessage({ appid, ...info }, list, { historicalLow: lows.has(appid), shared: sharedWith(appid), now });
     const result = await inbox.publish(message);
     if (!result) return false;
     state.games[appid] = { key: message.source_key, shopId: list[0].shopId, priceInt: list[0].priceInt, publishedAt: now.toISOString() };
@@ -249,6 +268,22 @@ export async function syncWishlist({ inbox, state, profile, itadKey = '', getJso
     const list = offers.get(appid);
     if (!list || state.games[appid]) continue;
     if (await publish(appid, list)) budget -= 1;
+  }
+
+  // O nome dos jogos em comum aparece no app, então vale buscar mesmo sem promoção (poucos por execução).
+  if (saveList) {
+    let lookups = MAX_SHARED_NAMES;
+    for (const appid of appids) {
+      if (lookups <= 0) break;
+      if (sharedWith(appid) <= 0 || state.names[appid]?.title) continue;
+      lookups -= 1;
+      try {
+        await gameInfo(appid, state, getJson);
+      } catch (error) {
+        log.warn(`[lista de desejos] sem o nome de um jogo em comum: ${error.message}`);
+      }
+    }
+    await saveList(appids.map((appid) => ({ appid: Number(appid), ...(state.names[appid]?.title && { title: state.names[appid].title }) })));
   }
 
   for (const appid of Object.keys(state.names)) {

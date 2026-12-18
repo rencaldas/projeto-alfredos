@@ -39,5 +39,6 @@ jobs:
           DEALS_MAX_ITEMS: ${{ vars.DEALS_MAX_ITEMS }}
           STEAM_PERFIL: ${{ vars.STEAM_PERFIL }}
           ITAD_API_KEY: ${{ secrets.ITAD_API_KEY }}
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
           ALFREDOS_INGEST_URL: ${{ secrets.ALFREDOS_INGEST_URL }}
           ALFREDOS_INGEST_SECRET: ${{ secrets.ALFREDOS_INGEST_SECRET }}

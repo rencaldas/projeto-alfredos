@@ -1289,3 +1289,69 @@ a.week-item { text-decoration: none; }
   .week-rail.by-offer .week-item:first-child { grid-column: 1 / -1; }
   .feature-stack > .feature-card.bot-game:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* Esqueleto de carregamento: o formato da tela enquanto os dados chegam. */
+.skeleton { display: grid; gap: 14px; padding: 4px 0 24px; }
+.skeleton > div { display: grid; gap: 14px; }
+.sk { display: block; border-radius: 10px; background: linear-gradient(90deg, var(--surface-soft) 0%, color-mix(in srgb, var(--surface-soft) 55%, var(--surface)) 50%, var(--surface-soft) 100%); background-size: 200% 100%; animation: sk-shine 1.4s ease-in-out infinite; }
+.sk-title { width: min(320px, 70%); height: 30px; }
+.sk-cover { height: 150px; border-radius: 20px; }
+.sk-line { height: 13px; }
+.sk-line.w30 { width: 30%; } .sk-line.w50 { width: 50%; } .sk-line.w60 { width: 60%; } .sk-line.w80 { width: 80%; }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.sk-card { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.sk-media { aspect-ratio: 460 / 215; border-radius: 14px; }
+.sk-row { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.sk-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; }
+@keyframes sk-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+
+/* Sem internet: o app mostra a cópia guardada no aparelho. */
+.offline-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); border-radius: 12px; background: var(--amber-soft); color: var(--amber); font-size: 13px; font-weight: 600; }
+.offline-banner svg { flex: none; width: 18px; height: 18px; }
+
+/* Minha biblioteca e jogos em comum. */
+.lib-card { display: grid; grid-template-rows: auto 1fr; width: 230px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--bot, #5197e7) 35%, var(--line)); border-radius: 16px; background: var(--surface); color: var(--text); text-decoration: none; transition: border-color .2s, transform .2s; }
+.lib-card:hover { border-color: var(--bot, #5197e7); transform: translateY(-2px); }
+.lib-cover { display: block; width: 100%; aspect-ratio: 460 / 215; object-fit: cover; background: var(--surface-soft); }
+.lib-cover-empty { display: grid; place-items: center; color: var(--muted); }
+.lib-cover-empty svg { width: 30px; height: 30px; }
+.lib-copy { display: grid; gap: 3px; padding: 10px 12px 12px; }
+.lib-copy strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.lib-copy small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.lib-sale { color: var(--green); font-size: 12px; font-style: normal; font-weight: 700; }
+.common-shelf .lib-card { --bot: #7a5af5; }
+.library-shelf { margin-top: 56px; padding-top: 26px; border-top: 1px dashed var(--line); }
+.library-shelf .carousel-shelf { margin-bottom: 14px; }
+.library-all { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.library-all summary { padding: 12px 14px; color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; }
+.library-all .search-wrap { display: block; margin: 0 14px 10px; }
+.library-list { display: grid; max-height: 420px; margin: 0; padding: 0 6px 8px; overflow-y: auto; list-style: none; }
+.library-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 42px; padding: 4px 8px; border-top: 1px solid var(--line); }
+.library-list .lib-name { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.library-list small { color: var(--muted); font-size: 12px; }
+.lib-remove { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: transparent; color: var(--muted); }
+.lib-remove:hover { border-color: var(--red); color: var(--red); }
+.lib-remove svg { width: 14px; height: 14px; }
+.library-none { margin: 0; padding: 4px 14px 14px; color: var(--muted); font-size: 13px; }
+.claim-pill { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid rgb(255 255 255 / .35); border-radius: 999px; background: rgb(10 20 35 / .72); color: #fff; font-size: 12px; font-weight: 700; backdrop-filter: blur(6px); }
+.claim-pill svg { width: 14px; height: 14px; }
+.claim-pill:hover { background: rgb(10 20 35 / .88); }
+.claim-pill.owned { border-color: transparent; background: var(--green); }
+.claim-pill:disabled { opacity: .7; }
+.claim-pill:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Saúde dos repositórios no relatório do Sentinela. */
+.article .health-note { margin: 0 0 10px; line-height: 1.45; color: var(--muted); font-size: 13px; }
+.health-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.health-list li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.health-grade { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; font-size: 18px; font-weight: 800; }
+.grade-A { background: var(--green-soft); color: var(--green); }
+.grade-B { background: color-mix(in srgb, var(--green-soft) 55%, var(--blue-soft)); color: var(--blue-text); }
+.grade-C { background: var(--amber-soft); color: var(--amber); }
+.grade-D { background: color-mix(in srgb, var(--red-soft) 60%, var(--amber-soft)); color: var(--red); }
+.grade-F { background: var(--red); color: #fff; }
+.health-copy { display: grid; gap: 2px; min-width: 0; }
+.health-copy a, .health-copy strong { overflow: hidden; color: var(--text); font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.health-copy small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.health-score { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 700; }

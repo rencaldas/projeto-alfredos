@@ -228,10 +228,39 @@ export function cardNote(m: Msg, now = new Date()): string {
     case 'security_alert': return isAlertGroup(m)
       ? `${m.p.repository} · ${alertCount(m)} alertas`
       : `${m.p.repository} · ${m.p.alert_type === 'update' ? 'atualização recomendada' : 'vulnerabilidade'}`;
-    case 'security_report': return `${m.p.repositories ?? 0} repositórios verificados`;
+    case 'security_report': {
+      const worst = worstHealth(m);
+      return `${m.p.repositories ?? 0} repositórios verificados${worst ? ` · pior nota: ${worst.grade}` : ''}`;
+    }
     default: return m.summary;
   }
 }
+
+export type HealthGrade = 'A' | 'B' | 'C' | 'D' | 'F';
+export interface RepoHealth {
+  name: string;
+  url?: string;
+  grade: HealthGrade;
+  score: number;
+  vulnerabilities?: number;
+  critical?: number;
+  updates?: number;
+  major_updates?: number;
+  pushed_at?: string;
+  reasons?: string[];
+}
+
+const GRADES: HealthGrade[] = ['A', 'B', 'C', 'D', 'F'];
+
+/** Saúde de cada repositório no relatório do Sentinela, do pior para o melhor. Relatórios antigos não têm. */
+export function repoHealth(m: Msg): RepoHealth[] {
+  if (m.kind !== 'security_report' || !Array.isArray(m.p.repos)) return [];
+  return (m.p.repos as RepoHealth[])
+    .filter((repo) => repo && typeof repo.name === 'string' && GRADES.includes(repo.grade) && Number.isFinite(repo.score))
+    .sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+}
+
+export const worstHealth = (m: Msg): RepoHealth | undefined => repoHealth(m)[0];
 
 /** Projeto de que um alerta do Sentinela fala: "rencaldas/liac-club" vira dono e nome. */
 export function projectOf(m: Msg): { owner: string; name: string } | null {
