@@ -25,7 +25,7 @@ function monthsAgo(days) {
  * Saúde de um repositório, de 0 a 100, com os motivos que mais pesaram.
  * vulnerabilities: [{ severity, critical }], updates: [{ kind }] (major, minor, patch).
  */
-export function repoHealth({ name, url, pushedAt, vulnerabilities = [], updates = [], errors = 0, dependencies = 0, now = new Date() }) {
+export function repoHealth({ name, url, pushedAt, vulnerabilities = [], updates = [], errors = 0, unchecked = 0, dependencies = 0, now = new Date() }) {
   const critical = vulnerabilities.filter((item) => item.critical).length;
   const bySeverity = (severity) => vulnerabilities.filter((item) => !item.critical && item.severity === severity).length;
   const high = bySeverity('HIGH');
@@ -40,13 +40,14 @@ export function repoHealth({ name, url, pushedAt, vulnerabilities = [], updates 
 
   const penalty = critical * PENALTY.CRITICAL + high * PENALTY.HIGH + medium * PENALTY.MEDIUM + low * PENALTY.LOW
     + Math.min(MAJOR_CAP, major * MAJOR_PENALTY) + Math.min(MINOR_CAP, minor * MINOR_PENALTY)
-    + idlePenalty + (errors > 0 ? ERROR_PENALTY : 0);
+    + idlePenalty + (errors > 0 ? ERROR_PENALTY : 0) + (unchecked > 0 ? ERROR_PENALTY : 0);
   const score = Math.max(0, Math.min(100, 100 - penalty));
 
   const reasons = [
     critical && plural(critical, 'vulnerabilidade crítica ou explorada', 'vulnerabilidades críticas ou exploradas'),
     high && plural(high, 'vulnerabilidade alta', 'vulnerabilidades altas'),
     (medium || low) && plural(medium + low, 'vulnerabilidade média ou baixa', 'vulnerabilidades médias ou baixas'),
+    unchecked > 0 && plural(unchecked, 'dependência sem consulta de vulnerabilidades', 'dependências sem consulta de vulnerabilidades'),
     major && plural(major, 'atualização major pendente', 'atualizações major pendentes'),
     idlePenalty && `Sem commit há ${monthsAgo(idleDays)}`,
     errors > 0 && 'A auditoria não leu todos os arquivos',

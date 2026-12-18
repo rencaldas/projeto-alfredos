@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { parseFeed, safeImageUrl, summarizeHtml } from './feeds.mjs';
+import { openTags, readText } from './texto-externo.mjs';
 
 const USER_AGENT = 'Projeto Alfredo GitHub Actions News Bot';
 const FETCH_TIMEOUT_MS = 20000;
@@ -123,20 +124,25 @@ async function fetchText(url) {
     if (!response.ok) {
       throw new Error(`HTTP ${response.status} ${response.statusText}`);
     }
-    return await response.text();
+    return await readText(response, FEED_MAX_BYTES);
   } finally {
     clearTimeout(timeout);
   }
 }
 
+const FEED_MAX_BYTES = 8 * 1024 * 1024;
 const ARTICLE_TIMEOUT_MS = 8000;
 const ARTICLE_MAX_BYTES = 600_000;
 
 export function extractMetaImage(html, baseUrl) {
-  const metas = Array.from(String(html).matchAll(/<meta\b[^>]*>/gi), (match) => match[0]);
   const read = (tag, name) => tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 'i'))?.[1];
+  const metas = new Map();
+  for (const { attrs } of openTags(String(html), 'meta')) {
+    const name = (read(attrs, 'property') || read(attrs, 'name') || '').toLowerCase();
+    if (name && !metas.has(name)) metas.set(name, attrs);
+  }
   for (const wanted of ['og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image', 'twitter:image:src']) {
-    const tag = metas.find((meta) => (read(meta, 'property') || read(meta, 'name') || '').toLowerCase() === wanted);
+    const tag = metas.get(wanted);
     const url = tag && safeImageUrl(read(tag, 'content'), baseUrl);
     if (url) return url;
   }
@@ -157,8 +163,9 @@ export async function findArticleImage(url, { fetchImpl = fetch, timeoutMs = ART
     while (html.length < ARTICLE_MAX_BYTES) {
       const { done, value } = await reader.read();
       if (done) break;
+      const seen = Math.max(0, html.length - '</head>'.length);
       html += decoder.decode(value, { stream: true });
-      if (/<\/head>/i.test(html)) break;
+      if (/<\/head>/i.test(html.slice(seen))) break;
     }
     reader.cancel().catch(() => {});
     return extractMetaImage(html, response.url || url);

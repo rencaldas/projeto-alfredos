@@ -58,15 +58,20 @@ export function buildAlertMessage(alert) {
   const repository = clip(alert.repository, 200) || 'repositório';
   const advisoryIds = (alert.advisoryIds ?? []).map((id) => clip(String(id), 80)).filter(Boolean).slice(0, 10);
 
+  // As versões vêm de arquivos dos repositórios e podem ter qualquer tamanho.
+  const installed = clip(alert.installed, 100) || 'desconhecida';
+  const fixed = clip(alert.fixed, 100);
+  const latest = clip(alert.latest, 100) || 'desconhecida';
+
   const title = vulnerability
     ? `[${severity}] ${dependency} em ${repository}`
     : `Atualização ${alert.updateKind || ''} de ${dependency} em ${repository}`.replace(/\s+/g, ' ');
   const recommendation = vulnerability
-    ? `Atualizar ${dependency}${alert.fixed ? ` para ${alert.fixed} ou superior` : ' para a versão segura indicada pelo mantenedor'}.`
+    ? `Atualizar ${dependency}${fixed ? ` para ${fixed} ou superior` : ' para a versão segura indicada pelo mantenedor'}.`
     : 'Planejar a atualização e validar os testes do projeto.';
   const summary = vulnerability
-    ? `Versão instalada ${alert.installed || 'desconhecida'}${alert.fixed ? `; corrigida em ${alert.fixed}` : ''}.`
-    : `Versão instalada ${alert.installed || 'desconhecida'}; última versão ${alert.latest || 'desconhecida'}.`;
+    ? `Versão instalada ${installed}${fixed ? `; corrigida em ${fixed}` : ''}.`
+    : `Versão instalada ${installed}; última versão ${latest}.`;
 
   return {
     schema_version: 1,
@@ -74,7 +79,7 @@ export function buildAlertMessage(alert) {
     kind: 'security_alert',
     source_key: `alert:${alert.key}`,
     title: clip(title, 300),
-    summary,
+    summary: clip(summary, 2000),
     priority: vulnerability ? (alert.critical ? 'high' : 'normal') : 'low',
     payload: {
       alert_type: vulnerability ? 'vulnerability' : 'update',
@@ -83,19 +88,20 @@ export function buildAlertMessage(alert) {
       severity,
       dependency,
       ecosystem: clip(alert.ecosystem, 60) || 'desconhecido',
-      installed_version: clip(alert.installed, 100) || 'desconhecida',
-      fixed_version: clip(alert.fixed, 100),
+      installed_version: installed,
+      fixed_version: fixed,
       latest_version: clip(alert.latest, 100),
       update_type: clip(alert.updateKind, 20),
       advisory_ids: advisoryIds.length ? advisoryIds : undefined,
       advisory_url: vulnerability && advisoryIds[0] ? `https://osv.dev/vulnerability/${encodeURIComponent(advisoryIds[0])}` : undefined,
       file: clip(alert.file, 300),
-      recommendation
+      recommendation: clip(recommendation, 600)
     }
   };
 }
 
-export function buildAlertMessages(alerts) {
+/** Uma mensagem por repositório, com os alertas que ela leva, para só eles contarem como enviados. */
+export function buildAlertBatches(alerts) {
   const byRepository = new Map();
   for (const alert of alerts) {
     const list = byRepository.get(alert.repository) ?? [];
@@ -103,9 +109,11 @@ export function buildAlertMessages(alerts) {
     byRepository.set(alert.repository, list);
   }
   return [...byRepository.values()]
-    .map((group) => (group.length === 1 ? buildAlertMessage(group[0]) : buildAlertGroupMessage(group)))
-    .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
+    .map((group) => ({ message: group.length === 1 ? buildAlertMessage(group[0]) : buildAlertGroupMessage(group), keys: group.map((alert) => alert.key) }))
+    .sort((a, b) => PRIORITY_RANK[a.message.priority] - PRIORITY_RANK[b.message.priority]);
 }
+
+export const buildAlertMessages = (alerts) => buildAlertBatches(alerts).map(({ message }) => message);
 
 export function buildAlertGroupMessage(alerts) {
   const messages = alerts.slice(0, MAX_GROUP).map(buildAlertMessage);
