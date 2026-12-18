@@ -279,19 +279,28 @@ export function useRealtime(enabled: boolean) {
 }
 
 export function useSession(): Session | null | undefined {
+  const client = useQueryClient();
   const [session, setSession] = useState<Session | null | undefined>(isDemo ? ({} as Session) : undefined);
   useEffect(() => {
     if (isDemo) return;
     let stopped = false;
     let unsubscribe = () => {};
+    let user: string | null | undefined;
+    const apply = (next: Session | null) => {
+      const id = next?.user.id ?? null;
+      // O que ficou em memória é da conta anterior.
+      if (user !== undefined && user !== id) client.clear();
+      user = id;
+      setSession(next);
+    };
     // O link de convite ou de senha troca a sessão, então é aberto antes de ler a que estava guardada.
     openAuthLink().then(() => {
       if (stopped) return;
-      supabase.auth.getSession().then(({ data }) => { if (!stopped) setSession(data.session); });
-      const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+      supabase.auth.getSession().then(({ data }) => { if (!stopped) apply(data.session); });
+      const { data } = supabase.auth.onAuthStateChange((_event, next) => apply(next));
       unsubscribe = () => data.subscription.unsubscribe();
     });
     return () => { stopped = true; unsubscribe(); };
-  }, []);
+  }, [client]);
   return session;
 }

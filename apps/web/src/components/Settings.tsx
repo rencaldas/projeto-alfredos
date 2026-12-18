@@ -301,7 +301,7 @@ export function Settings({ access, theme, onToggleTheme, onSignOut, onWidgetsCha
             hint="Um cartão fixo e sem som com as novas do sino de cada Alfredo, junto das notificações. Some quando você abre o sino ou lê as mensagens. Depende de o celular mostrar o conteúdo das notificações na tela de bloqueio." />
           {hasPrivate && (
             <Switch label="Mostrar detalhes de vagas e alertas" on={details} onToggle={toggleDetails}
-              hint="Vale também para a tela de bloqueio. Desligado, aparece só “Nova vaga do Secretário” e “Alerta do Sentinela”, para quem pegar o celular não ver os detalhes." />
+              hint="Vale para as notificações, os widgets e a tela de bloqueio. Desligado, aparece só “Nova vaga do Secretário” e “Alerta do Sentinela”, para quem pegar o celular não ver os detalhes." />
           )}
         </section>
       )}

@@ -6,9 +6,13 @@ import { Alfredos } from './vault';
 import { buildWidgetSnapshot, type BellState } from './widgets';
 
 let lastSent = '';
+let signedIn = false;
+
+/** Só com uma conta aberta os widgets recebem dados. Sem isto, um envio atrasado os preenchia de novo depois de sair. */
+export const allowWidgets = () => { signedIn = true; };
 
 export function pushWidgets(messages: Msg[], bots: BotKey[], bell: BellState) {
-  if (!isNative) return;
+  if (!isNative || !signedIn) return;
   const snapshot = buildWidgetSnapshot(messages, widgetDetails(), bots, bell);
   const json = JSON.stringify(snapshot);
   if (json === lastSent) return;
@@ -16,10 +20,10 @@ export function pushWidgets(messages: Msg[], bots: BotKey[], bell: BellState) {
   Alfredos.widgetsUpdate({ snapshot }).catch(() => { lastSent = ''; });
 }
 
-export function clearWidgets() {
-  if (!isNative) return;
+export async function clearWidgets() {
+  signedIn = false;
   lastSent = '';
-  Alfredos.widgetsClear().catch(() => {});
+  if (isNative) await Alfredos.widgetsClear().catch(() => {});
 }
 
 /** `fetchedAt` muda a cada busca, mesmo sem mensagem nova. */

@@ -16,6 +16,9 @@ describe('registro do push', () => {
   it('registra de novo quem ainda não tem a chave do aparelho', () => {
     expect(needsRegister('tok', 'tok', now - 60_000, now, false)).toBe(true);
   });
+  it('registra de novo quando outra conta entra no mesmo aparelho', () => {
+    expect(needsRegister('tok', 'tok', now - 60_000, now, true, false)).toBe(true);
+  });
   it('mostra o horário silencioso por extenso', () => {
     expect(quietLabel({ start: 23, end: 7 })).toBe('23h às 7h');
   });
