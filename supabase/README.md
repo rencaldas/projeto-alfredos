@@ -17,8 +17,9 @@ Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as m
 | `migrations/20261216200000_limpar_sino.sql` | `bell_cleared_at` em `message_state` e `clear_bell`, para o Limpar do sino valer em todos os aparelhos da conta; a visão `inbox` ganha `bell_cleared_at`. |
 | `migrations/20261216210000_bots_por_pessoa.sql` | `bot_accounts` passa a aceitar Jornalista e Secretário próprios, com `settings` (interesses, perfil e buscas da pessoa, sem acesso pelo app); `set_member_bots`, só para `service_role`, substitui `set_member_access`. |
 | `migrations/20261216220000_ver_como_pessoa.sql` | `member_view`, só para `service_role`: devolve os Alfredos, as mensagens e as execuções como a pessoa vê, sem gravar nada. |
+| `migrations/20261217120000_biblioteca_e_lista_comum.sql` | Tabela `game_lists` com a biblioteca e a lista de desejos da Steam de cada conta e os jogos resgatados no app (RLS por dono: a pessoa lê os dela e só cria e apaga os resgatados). `replace_steam_games` e `bot_library`, só para `service_role`; `claim_game`, `my_library` e `games_in_common` para o app. `games_in_common` devolve só o nome de quem também quer ou já tem cada jogo da sua lista. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC, núcleo da ingestão, push pelo FCM v1 e núcleos de `device` e `dismiss`. Não dependem de Deno e são testados no Node. |
-| `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get`, `state_put`, `feedback_get` e `accounts_get` dos bots, com `account` opcional para gravar na conta de quem está em `bot_accounts` (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
+| `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get`, `state_put`, `feedback_get`, `accounts_get`, `games_put` e `games_get` dos bots, com `account` opcional para gravar na conta de quem está em `bot_accounts` (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
 | `functions/device/` | Chamada pelo Android direto da notificação, com o token e a chave do aparelho: `preview` devolve o texto completo e `state` marca como lida ou salva. |
 | `functions/dismiss/` | Chamada pelo app depois de ler ou arquivar: confere a sessão e manda ao celular só os ids, para a notificação sumir. |
 | `functions/members/` | Tela Pessoas do app: lista, convida, edita e remove usuários, escolhe os Alfredos de cada um e mostra o app como a pessoa vê. Só responde à sessão de `ALFREDOS_OWNER_ID`. |
@@ -108,6 +109,17 @@ Em **Pessoas**, o botão **Ver como a pessoa** abre o app com as vitrines, os ca
 Para publicar, nesta ordem: aplicar `20261216220000_ver_como_pessoa.sql`, publicar a função `members` com `verify_jwt = false` e só então o site.
 
 As seções abaixo, com SQL, continuam valendo para fazer o mesmo à mão.
+
+### Ordem para publicar a biblioteca e a lista em comum
+
+Os passos 1 e 2 vêm **antes do merge**: os bots rodam o código da `main`, e a `ingest` antiga recusa os campos novos (`appid` e `shared` na lista de desejos, `repos` no relatório do Sentinela).
+
+1. Aplicar `20261217120000_biblioteca_e_lista_comum.sql`.
+2. Publicar a função `ingest` (operações `games_put` e `games_get` e os campos novos do contrato).
+3. Fazer o merge, publicar o site e gerar o APK.
+4. Opcional: criar o secret `STEAM_API_KEY` no GitHub para o Gamer trazer a biblioteca da Steam.
+
+Sem a migração, o Gamer segue avisando tudo: ler a biblioteca falha só com um aviso no log, e gravar a lista de desejos derruba só a parte da lista de desejos daquela execução.
 
 ### Links de convite e de senha
 
