@@ -368,7 +368,7 @@ npm test                    # regras de exibição, gestos, widgets e push (Vite
 npm run dev                 # http://127.0.0.1:5173/?demo abre com mensagens de exemplo, sem login
 ```
 
-O APK do Android sai com `npm run android:sync` e `cd android && ./gradlew assembleDebug` (ver [apps/web/README.md](apps/web/README.md)).
+O APK do Android sai com `npm run android:sync` e `cd android && ./gradlew assembleRelease`, com a sua chave de assinatura (ver [apps/web/README.md](apps/web/README.md)).
 
 Antes de rodar um bot localmente, exporte as variáveis dele. Exemplo para o Secretário em modo teste (não publica nada e não grava histórico):
 
@@ -407,7 +407,9 @@ O arquivo `.env.example` lista todas as variáveis aceitas.
 - O app só recebe a chave publicável do Supabase. Quem protege os dados é o login com as regras RLS, testadas contra um Postgres real em `tests/db.test.mjs`.
 - A função `ingest` só aceita mensagens com assinatura HMAC válida, dentro de uma janela de 5 minutos e com até 64 KB.
 - O push pelo Google leva só dados públicos ou ids; vagas e alertas nunca passam por ele.
-- No Android, a sessão fica num cofre do Keystore que exige a digital, e o backup do sistema fica desligado.
+- No Android, a senha guardada para a entrada com a digital fica num cofre do Keystore, e o backup do sistema fica desligado.
+- O texto completo de vagas e alertas só aparece nas notificações com "Mostrar detalhes" ligado nos Ajustes.
+- Trocar a senha desliga os outros aparelhos, e sair da conta tira os avisos e os dados dos widgets.
 - Os bots não têm dependências de terceiros em produção: usam só `fetch` nativo e módulos do Node.js.
 
 Se algum token, chave ou senha vazar, gere um novo no GitHub, no Google AI Studio ou no Supabase (conforme o caso) e atualize o secret correspondente.
