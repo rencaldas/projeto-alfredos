@@ -58,6 +58,9 @@ public class AlfredosPlugin extends Plugin {
         String token = call.getString("token", "");
         if (key.isEmpty()) {
             PushPrefs.clearDevice(getContext());
+            PushService.clearAll(getContext());
+            // Mesmo que o servidor não tenha sido avisado da saída, o token velho deixa de receber.
+            if (!FirebaseApp.getApps(getContext()).isEmpty()) FirebaseMessaging.getInstance().deleteToken();
             call.resolve();
             return;
         }

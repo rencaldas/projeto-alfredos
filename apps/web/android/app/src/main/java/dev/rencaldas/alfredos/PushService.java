@@ -5,7 +5,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.service.notification.StatusBarNotification;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
@@ -43,6 +42,8 @@ public class PushService extends FirebaseMessagingService {
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage remote) {
+        // Sem a chave do aparelho, ninguém está conectado: o aviso era da conta que saiu.
+        if (PushPrefs.deviceKey(this).isEmpty()) return;
         Map<String, String> data = remote.getData();
         if ("dismiss".equals(data.get("kind"))) {
             dismiss(this, data);
@@ -60,14 +61,15 @@ public class PushService extends FirebaseMessagingService {
         String title = orDefault(data.get("title"), "Nova mensagem do Alfredo");
         String body = orDefault(data.get("body"), "Toque para abrir.");
         boolean isPublic = !failure && ("jornalista".equals(bot) || "gamer".equals(bot));
-        JSONObject preview = !isPublic && hasId ? DeviceApi.preview(this, id) : null;
+        // O texto completo de vagas e alertas só aparece, até com a tela desbloqueada, para quem ligou os detalhes nos Ajustes.
+        boolean details = BotNews.details(WidgetStore.snapshot(this));
+        JSONObject preview = !isPublic && hasId && details ? DeviceApi.preview(this, id) : null;
         String fullTitle = preview != null ? preview.optString("title") : "";
         String fullBody = preview != null ? preview.optString("body") : "";
 
         if (hasId) {
-            boolean showFull = !fullTitle.isEmpty() && BotNews.details(WidgetStore.snapshot(this));
             long sentAt = remote.getSentTime() > 0 ? remote.getSentTime() : System.currentTimeMillis();
-            WidgetStore.addNews(this, Widgets.key(bot), id, showFull ? fullTitle : title, sentAt);
+            WidgetStore.addNews(this, Widgets.key(bot), id, fullTitle.isEmpty() ? title : fullTitle, sentAt);
         }
         if (!LockScreenCard.canNotify(this)) return;
         ensureChannels(this);
@@ -192,6 +194,17 @@ public class PushService extends FirebaseMessagingService {
         if (!newsLeft) clearNewsSummary(context);
     }
 
+    /** Ao sair da conta, some tudo o que ela mostrou na barra de avisos. */
+    static void clearAll(Context context) {
+        NotificationManager system = context.getSystemService(NotificationManager.class);
+        if (system != null) {
+            for (StatusBarNotification item : system.getActiveNotifications()) {
+                if (item.getTag() != null) system.cancel(item.getTag(), item.getId());
+            }
+        }
+        clearNewsSummary(context);
+    }
+
     static void clearNewsSummary(Context context) {
         PushPrefs.clearNews(context);
         NotificationManagerCompat.from(context).cancel(NEWS_SUMMARY_TAG, 0);
@@ -241,14 +254,7 @@ public class PushService extends FirebaseMessagingService {
                 }
                 bytes = out.toByteArray();
             }
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
-            int sample = 1;
-            while (bounds.outWidth / (sample * 2) >= 720) sample *= 2;
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = sample;
-            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+            return Images.decode(bytes, 720);
         } catch (Exception error) {
             return null;
         } finally {

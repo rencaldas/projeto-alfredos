@@ -14,6 +14,11 @@ def appVersionCode = providers.exec {
 }.standardOutput.asText.get().trim()
 appVersionCode = appVersionCode.isInteger() ? appVersionCode.toInteger() : 1
 
+// Senhas da assinatura ficam em android/keystore.properties, fora do Git. Sem ele, o release sai sem assinatura.
+def keystoreFile = rootProject.file('keystore.properties')
+def keystore = new Properties()
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystore.load(it) }
+
 android {
     namespace = "dev.rencaldas.alfredos"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -27,8 +32,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            release {
+                storeFile rootProject.file(keystore['storeFile'])
+                storePassword keystore['storePassword']
+                keyAlias keystore['keyAlias']
+                keyPassword keystore['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystoreFile.exists()) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -53,10 +69,16 @@ dependencies {
 def versionedDebugApk = tasks.register('versionedDebugApk', Copy) {
     from(layout.buildDirectory.file('outputs/apk/debug/app-debug.apk'))
     into(rootProject.file('apks'))
+    rename { "alfredos-${appVersionName}-build${appVersionCode}-debug.apk" }
+}
+def versionedReleaseApk = tasks.register('versionedReleaseApk', Copy) {
+    from(layout.buildDirectory.file('outputs/apk/release/app-release.apk'))
+    into(rootProject.file('apks'))
     rename { "alfredos-${appVersionName}-build${appVersionCode}.apk" }
 }
 tasks.configureEach { task ->
     if (task.name == 'assembleDebug') task.finalizedBy(versionedDebugApk)
+    if (task.name == 'assembleRelease') task.finalizedBy(versionedReleaseApk)
 }
 
 apply from: 'capacitor.build.gradle'
