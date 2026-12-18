@@ -6,6 +6,7 @@ import { parseCsprojPackages, parsePomDependencies } from './sentinela-xml.mjs';
 import { boolEnv, numberEnv, optionalEnv, requireEnv } from './env.mjs';
 import { createInbox } from './app-inbox.mjs';
 import { buildAlertMessages, buildReportMessage } from './sentinela-inbox.mjs';
+import { rankHealth, repoHealth } from './sentinela-saude.mjs';
 
 const LEGACY_HISTORY = '.github/state/sentinela-history.json';
 const DEFAULT_MAX_REPOS = 100;
@@ -101,6 +102,15 @@ const alertCandidates = [...criticalAlerts, ...vulnerableAlerts, ...outdatedAler
 const unsentAlerts = uniqueUnsent(alertCandidates, history, hashedAlertId).slice(0, maxAlerts);
 
 const summary = buildSummary({ audits, allDependencies, vulnerableAlerts, outdatedAlerts, selectedRepositories });
+summary.repos = rankHealth(audits.map((audit) => repoHealth({
+  name: audit.repo.full_name,
+  url: audit.repo.html_url,
+  pushedAt: audit.repo.pushed_at,
+  vulnerabilities: audit.vulnerable.map((item) => ({ severity: highestSeverity(item.vulnerability), critical: isCriticalVulnerability(item.vulnerability) })),
+  updates: audit.outdated.map((item) => ({ kind: item.update.kind })),
+  errors: audit.errors.length,
+  dependencies: audit.dependencies.length
+})));
 const runKey = `${process.env.GITHUB_RUN_ID || Date.now()}-${process.env.GITHUB_RUN_ATTEMPT || 1}`;
 const alertMessages = buildAlertMessages(unsentAlerts.map(toAppAlert));
 await inbox.publish(buildReportMessage({ ...summary, newAlerts: unsentAlerts.length }, { runKey }));

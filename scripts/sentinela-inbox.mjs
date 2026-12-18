@@ -7,13 +7,23 @@ const count = (value) => (Number.isInteger(value) && value >= 0 ? Math.min(value
 const MAX_GROUP = 25;
 const PRIORITY_RANK = { high: 0, normal: 1, low: 2 };
 
+/** "Saúde: 3 A, 1 C e 1 F." para o resumo do relatório. */
+export function healthLine(repos) {
+  if (!Array.isArray(repos) || !repos.length) return '';
+  const counts = new Map();
+  for (const repo of repos) counts.set(repo.grade, (counts.get(repo.grade) ?? 0) + 1);
+  const parts = ['A', 'B', 'C', 'D', 'F'].filter((grade) => counts.has(grade)).map((grade) => `${counts.get(grade)} ${grade}`);
+  return `Saúde dos repositórios: ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}` : parts[0]}.`;
+}
+
 export function buildReportMessage(summary, { runKey, date = new Date() }) {
   const day = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' }).format(date);
   const parts = [
     `${count(summary.repositories)} repositório(s) e ${count(summary.dependencies)} dependência(s) verificados.`,
     `${count(summary.vulnerabilities)} vulnerabilidade(s), ${count(summary.criticalVulnerabilities)} crítica(s) ou explorada(s).`,
-    `${count(summary.updates)} atualização(ões) relevante(s).`
-  ];
+    `${count(summary.updates)} atualização(ões) relevante(s).`,
+    healthLine(summary.repos)
+  ].filter(Boolean);
 
   return {
     schema_version: 1,
@@ -35,7 +45,8 @@ export function buildReportMessage(summary, { runKey, date = new Date() }) {
       critical_vulnerabilities: count(summary.criticalVulnerabilities),
       updates: count(summary.updates),
       new_alerts: count(summary.newAlerts),
-      errors: (summary.errors ?? []).map((item) => clip(String(item), 300)).filter(Boolean).slice(0, 10)
+      errors: (summary.errors ?? []).map((item) => clip(String(item), 300)).filter(Boolean).slice(0, 10),
+      repos: Array.isArray(summary.repos) && summary.repos.length ? summary.repos : undefined
     }
   };
 }
