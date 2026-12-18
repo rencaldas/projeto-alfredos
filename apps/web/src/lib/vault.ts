@@ -41,6 +41,8 @@ export const Alfredos = registerPlugin<AlfredosPlugin>('Alfredos');
 
 export const SESSION_KEY = 'alfredos.auth';
 const LOGIN_FLAG = 'alfredos.digital.login';
+/** De quem é a senha guardada. O cofre só abre com a digital, então o e-mail fica à parte. */
+const LOGIN_OWNER = 'alfredos.digital.conta';
 const LEGACY_FLAG = 'alfredos.biometria';
 
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -54,6 +56,9 @@ export const authStorage = {
   removeItem: (key: string) => write(key, null)
 };
 
+/** Sem internet, uma sessão vencida some da tela, mas continua guardada e volta sozinha. Só conta como saída quando foi apagada. */
+export const hasStoredSession = () => authStorage.getItem(SESSION_KEY) !== null;
+
 export function migrateLegacyVault() {
   if (!isNative || read(LEGACY_FLAG) !== '1') return false;
   write(LEGACY_FLAG, null);
@@ -64,14 +69,17 @@ export function migrateLegacyVault() {
 migrateLegacyVault();
 
 export const biometricLoginEnabled = () => isNative && read(LOGIN_FLAG) === '1';
+export const isStoredLoginOf = (email: string) => read(LOGIN_OWNER) === email.trim().toLowerCase();
 
 export async function saveLogin(login: StoredLogin) {
   await Alfredos.vaultWrite({ value: JSON.stringify({ email: login.email, password: login.password }) });
   write(LOGIN_FLAG, '1');
+  write(LOGIN_OWNER, login.email.trim().toLowerCase());
 }
 
 export async function clearLogin() {
   write(LOGIN_FLAG, null);
+  write(LOGIN_OWNER, null);
   await Alfredos.vaultClear().catch(() => {});
 }
 

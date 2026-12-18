@@ -65,6 +65,7 @@ function TextField({ id, label, hint, value, rows, maxLength, placeholder, onCha
 
 function PersonForm({ person, onClose, onInvited }: { person?: Person; onClose: () => void; onInvited: (link: PersonLink) => void }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const invite = useInvitePerson();
   const update = useUpdatePerson();
   const [name, setName] = useState(person?.name ?? '');
@@ -100,10 +101,16 @@ function PersonForm({ person, onClose, onInvited }: { person?: Person; onClose: 
       }
     };
     setError('');
+    const newEmail = person && person.email !== input.email;
+    if (newEmail && !(await confirm({
+      title: 'Trocar o e-mail?',
+      message: `${person.name || person.email} sai de todos os aparelhos, e a senha e os links antigos deixam de valer. Para entrar com ${input.email}, vai precisar de um link novo, criado nesta tela.`,
+      confirmLabel: 'Trocar e-mail'
+    }))) return;
     try {
       if (person) {
         await update.mutateAsync({ id: person.id, ...input });
-        toast('Alterações salvas');
+        toast(newEmail ? 'E-mail trocado. Crie um link novo para a pessoa.' : 'Alterações salvas');
       } else {
         onInvited(await invite.mutateAsync(input));
       }

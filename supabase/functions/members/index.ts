@@ -1,4 +1,5 @@
 import { createClient, type User } from 'npm:@supabase/supabase-js@2';
+import { readBody } from '../_shared/body.mjs';
 import { allowedOrigin } from '../_shared/dismiss-core.mjs';
 import { handleMembers, MAX_MEMBERS_BODY } from '../_shared/members-core.mjs';
 
@@ -55,9 +56,10 @@ const deps = {
     if (error) throw error;
     return { id: data.user.id, token_hash: data.properties.hashed_token };
   },
-  async updateUser(id: string, { email, name }: { email?: string; name?: string }) {
+  async updateUser(id: string, { email, name, password }: { email?: string; name?: string; password?: string }) {
     const { error } = await supabase.auth.admin.updateUserById(id, {
       ...(email !== undefined && { email }),
+      ...(password !== undefined && { password }),
       ...(name !== undefined && { app_metadata: { name } })
     });
     if (error) throw error;
@@ -66,6 +68,10 @@ const deps = {
     const { error } = await supabase.rpc('set_member_bots', {
       p_owner: owner, p_member: member, p_shared: access.shared, p_accounts: access.accounts
     });
+    if (error) throw error;
+  },
+  async signOutUser(id: string) {
+    const { error } = await supabase.rpc('sign_out_member', { p_user: id });
     if (error) throw error;
   },
   async deleteUser(id: string) {
@@ -99,7 +105,8 @@ Deno.serve(async (req) => {
   if (declared > MAX_MEMBERS_BODY) return respond(413, { error: 'payload_too_large' });
 
   const userId = req.method === 'POST' ? await userFrom(req) : null;
-  const bodyText = userId === ownerId ? await req.text() : '';
+  const bodyText = userId === ownerId ? await readBody(req, MAX_MEMBERS_BODY) : '';
+  if (bodyText === null) return respond(413, { error: 'payload_too_large' });
   const result = await handleMembers({ method: req.method, bodyText, userId }, deps);
   return respond(result.status, result.body);
 });

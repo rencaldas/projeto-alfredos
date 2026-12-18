@@ -5,7 +5,7 @@ import { validateMessage } from '../supabase/functions/_shared/contract.mjs';
 import { sourceKeyFor } from '../scripts/app-inbox.mjs';
 import { buildNewsMessage } from '../scripts/jornalista-inbox.mjs';
 import { buildJobMessage } from '../scripts/secretario-inbox.mjs';
-import { buildAlertMessage, buildAlertMessages, buildReportMessage } from '../scripts/sentinela-inbox.mjs';
+import { buildAlertBatches, buildAlertMessage, buildAlertMessages, buildReportMessage } from '../scripts/sentinela-inbox.mjs';
 import { previewText, pushData } from '../supabase/functions/_shared/push.mjs';
 
 const assertValid = (message) => {
@@ -150,6 +150,22 @@ test('Sentinela: alerta de vulnerabilidade crítica e de atualização', () => {
   assert.equal(update.payload.severity, undefined);
   assert.equal(update.payload.installed_version, 'desconhecida');
   assert.equal(update.title, 'Atualização major de react em rencaldas/portfolio-app');
+});
+
+test('Sentinela: versões gigantes são cortadas e não derrubam a mensagem', () => {
+  const huge = '9'.repeat(5000);
+  for (const type of ['vulnerability', 'update']) {
+    assertValid(buildAlertMessage({
+      key: 'e'.repeat(64), type, severity: 'HIGH', repository: 'rencaldas/app', dependency: huge, ecosystem: huge,
+      installed: huge, fixed: huge, latest: huge, updateKind: 'major', file: huge
+    }));
+  }
+});
+
+test('Sentinela: cada mensagem diz quais alertas leva', () => {
+  const alert = (key, repository) => ({ key, type: 'update', repository, dependency: key, ecosystem: 'npm', installed: '1.0.0', latest: '3.0.0', updateKind: 'major', file: 'package.json' });
+  const batches = buildAlertBatches([alert('a', 'r/um'), alert('b', 'r/um'), alert('c', 'r/dois')]);
+  assert.deepEqual(batches.map(({ keys }) => keys), [['a', 'b'], ['c']]);
 });
 
 test('Sentinela: alertas do mesmo repositório chegam numa mensagem só', () => {

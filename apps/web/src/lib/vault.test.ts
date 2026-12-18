@@ -66,6 +66,13 @@ describe('sessão e cofre do login', () => {
     expect(vault.biometricLoginEnabled()).toBe(true);
   });
 
+  it('só conta como saída quando a sessão foi apagada do aparelho', () => {
+    vault.authStorage.setItem(vault.SESSION_KEY, SESSION);
+    expect(vault.hasStoredSession()).toBe(true);
+    vault.authStorage.removeItem(vault.SESSION_KEY);
+    expect(vault.hasStoredSession()).toBe(false);
+  });
+
   it('ligar a digital guarda o login no cofre, nunca no localStorage', async () => {
     await vault.saveLogin(LOGIN);
     expect(vault.biometricLoginEnabled()).toBe(true);

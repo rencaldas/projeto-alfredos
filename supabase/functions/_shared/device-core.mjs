@@ -3,6 +3,8 @@ import { previewText } from './push.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KEY = /^[0-9a-f]{64}$/;
 export const MAX_DEVICE_BODY = 8 * 1024;
+/** O app renova o registro a cada 7 dias quando é aberto. Parado por mais que isto, a chave deixa de valer até ele ser aberto. */
+export const DEVICE_KEY_MS = 30 * 24 * 60 * 60 * 1000;
 
 const json = (status, body) => ({ status, body });
 
@@ -32,8 +34,9 @@ export async function handleDevice(request, deps) {
 
   try {
     const device = await deps.findDevice(token, await sha256Hex(key));
-    if (!device) {
-      log({ event: 'device_rejected' });
+    const age = Date.now() - Date.parse(device?.lastSeenAt ?? '');
+    if (!device || !(age <= DEVICE_KEY_MS)) {
+      log({ event: 'device_rejected', expired: Boolean(device) });
       return json(401, { error: 'unauthorized' });
     }
     const message = await deps.findMessage(device.userId, id);

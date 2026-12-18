@@ -18,13 +18,14 @@ Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as m
 | `migrations/20261216210000_bots_por_pessoa.sql` | `bot_accounts` passa a aceitar Jornalista e Secretário próprios, com `settings` (interesses, perfil e buscas da pessoa, sem acesso pelo app); `set_member_bots`, só para `service_role`, substitui `set_member_access`. |
 | `migrations/20261216220000_ver_como_pessoa.sql` | `member_view`, só para `service_role`: devolve os Alfredos, as mensagens e as execuções como a pessoa vê, sem gravar nada. |
 | `migrations/20261217120000_biblioteca_e_lista_comum.sql` | Tabela `game_lists` com a biblioteca e a lista de desejos da Steam de cada conta e os jogos resgatados no app (RLS por dono: a pessoa lê os dela e só cria e apaga os resgatados). `replace_steam_games` e `bot_library`, só para `service_role`; `claim_game`, `my_library` e `games_in_common` para o app. `games_in_common` devolve só o nome de quem também quer ou já tem cada jogo da sua lista. |
+| `migrations/20261218120000_seguranca.sql` | Correções da auditoria de dezembro de 2026: só a `service_role` grava em `bot_access`; `revoke_other_devices`, que o app chama ao trocar a senha; `sign_out_member`, só para `service_role`, usada ao trocar o e-mail de alguém; e o limite de posts do LinkedIn com trava. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC, núcleo da ingestão, push pelo FCM v1 e núcleos de `device` e `dismiss`. Não dependem de Deno e são testados no Node. |
 | `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get`, `state_put`, `feedback_get`, `accounts_get`, `games_put` e `games_get` dos bots, com `account` opcional para gravar na conta de quem está em `bot_accounts` (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
 | `functions/device/` | Chamada pelo Android direto da notificação, com o token e a chave do aparelho: `preview` devolve o texto completo e `state` marca como lida ou salva. |
 | `functions/dismiss/` | Chamada pelo app depois de ler ou arquivar: confere a sessão e manda ao celular só os ids, para a notificação sumir. |
 | `functions/members/` | Tela Pessoas do app: lista, convida, edita e remove usuários, escolhe os Alfredos de cada um e mostra o app como a pessoa vê. Só responde à sessão de `ALFREDOS_OWNER_ID`. |
 
-Todas usam `verify_jwt = false` (ver `config.toml`): a `ingest` confere a assinatura HMAC, a `device` confere a chave do aparelho, e a `dismiss` e a `members` conferem a sessão com `auth.getUser`.
+Todas usam `verify_jwt = false` (ver `config.toml`): a `ingest` confere a assinatura HMAC, a `device` confere a chave do aparelho, e a `dismiss` e a `members` conferem a sessão com `auth.getUser`. A chave do aparelho deixa de valer depois de 30 dias sem abrir o app, e volta quando ele é aberto.
 
 ### Push
 
@@ -77,6 +78,20 @@ O segredo de ingestão nunca vai para o repositório nem para o app.
 2. Publicar de novo a função `ingest`, que passa a aceitar `state_get`, `state_put` e o campo `application_deadline` das vagas.
 3. Só então fazer o merge dos bots e dos workflows. Ao contrário, os bots falham ao ler o estado (422) e o app falha ao ler a visão `inbox` sem as colunas novas.
 
+### Ordem para publicar as correções de segurança
+
+1. Conferir, no SQL Editor, se o dono das funções pode encerrar sessões. As duas colunas precisam dar `true`; se não derem, trocar o e-mail de alguém em Pessoas vai falhar.
+
+   ```sql
+   select has_table_privilege('postgres', 'auth.sessions', 'DELETE') as sessoes,
+          has_table_privilege('postgres', 'auth.one_time_tokens', 'DELETE') as links;
+   ```
+
+2. Aplicar `20261218120000_seguranca.sql`.
+3. Publicar de novo `ingest`, `device`, `dismiss` e `members`.
+4. Publicar o site e instalar o APK novo.
+5. Em Authentication → Providers → Email, ligar **Secure password change**. Com ela, o Supabase só aceita senha nova de quem entrou há menos de 24 horas. O app já entra de novo antes da troca, então nada muda na tela.
+
 ### Gerenciar pessoas pelo app
 
 O dono vê o botão **Pessoas** à esquerda da engrenagem, no site e no Android. Lá ele convida, edita, remove e escolhe os Alfredos de cada pessoa. O Gamer, o Jornalista e o Secretário podem ser próprios da pessoa ou os mesmos do dono; o Sentinela é sempre o do dono.
@@ -85,6 +100,8 @@ O dono vê o botão **Pessoas** à esquerda da engrenagem, no site e no Android.
 - **Secretário próprio:** perfil profissional, até 15 buscas de vaga, cidade (sem ela, só vagas remotas) e palavras para ignorar no título. A busca é na Gupy e no trampos.co.
 
 Essas configurações ficam em `bot_accounts.settings`. Os bots as leem pela `ingest` e mandam o perfil e os interesses ao Gemini. Nada disso aparece no log do GitHub Actions, que é público.
+
+Trocar o e-mail de alguém encerra os aparelhos, as sessões, os links e a senha dessa pessoa. Depois, crie um link novo para ela, ou peça que use "Esqueci a senha" com o e-mail novo.
 
 O convite não manda e-mail: o app mostra um link para copiar, que vale uma vez e vence no prazo de Authentication → Providers → Email → Email OTP Expiration.
 

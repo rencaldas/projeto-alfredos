@@ -106,16 +106,10 @@ public class GameWidget extends AppWidgetProvider {
         if (url.equals(WidgetStore.coverUrl(context)) && target.length() > 0) return;
         try {
             byte[] bytes = download(url);
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
-            BitmapFactory.Options decode = new BitmapFactory.Options();
-            decode.inSampleSize = 1;
-            while (bounds.outWidth / (decode.inSampleSize * 2) >= COVER_MAX_WIDTH) decode.inSampleSize *= 2;
-            Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decode);
+            Bitmap bitmap = Images.decode(bytes, COVER_MAX_WIDTH);
             if (bitmap == null) return;
             if (bitmap.getWidth() > COVER_MAX_WIDTH) {
-                int height = Math.round(bitmap.getHeight() * (COVER_MAX_WIDTH / (float) bitmap.getWidth()));
+                int height = Math.max(1, Math.round(bitmap.getHeight() * (COVER_MAX_WIDTH / (float) bitmap.getWidth())));
                 bitmap = Bitmap.createScaledBitmap(bitmap, COVER_MAX_WIDTH, height, true);
             }
             File partial = new File(target.getParentFile(), target.getName() + ".part");
@@ -123,12 +117,14 @@ public class GameWidget extends AppWidgetProvider {
             try (FileOutputStream out = new FileOutputStream(partial)) {
                 written = bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out);
             }
-            if (!written || partial.length() == 0 || !partial.renameTo(target)) {
+            // Sem resumo, a conta saiu enquanto a capa baixava.
+            boolean signedOut = WidgetStore.snapshot(context) == null;
+            if (!written || signedOut || partial.length() == 0 || !partial.renameTo(target)) {
                 partial.delete();
                 return;
             }
             WidgetStore.setCoverUrl(context, url);
-        } catch (Exception error) {
+        } catch (Exception | OutOfMemoryError error) {
         }
     }
 

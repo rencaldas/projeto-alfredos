@@ -1,10 +1,13 @@
 import { withRetry } from './retry.mjs';
+import { stripComments, stripTags, tidyLines } from './texto-externo.mjs';
 import { normalizeText } from './vagas.mjs';
 
 const API = 'https://api.github.com';
 const USER_AGENT = 'Projeto Alfredo GitHub Actions Secretario Bot';
 const DEFAULT_TIMEOUT_MS = 20000;
 const MAX_DESCRIPTION = 8000;
+// O GitHub aceita até 65 mil caracteres. O começo já sobra para os 8 mil que ficam.
+const MAX_MARKDOWN = 40_000;
 
 const WORKPLACE_WORDS = [
   ['remoto', /\b(remoto|remota|remote|home ?office|anywhere)\b/i],
@@ -130,16 +133,13 @@ function typeFrom(labels, title) {
 }
 
 export function markdownToText(markdown) {
-  return String(markdown)
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/^#{1,6}\s*/gm, '')
+  const noLinks = stripComments(String(markdown).slice(0, MAX_MARKDOWN))
+    .replace(/!\[[^\]]{0,300}\]\([^)]{0,2000}\)/g, ' ')
+    .replace(/\[([^\]]{1,300})\]\(([^)]{1,2000})\)/g, '$1 ($2)');
+  const text = stripTags(noLinks)
+    .replace(/^#{1,6}[ \t]*/gm, '')
     .replace(/\*\*|__|`/g, '')
-    .replace(/^\s*[-*]\s+\[[ x]\]\s*/gim, '- ')
     .replace(/[ \t]+/g, ' ')
-    .replace(/\s*\n\s*/g, '\n')
-    .replace(/\n{2,}/g, '\n')
-    .trim();
+    .replace(/^ ?[-*] \[[ x]\] ?/gim, '- ');
+  return tidyLines(text);
 }

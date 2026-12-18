@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { readBody } from '../_shared/body.mjs';
 import { handleDevice, MAX_DEVICE_BODY } from '../_shared/device-core.mjs';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
@@ -10,10 +11,10 @@ const supabase = createClient(supabaseUrl, serviceKey, {
 
 const deps = {
   async findDevice(token: string, keyHash: string) {
-    const { data, error } = await supabase.from('devices').select('user_id')
+    const { data, error } = await supabase.from('devices').select('user_id, last_seen_at')
       .eq('token', token).eq('action_key_hash', keyHash).is('disabled_at', null).maybeSingle();
     if (error) throw error;
-    return data ? { userId: data.user_id as string } : null;
+    return data ? { userId: data.user_id as string, lastSeenAt: data.last_seen_at as string } : null;
   },
   async findMessage(userId: string, id: string) {
     const { data, error } = await supabase.from('messages').select('id, owner_id, bot, kind, title, summary, payload')
@@ -42,9 +43,8 @@ Deno.serve(async (req) => {
     console.error(JSON.stringify({ event: 'misconfigured' }));
     return respond(500, { error: 'misconfigured' });
   }
-  const declared = Number(req.headers.get('content-length') ?? '0');
-  if (declared > MAX_DEVICE_BODY) return respond(413, { error: 'payload_too_large' });
-  const bodyText = req.method === 'POST' ? await req.text() : '';
+  const bodyText = req.method === 'POST' ? await readBody(req, MAX_DEVICE_BODY) : '';
+  if (bodyText === null) return respond(413, { error: 'payload_too_large' });
   const result = await handleDevice({ method: req.method, bodyText }, deps);
   return respond(result.status, result.body);
 });

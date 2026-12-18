@@ -1,3 +1,4 @@
+import { readText } from './texto-externo.mjs';
 import { fetchTramposJob } from './trampos.mjs';
 
 const USER_AGENT = 'Projeto Alfredo GitHub Actions Secretario Bot';
@@ -48,15 +49,18 @@ async function gupyJobState(url, { fetchImpl, timeoutMs }) {
   if (!response.ok) return 'unknown';
   const finalPath = safePath(response.url || url);
   if (finalPath !== null && !/\/jobs?\//.test(finalPath)) return 'closed';
-  const html = (await response.text()).slice(0, MAX_HTML_BYTES);
+  const html = await readText(response, MAX_HTML_BYTES, { truncate: true });
   return gupyStatusFromHtml(html);
 }
 
 export function gupyStatusFromHtml(html) {
-  const match = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(String(html));
-  if (!match) return 'unknown';
+  const text = String(html);
+  const tag = text.indexOf('<script id="__NEXT_DATA__"');
+  const start = tag < 0 ? 0 : text.indexOf('>', tag) + 1;
+  const end = start ? text.indexOf('</script>', start) : -1;
+  if (end < 0) return 'unknown';
   try {
-    const status = JSON.parse(match[1])?.props?.pageProps?.job?.status;
+    const status = JSON.parse(text.slice(start, end))?.props?.pageProps?.job?.status;
     if (typeof status !== 'string') return 'unknown';
     return status === 'published' ? 'open' : 'closed';
   } catch {

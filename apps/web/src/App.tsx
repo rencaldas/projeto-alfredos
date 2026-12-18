@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
-import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { isDemo, useBotAccess, useBotRuns, useInbox, useRealtime, useSession, type BotAccess } from './lib/data';
-import { supabase } from './lib/supabase';
-import { clearPasswordStep, openAuthLink } from './lib/account';
+import { clearPasswordStep, openAuthLink, resumeRevoke, signOut } from './lib/account';
 import { hideSplash, listenNative, syncStatusBar } from './lib/native';
 import { PEOPLE_PATH, botFromSlug, categoryFromSlug } from './lib/routes';
 import { ViewingProvider, createViewClient, useViewing, type Viewing } from './lib/assist';
 import { loadPersonView, type Person } from './lib/people';
 import { peopleError } from './lib/peopleRules';
-import { clearWidgets, pushWidgets, syncGithub, useWidgetSync } from './lib/widgetSync';
+import { allowWidgets, clearWidgets, pushWidgets, syncGithub, useWidgetSync } from './lib/widgetSync';
 import { startPush, unregisterPush } from './lib/push';
+import { hasStoredSession } from './lib/vault';
 import { BOT_KEYS, type BotKey, type Category } from './lib/model';
 import { AssistBar, AssistSettings } from './components/Assist';
 import { Shell } from './components/Shell';
@@ -23,7 +23,7 @@ import { Settings } from './components/Settings';
 import { Applications } from './components/Applications';
 import { Profile } from './components/Profile';
 import { People } from './components/People';
-import { Icon, OfflineBanner, Skeleton } from './components/ui';
+import { Icon, OfflineBanner, Skeleton, useConfirm } from './components/ui';
 import { clearSnapshots, offlineText, setOfflineUser, useOnline } from './lib/offline';
 
 type Theme = 'dark' | 'light';
@@ -45,7 +45,6 @@ type OnView = (person: Person) => void;
 
 function Screen({ category, access, onView }: { category: Place | 'message'; access: BotAccess; onView?: OnView }) {
   const [theme, toggleTheme] = useTheme();
-  const client = useQueryClient();
   const viewing = useViewing();
   const inbox = useInbox();
   const online = useOnline();
@@ -63,19 +62,11 @@ function Screen({ category, access, onView }: { category: Place | 'message'; acc
   const bell = useNotifications(inbox.messages, inbox.dataUpdatedAt);
   useWidgetSync(inbox.messages, access.bots, bell, inboxReady, inbox.dataUpdatedAt);
 
-  const signOut = async () => {
-    clearSnapshots();
-    clearWidgets();
-    await unregisterPush();
-    await supabase.auth.signOut();
-    client.clear();
-  };
-
   let content;
   if (resolved === 'settings' && viewing) {
     content = <AssistSettings />;
   } else if (resolved === 'settings') {
-    content = <Settings access={access} theme={theme} onToggleTheme={toggleTheme} onSignOut={isDemo ? undefined : signOut}
+    content = <Settings access={access} theme={theme} onToggleTheme={toggleTheme} onSignOut={isDemo ? undefined : () => signOut()}
       onWidgetsChanged={() => { if (inboxReady) pushWidgets(inbox.messages, access.bots, bell); }} />;
   } else if (resolved === 'people') {
     content = onView ? <People onView={onView} /> : null;
@@ -220,7 +211,16 @@ function useNativeBridge(onDeepLink: () => void) {
 
 export function App() {
   const [link, setLink] = useState<Awaited<ReturnType<typeof openAuthLink>>>(null);
-  useEffect(() => { openAuthLink().then(setLink); }, []);
+  const confirm = useConfirm();
+  // Precisa vir antes do useSession, que também chama openAuthLink e não sabe perguntar.
+  useEffect(() => {
+    openAuthLink((email) => confirm({
+      title: 'Abrir o link e trocar de conta?',
+      message: `${email ? `Você está como ${email}. ` : ''}O link entra na conta para a qual ele foi criado. Só continue se foi você quem pediu ou se conhece quem mandou.`,
+      confirmLabel: 'Trocar de conta',
+      cancelLabel: 'Ficar nesta'
+    })).then(setLink);
+  }, [confirm]);
   const session = useSession();
   setOfflineUser(isDemo ? null : session?.user?.id);
   const access = useBotAccess(Boolean(session));
@@ -231,12 +231,27 @@ export function App() {
   useEffect(() => { if (session !== undefined) hideSplash(); }, [session]);
   const isOwner = access.data?.isOwner;
   useEffect(() => { if (isOwner !== undefined) syncGithub(isOwner); }, [isOwner]);
-  useEffect(() => { if (userId && !isDemo) startPush(); }, [userId]);
+  const choosingPassword = link === 'invite' || link === 'recovery';
+  const signedOut = session === null;
+  useEffect(() => {
+    if (isDemo) return;
+    if (signedOut) {
+      if (hasStoredSession()) return;
+      // Vale para qualquer saída, inclusive a sessão que venceu ou foi encerrada em outro aparelho.
+      clearSnapshots();
+      clearWidgets();
+      unregisterPush();
+      return;
+    }
+    if (!userId || choosingPassword) return;
+    allowWidgets();
+    resumeRevoke(userId).then(startPush);
+  }, [userId, signedOut, choosingPassword]);
   if (session === undefined) return null;
   if (!session) return <Login expiredLink={link === 'expired'} />;
-  if (link === 'invite' || link === 'recovery') {
+  if (choosingPassword) {
     return <NewPassword step={link} email={session.user?.email} onDone={() => setLink(null)}
-      onCancel={() => { clearPasswordStep(); supabase.auth.signOut({ scope: 'local' }).finally(() => setLink(null)); }} />;
+      onCancel={() => { clearPasswordStep(); signOut('local').finally(() => setLink(null)); }} />;
   }
   if (access.isPending) return null;
   if (!access.data) {

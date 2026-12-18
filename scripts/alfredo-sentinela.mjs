@@ -5,7 +5,8 @@ import { hashAlertId } from './sentinela-security.mjs';
 import { parseCsprojPackages, parsePomDependencies } from './sentinela-xml.mjs';
 import { boolEnv, numberEnv, optionalEnv, requireEnv } from './env.mjs';
 import { createInbox } from './app-inbox.mjs';
-import { buildAlertMessages, buildReportMessage } from './sentinela-inbox.mjs';
+import { buildAlertBatches, buildReportMessage } from './sentinela-inbox.mjs';
+import { lookupAll, queryInBatches } from './sentinela-consultas.mjs';
 import { rankHealth, repoHealth } from './sentinela-saude.mjs';
 
 const LEGACY_HISTORY = '.github/state/sentinela-history.json';
@@ -30,106 +31,131 @@ if (!githubToken) {
 const inbox = createInbox('sentinela');
 await inbox.startRun();
 
-const history = await loadHistory(createStateStore('sentinela'), 'alertas-enviados', LEGACY_HISTORY);
-const safeHistory = history.sent.filter((id) => /^[a-f0-9]{64}$/.test(id));
-if (safeHistory.length !== history.sent.length) {
-  history.sent = safeHistory;
-  history.sentSet = new Set(safeHistory);
-  history.needsSave = true;
+try {
+  const details = await run();
+  await inbox.finishRun('success', details);
+} catch (error) {
+  await inbox.finishRun('failure');
+  throw error;
 }
-const targets = parseTargets(optionalEnv('SENTINELA_TARGETS', ''));
-const repositories = await discoverRepositories(targets);
-const selectedRepositories = repositories
-  .filter((repo) => includeArchived || !repo.archived)
-  .slice(0, maxRepos);
 
-const audits = [];
-const allDependencies = [];
-
-for (const repo of selectedRepositories) {
-  try {
-    const audit = await auditRepository(repo);
-    audits.push(audit);
-    allDependencies.push(...audit.dependencies);
-    console.log(`Repositório auditado: ${audit.dependencies.length} dependências detectadas.`);
-  } catch (error) {
-    audits.push({
-      repo,
-      dependencies: [],
-      ecosystems: [],
-      vulnerable: [],
-      outdated: [],
-      errors: [error.message]
-    });
-    console.warn('Falha ao auditar um repositório; detalhes só no relatório do app.');
+async function run() {
+  const history = await loadHistory(createStateStore('sentinela'), 'alertas-enviados', LEGACY_HISTORY);
+  const safeHistory = history.sent.filter((id) => /^[a-f0-9]{64}$/.test(id));
+  if (safeHistory.length !== history.sent.length) {
+    history.sent = safeHistory;
+    history.sentSet = new Set(safeHistory);
+    history.needsSave = true;
   }
+  const targets = parseTargets(optionalEnv('SENTINELA_TARGETS', ''));
+  const repositories = await discoverRepositories(targets);
+  const selectedRepositories = repositories
+    .filter((repo) => includeArchived || !repo.archived)
+    .slice(0, maxRepos);
+
+  const audits = [];
+  const allDependencies = [];
+
+  for (const repo of selectedRepositories) {
+    try {
+      const audit = await auditRepository(repo);
+      audits.push(audit);
+      allDependencies.push(...audit.dependencies);
+      console.log(`Repositório auditado: ${audit.dependencies.length} dependências detectadas.`);
+    } catch (error) {
+      audits.push({
+        repo,
+        dependencies: [],
+        ecosystems: [],
+        vulnerable: [],
+        outdated: [],
+        errors: [error.message]
+      });
+      console.warn('Falha ao auditar um repositório; detalhes só no relatório do app.');
+    }
+  }
+
+  const supported = allDependencies.filter((item) => osvEcosystem(item.ecosystem));
+  const vulnerabilityCheck = await queryInBatches(supported, queryOsv, { batchSize: OSV_BATCH_SIZE });
+  for (const match of vulnerabilityCheck.matches) {
+    match.dependency.vulnerabilities = match.vulnerabilities;
+  }
+  const unchecked = vulnerabilityCheck.failed.length;
+  if (unchecked) console.warn(`::warning::A OSV não respondeu sobre ${unchecked} de ${supported.length} dependência(s).`);
+
+  await annotateLatestVersions(allDependencies);
+
+  for (const audit of audits) {
+    audit.vulnerable = audit.dependencies
+      .filter((dependency) => dependency.vulnerabilities?.length > 0)
+      .flatMap((dependency) => dependency.vulnerabilities.map((vulnerability) => ({ dependency, vulnerability })))
+      .sort(compareVulnerabilityAlerts);
+    audit.outdated = audit.dependencies
+      .filter((dependency) => dependency.latestVersion && dependency.version !== dependency.latestVersion)
+      .map((dependency) => ({ dependency, update: classifyUpdate(dependency.version, dependency.latestVersion) }))
+      .filter((item) => item.update.isRelevant)
+      .sort(compareUpdateAlerts);
+  }
+
+  const criticalAlerts = audits.flatMap((audit) =>
+    audit.vulnerable
+      .filter((item) => isCriticalVulnerability(item.vulnerability))
+      .map((item) => ({ repo: audit.repo, ...item }))
+  );
+  const vulnerableAlerts = audits.flatMap((audit) =>
+    audit.vulnerable.map((item) => ({ repo: audit.repo, ...item }))
+  );
+  const outdatedAlerts = audits.flatMap((audit) =>
+    audit.outdated.map((item) => ({ repo: audit.repo, ...item }))
+  );
+
+  const alertCandidates = [...criticalAlerts, ...vulnerableAlerts, ...outdatedAlerts]
+    .filter(uniqueAlertObject)
+    .sort(compareAlerts);
+  const unsentAlerts = uniqueUnsent(alertCandidates, history, hashedAlertId).slice(0, maxAlerts);
+
+  const summary = buildSummary({ audits, allDependencies, vulnerableAlerts, outdatedAlerts, selectedRepositories });
+  const uncheckedDependencies = new Set(vulnerabilityCheck.failed);
+  summary.repos = rankHealth(audits.map((audit) => repoHealth({
+    name: audit.repo.full_name,
+    url: audit.repo.html_url,
+    pushedAt: audit.repo.pushed_at,
+    vulnerabilities: audit.vulnerable.map((item) => ({ severity: highestSeverity(item.vulnerability), critical: isCriticalVulnerability(item.vulnerability) })),
+    updates: audit.outdated.map((item) => ({ kind: item.update.kind })),
+    errors: audit.errors.length,
+    unchecked: audit.dependencies.filter((item) => uncheckedDependencies.has(item)).length,
+    dependencies: audit.dependencies.length
+  })));
+  const runKey = `${process.env.GITHUB_RUN_ID || Date.now()}-${process.env.GITHUB_RUN_ATTEMPT || 1}`;
+  const alertBatches = buildAlertBatches(unsentAlerts.map(toAppAlert));
+  if (unchecked) summary.errors.unshift(`${unchecked} dependência(s) ficaram sem consulta de vulnerabilidades.`);
+  await inbox.publish(buildReportMessage({ ...summary, newAlerts: unsentAlerts.length }, { runKey }));
+
+  // Uma mensagem recusada não segura as outras. Ela não entra no histórico e é tentada de novo na próxima execução.
+  let rejected = 0;
+  try {
+    for (const { message, keys } of alertBatches) {
+      try {
+        await inbox.publish(message);
+        for (const key of keys) markSent(history, key);
+      } catch (error) {
+        rejected += 1;
+        console.warn(`::warning::${error.message}`);
+      }
+    }
+  } finally {
+    await saveHistory(history);
+  }
+  console.log(`Relatório gerado. Repositórios: ${selectedRepositories.length}. Alertas novos: ${unsentAlerts.length}, em ${alertBatches.length} mensagem(ns).`);
+  console.log(`[app] ${inbox.stats.created} nova(s), ${inbox.stats.errors} erro(s).`);
+  if (supported.length && unchecked === supported.length) throw new Error('A OSV não respondeu: nenhuma vulnerabilidade foi conferida.');
+  if (rejected && rejected === alertBatches.length) throw new Error('Nenhum alerta pôde ser publicado.');
+  return {
+    evaluated: alertCandidates.length,
+    published: inbox.stats.created,
+    skipped: alertBatches.length + 1 - inbox.stats.published
+  };
 }
-
-const vulnerabilityMatches = await queryOsv(allDependencies);
-for (const match of vulnerabilityMatches) {
-  match.dependency.vulnerabilities = match.vulnerabilities;
-}
-
-await annotateLatestVersions(allDependencies);
-
-for (const audit of audits) {
-  audit.vulnerable = audit.dependencies
-    .filter((dependency) => dependency.vulnerabilities?.length > 0)
-    .flatMap((dependency) => dependency.vulnerabilities.map((vulnerability) => ({ dependency, vulnerability })))
-    .sort(compareVulnerabilityAlerts);
-  audit.outdated = audit.dependencies
-    .filter((dependency) => dependency.latestVersion && dependency.version !== dependency.latestVersion)
-    .map((dependency) => ({ dependency, update: classifyUpdate(dependency.version, dependency.latestVersion) }))
-    .filter((item) => item.update.isRelevant)
-    .sort(compareUpdateAlerts);
-}
-
-const criticalAlerts = audits.flatMap((audit) =>
-  audit.vulnerable
-    .filter((item) => isCriticalVulnerability(item.vulnerability))
-    .map((item) => ({ repo: audit.repo, ...item }))
-);
-const vulnerableAlerts = audits.flatMap((audit) =>
-  audit.vulnerable.map((item) => ({ repo: audit.repo, ...item }))
-);
-const outdatedAlerts = audits.flatMap((audit) =>
-  audit.outdated.map((item) => ({ repo: audit.repo, ...item }))
-);
-
-const alertCandidates = [...criticalAlerts, ...vulnerableAlerts, ...outdatedAlerts]
-  .filter(uniqueAlertObject)
-  .sort(compareAlerts);
-const unsentAlerts = uniqueUnsent(alertCandidates, history, hashedAlertId).slice(0, maxAlerts);
-
-const summary = buildSummary({ audits, allDependencies, vulnerableAlerts, outdatedAlerts, selectedRepositories });
-summary.repos = rankHealth(audits.map((audit) => repoHealth({
-  name: audit.repo.full_name,
-  url: audit.repo.html_url,
-  pushedAt: audit.repo.pushed_at,
-  vulnerabilities: audit.vulnerable.map((item) => ({ severity: highestSeverity(item.vulnerability), critical: isCriticalVulnerability(item.vulnerability) })),
-  updates: audit.outdated.map((item) => ({ kind: item.update.kind })),
-  errors: audit.errors.length,
-  dependencies: audit.dependencies.length
-})));
-const runKey = `${process.env.GITHUB_RUN_ID || Date.now()}-${process.env.GITHUB_RUN_ATTEMPT || 1}`;
-const alertMessages = buildAlertMessages(unsentAlerts.map(toAppAlert));
-await inbox.publish(buildReportMessage({ ...summary, newAlerts: unsentAlerts.length }, { runKey }));
-for (const message of alertMessages) {
-  await inbox.publish(message);
-}
-
-for (const alert of unsentAlerts) {
-  markSent(history, hashedAlertId(alert));
-}
-
-await saveHistory(history);
-console.log(`Relatório gerado. Repositórios: ${selectedRepositories.length}. Alertas novos: ${unsentAlerts.length}, em ${alertMessages.length} mensagem(ns).`);
-console.log(`[app] ${inbox.stats.created} nova(s), ${inbox.stats.errors} erro(s).`);
-await inbox.finishRun('success', {
-  evaluated: alertCandidates.length,
-  published: inbox.stats.created,
-  skipped: alertMessages.length + 1 - inbox.stats.published
-});
 
 function toAppAlert(alert) {
   const dep = alert.dependency;
@@ -396,50 +422,29 @@ function parseDockerfile(content, path, repoName) {
   );
 }
 
-async function queryOsv(dependencies) {
-  const supported = dependencies.filter((item) => osvEcosystem(item.ecosystem));
-  const matches = [];
-
-  for (let index = 0; index < supported.length; index += OSV_BATCH_SIZE) {
-    const batch = supported.slice(index, index + OSV_BATCH_SIZE);
-    const result = await fetchJson('https://api.osv.dev/v1/querybatch', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        queries: batch.map((item) => ({
-          package: { ecosystem: osvEcosystem(item.ecosystem), name: item.name },
-          version: item.version
-        }))
-      })
-    });
-
-    (result.results || []).forEach((entry, offset) => {
-      const vulnerabilities = entry.vulns || [];
-      if (vulnerabilities.length > 0) {
-        matches.push({ dependency: batch[offset], vulnerabilities });
-      }
-    });
-  }
-
-  return matches;
+/** As vulnerabilidades de cada dependência do lote, na mesma ordem. */
+async function queryOsv(batch) {
+  const result = await fetchJson('https://api.osv.dev/v1/querybatch', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      queries: batch.map((item) => ({
+        package: { ecosystem: osvEcosystem(item.ecosystem), name: item.name },
+        version: item.version
+      }))
+    })
+  });
+  return (result.results || []).map((entry) => entry?.vulns || []);
 }
 
 async function annotateLatestVersions(dependencies) {
-  const unique = Array.from(new Map(dependencies.map((item) => [`${item.ecosystem}:${item.name}`, item])).values());
-  const cache = new Map();
+  const keyOf = (item) => `${item.ecosystem}:${item.name}`;
+  const unique = Array.from(new Map(dependencies.map((item) => [keyOf(item), item])).values());
+  const { found, failed, skipped } = await lookupAll(unique, latestVersion);
+  if (failed || skipped) console.warn(`Versão recente não consultada: ${failed} com erro e ${skipped} fora do prazo.`);
 
-  for (const item of unique) {
-    try {
-      const latest = await latestVersion(item);
-      if (latest) cache.set(`${item.ecosystem}:${item.name}`, latest);
-    } catch (error) {
-      console.warn('Nao foi possível consultar a versão recente de uma dependência.');
-    }
-  }
-
-  for (const item of dependencies) {
-    item.latestVersion = cache.get(`${item.ecosystem}:${item.name}`) || null;
-  }
+  const latest = new Map(Array.from(found, ([item, version]) => [keyOf(item), version]));
+  for (const item of dependencies) item.latestVersion = latest.get(keyOf(item)) || null;
 }
 
 async function latestVersion(item) {
@@ -742,7 +747,7 @@ async function fetchJson(url, options = {}) {
   const payload = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(`Consulta externa falhou (${response.status}).`);
+    throw Object.assign(new Error(`Consulta externa falhou (${response.status}).`), { status: response.status });
   }
 
   return payload;

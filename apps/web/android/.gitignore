@@ -16,6 +16,10 @@ build/
 
 local.properties
 
+keystore.properties
+*.jks
+*.keystore
+
 proguard/
 
 *.log

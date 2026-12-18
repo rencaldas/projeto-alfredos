@@ -1,7 +1,9 @@
 import { withRetry } from './retry.mjs';
+import { stripTags, tidyLines } from './texto-externo.mjs';
 
 const GUPY_JOBS_URL = 'https://portal.gupy.io/api/job-search/jobs';
 const DEFAULT_TIMEOUT_MS = 30000;
+const MAX_HTML = 100_000;
 
 const TYPE_LABELS = {
   vacancy_type_internship: 'Estágio',
@@ -108,18 +110,16 @@ export function normalizeGupyJob(raw) {
 }
 
 export function htmlToText(value) {
-  return String(value)
+  const withBreaks = String(value).slice(0, MAX_HTML)
     .replace(/<\s*br\s*\/?>/gi, '\n')
-    .replace(/<\/\s*(p|li|div|h[1-6])\s*>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<\/\s*(p|li|div|h[1-6])\s*>/gi, '\n');
+  const text = stripTags(withBreaks)
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\s*\n\s*/g, '\n')
-    .replace(/\n{2,}/g, '\n')
-    .trim();
+    .replace(/[ \t]+/g, ' ');
+  return tidyLines(text);
 }

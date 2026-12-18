@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { isNative } from './native';
-import { Alfredos, biometricLoginEnabled, clearLogin, parseLogin, saveLogin, type StoredLogin } from './vault';
+import { Alfredos, biometricLoginEnabled, clearLogin, isStoredLoginOf, parseLogin, saveLogin, type StoredLogin } from './vault';
 
 export type UnlockResult = 'ok' | 'cancel' | 'invalidated' | 'lockout' | 'offline' | 'error';
 
@@ -74,16 +74,23 @@ export async function disableBiometricLogin() {
 export async function afterPasswordLogin(login: StoredLogin): Promise<'offer' | 'none'> {
   if (!isNative) return 'none';
   if (biometricLoginEnabled()) {
-    await refreshStoredLogin(login);
-    return 'none';
+    if (isStoredLoginOf(login.email)) {
+      await refreshStoredLogin(login);
+      return 'none';
+    }
+    // Outra conta neste celular: a digital de uma não pode passar a abrir a outra sem ninguém pedir.
+    await clearLogin();
+    return (await biometricAvailable()) ? 'offer' : 'none';
   }
   try { if (localStorage.getItem(ASKED_KEY)) return 'none'; } catch { return 'none'; }
   return (await biometricAvailable()) ? 'offer' : 'none';
 }
 
-/** Depois de trocar a senha, a digital passa a guardar a nova. Se não der, ela é desligada em vez de ficar com a antiga. */
+/** Depois de trocar a senha, a digital passa a guardar a nova. Se não der, ou se ela era de outra conta, é desligada. */
 export async function refreshStoredLogin(login: StoredLogin) {
-  if (biometricLoginEnabled()) await saveLogin(login).catch(() => clearLogin());
+  if (!biometricLoginEnabled()) return;
+  if (!isStoredLoginOf(login.email)) { await clearLogin(); return; }
+  await saveLogin(login).catch(() => clearLogin());
 }
 
 export function markBiometricOffered() {

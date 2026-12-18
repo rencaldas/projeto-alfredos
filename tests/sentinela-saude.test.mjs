@@ -84,3 +84,9 @@ test('relatório leva a saúde de cada repositório e passa no contrato', () => 
   assert.equal(old.payload.repos, undefined);
   assert.equal(validateRequest({ op: 'publish', message: old }).ok, true);
 });
+
+test('dependência sem resposta da OSV aparece no motivo, em vez de contar como em dia', () => {
+  const health = repoHealth({ name: 'eu/z', pushedAt: recent, unchecked: 3, dependencies: 10, now: NOW });
+  assert.equal(health.score, 95);
+  assert.deepEqual(health.reasons, ['3 dependências sem consulta de vulnerabilidades']);
+});

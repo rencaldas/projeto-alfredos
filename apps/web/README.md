@@ -20,9 +20,27 @@ O mesmo código vira PWA (publicada no Cloudflare Pages e instalada no PC) e o a
 A pasta `android/` é o projeto Android que empacota esta interface (ID `dev.rencaldas.alfredos`). Precisa do JDK 21 e do Android SDK; o Android Studio é opcional.
 
 1. `npm run android:sync`: compila a interface e copia para o projeto Android.
-2. `cd android` e `gradlew.bat assembleDebug` (Windows) ou `./gradlew assembleDebug`.
-3. O APK de teste sai em `android/app/build/outputs/apk/debug/app-debug.apk`.
-   Uma cópia com a versão no nome fica em `android/apks/alfredos-<versão>-build<N>.apk`, e as anteriores continuam lá.
+2. `cd android` e `gradlew.bat assembleRelease` (Windows) ou `./gradlew assembleRelease`.
+3. O APK para instalar fica em `android/apks/alfredos-<versão>-build<N>.apk`, e os anteriores continuam lá.
+
+Use o APK de debug (`assembleDebug`, com `-debug` no nome) só para testar. Ele aceita depuração por USB, e quem conectar o celular destravado a um computador consegue ler os dados do app.
+
+### Assinatura do release
+
+O release precisa de uma chave sua. Crie uma vez e guarde uma cópia fora do computador: sem ela não dá para atualizar o app instalado.
+
+1. `keytool -genkeypair -keystore alfredos.jks -alias alfredos -keyalg RSA -keysize 4096 -validity 10000` (o `keytool` vem com o JDK).
+2. Crie `android/keystore.properties`:
+
+   ```properties
+   storeFile=C:/caminho/alfredos.jks
+   storePassword=...
+   keyAlias=alfredos
+   keyPassword=...
+   ```
+
+O arquivo e a chave não vão para o Git. Sem eles, o release sai sem assinatura e não instala.
+Na primeira vez, desinstale o app de debug antes, porque o Android recusa atualizar com outra assinatura. Depois, entre de novo e refaça os ajustes do aparelho.
 
 A versão do APK vem do `version` do `package.json` (suba ao lançar algo novo) e o build é o número de commits do Git, que sempre cresce, então o Android aceita instalar por cima. Ela aparece no fim dos Ajustes do app e em Informações do app no Android.
 
@@ -45,8 +63,9 @@ Nenhum segredo entra aqui: a chave de serviço e o segredo de ingestão ficam s�
 
 ## Entrada e senha
 
-- **Trocar a senha:** em Ajustes → Conta. O app confere a senha atual, grava a nova e desconecta os outros aparelhos. Não depende de e-mail.
+- **Trocar a senha:** em Ajustes → Conta. O app confere a senha atual, grava a nova e desconecta os outros aparelhos, inclusive os avisos deles. Não depende de e-mail.
 - **Esqueci a senha:** o Supabase manda um link para o e-mail da conta, e o link abre a tela de senha nova no site. Vale uma vez só.
+- **Link com outra conta aberta:** o app pergunta antes de trocar de conta.
 - **Convite:** o link do convite do Supabase abre a mesma tela, para a pessoa criar a primeira senha.
 
 Os links só funcionam com a Site URL do Supabase apontando para o app. Veja "Links de convite e de senha" em `supabase/README.md`.
