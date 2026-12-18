@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { readBody } from '../_shared/body.mjs';
 import { allowedOrigin, DISMISS_WINDOW_MS, handleDismiss, MAX_DISMISS_BODY } from '../_shared/dismiss-core.mjs';
 import { createFcmClient, parseServiceAccount } from '../_shared/fcm.mjs';
 
@@ -66,7 +67,8 @@ Deno.serve(async (req) => {
   if (declared > MAX_DISMISS_BODY) return respond(413, { error: 'payload_too_large' });
 
   const userId = req.method === 'POST' ? await userFrom(req) : null;
-  const bodyText = req.method === 'POST' && userId ? await req.text() : '';
+  const bodyText = req.method === 'POST' && userId ? await readBody(req, MAX_DISMISS_BODY) : '';
+  if (bodyText === null) return respond(413, { error: 'payload_too_large' });
   const result = await handleDismiss({ method: req.method, bodyText, userId }, deps);
   return respond(result.status, result.body);
 });

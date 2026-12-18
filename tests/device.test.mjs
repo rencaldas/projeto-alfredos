@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-import { handleDevice, sha256Hex } from '../supabase/functions/_shared/device-core.mjs';
+import { DEVICE_KEY_MS, handleDevice, sha256Hex } from '../supabase/functions/_shared/device-core.mjs';
 import { failureData, previewText } from '../supabase/functions/_shared/push.mjs';
 
 const ID = '7b1f0d5e-1111-4222-8333-944455556666';
@@ -10,13 +10,13 @@ const KEY = 'a'.repeat(64);
 const TOKEN = 'token-do-aparelho-1234567890';
 const JOB = { id: ID, bot: 'secretario', kind: 'job', title: 'Dev Front-end Júnior', summary: 'Resumo', payload: { company: 'Acme', score: 8, work_mode: 'Remoto' } };
 
-function fakeDb({ message = JOB } = {}) {
+function fakeDb({ message = JOB, lastSeenAt = new Date().toISOString() } = {}) {
   const calls = [];
   return {
     calls,
     async findDevice(token, hash) {
       calls.push(['device', token, hash]);
-      return token === TOKEN && hash === createHash('sha256').update(KEY).digest('hex') ? { userId: 'u1' } : null;
+      return token === TOKEN && hash === createHash('sha256').update(KEY).digest('hex') ? { userId: 'u1', lastSeenAt } : null;
     },
     async findMessage(userId, id) { calls.push(['message', userId, id]); return userId === 'u1' && id === ID ? message : null; },
     async setState(userId, id, field, value) { calls.push(['state', userId, id, field, value]); return 1; }
@@ -38,6 +38,16 @@ test('device: marca como lida e salva só com token e chave certos', async () =>
   assert.equal(wrongKey.status, 401);
   const noKey = await call({ token: TOKEN, op: 'state', message_id: ID, field: 'read', value: true }, fakeDb());
   assert.equal(noKey.status, 401);
+});
+
+test('device: a chave de um aparelho parado há mais de 30 dias não vale', async () => {
+  const body = { token: TOKEN, key: KEY, op: 'preview', message_id: ID };
+  const seen = (age) => fakeDb({ lastSeenAt: new Date(Date.now() - age).toISOString() });
+  assert.equal((await call(body, seen(DEVICE_KEY_MS - 60_000))).status, 200);
+  const stale = seen(DEVICE_KEY_MS + 60_000);
+  assert.equal((await call(body, stale)).status, 401);
+  assert.deepEqual(stale.calls.map(([name]) => name), ['device'], 'nem procura a mensagem');
+  assert.equal((await call(body, fakeDb({ lastSeenAt: null }))).status, 401);
 });
 
 test('device: não mexe em mensagem de outra pessoa nem aceita arquivar ou campo estranho', async () => {

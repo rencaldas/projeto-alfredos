@@ -43,6 +43,7 @@ function fakeDeps({ fail = {}, ownerId = OWNER } = {}) {
     createLink: call('createLink', () => ({ id: NEW, token_hash: 'codigo' })),
     updateUser: call('updateUser'),
     saveAccess: call('saveAccess'),
+    signOutUser: call('signOutUser'),
     deleteUser: call('deleteUser'),
     log: (event) => logs.push(event)
   };
@@ -121,7 +122,24 @@ test('members: editar troca só o que mudou e sempre regrava os acessos', async 
 
   const renamed = fakeDeps();
   await send({ op: 'update', id: FRIEND, email: 'outro@example.test', name: '', access }, renamed);
-  assert.deepEqual(renamed.calls[0], ['updateUser', FRIEND, { email: 'outro@example.test', name: '' }]);
+  const [signOut, change] = renamed.calls;
+  assert.deepEqual(signOut, ['signOutUser', FRIEND]);
+  const { password, ...rest } = change[2];
+  assert.deepEqual([change[0], change[1], rest], ['updateUser', FRIEND, { email: 'outro@example.test', name: '' }]);
+  assert.match(password, /^[0-9a-f]{64}$/, 'a senha antiga deixa de valer');
+});
+
+test('members: trocar o e-mail sem conseguir desconectar a pessoa não muda nada', async () => {
+  const deps = fakeDeps({ fail: { signOutUser: new Error('banco fora') } });
+  assert.equal((await send({ op: 'update', id: FRIEND, email: 'outro@example.test', name: 'Amigo', access: OFF }, deps)).status, 500);
+  assert.deepEqual(deps.calls.map(([name]) => name), ['signOutUser']);
+});
+
+test('members: trocar só o nome não desconecta ninguém', async () => {
+  const deps = fakeDeps();
+  const result = await send({ op: 'update', id: FRIEND, email: 'amigo@example.test', name: 'Outro', access: OFF }, deps);
+  assert.equal(result.body.signed_out, false);
+  assert.deepEqual(deps.calls.map(([name]) => name), ['updateUser', 'saveAccess']);
 });
 
 test('members: o link é de convite para quem não entrou e de senha para quem já tem conta', async () => {

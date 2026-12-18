@@ -12,6 +12,8 @@ const SUPABASE_STUB = `
   create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, email text, raw_app_meta_data jsonb not null default '{}'::jsonb);
+  create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users (id) on delete cascade);
+  create table auth.one_time_tokens (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users (id) on delete cascade);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated, service_role;
@@ -379,7 +381,53 @@ test('acesso compartilhado: só os bots autorizados, com estado e candidaturas p
 
   await assert.rejects(as(db, 'authenticated', USER_B, () => db.query(
     `insert into public.bot_access (owner_id, member_id, bot) values ($1, $2, 'sentinela')`, [USER_A, USER_B]
-  )), /row-level security/);
+  )), /permission denied/);
+});
+
+test('acesso compartilhado: conta comum não cria, muda nem apaga acessos, nem em nome próprio', async () => {
+  const db = await freshDatabase();
+  await db.query(`insert into public.bot_access (owner_id, member_id, bot) values ($1, $2, 'gamer')`, [USER_A, USER_B]);
+  for (const [user, sql, params] of [
+    [USER_B, `insert into public.bot_access (owner_id, member_id, bot) values ($1, $2, 'gamer')`, [USER_B, USER_A]],
+    [USER_A, `insert into public.bot_access (owner_id, member_id, bot) values ($1, $2, 'sentinela')`, [USER_A, USER_B]],
+    [USER_A, `update public.bot_access set bot = 'sentinela'`, []],
+    [USER_A, 'delete from public.bot_access', []]
+  ]) {
+    await assert.rejects(as(db, 'authenticated', user, () => db.query(sql, params)), /permission denied/, sql);
+  }
+  const own = await as(db, 'authenticated', USER_B, () => db.query('select bot from public.bot_access'));
+  assert.deepEqual(own.rows, [{ bot: 'gamer' }], 'quem recebeu continua vendo o próprio acesso');
+});
+
+test('trocar a senha: revoke_other_devices apaga os outros aparelhos da pessoa e mantém o atual', async () => {
+  const db = await freshDatabase();
+  const token = (name) => `token-do-aparelho-${name}`;
+  for (const [user, name] of [[USER_A, 'a1'], [USER_A, 'a2'], [USER_A, 'a3'], [USER_B, 'b1']]) {
+    await as(db, 'authenticated', user, () => db.query('select public.register_device($1)', [token(name)]));
+  }
+  const left = async () => (await db.query('select token from public.devices order by token')).rows.map((row) => row.token);
+  const revoke = (user, keep) => as(db, 'authenticated', user, () => db.query('select public.revoke_other_devices($1) as n', [keep]));
+
+  assert.equal((await revoke(USER_A, token('a2'))).rows[0].n, 2);
+  assert.deepEqual(await left(), [token('a2'), token('b1')]);
+  assert.equal((await revoke(USER_A, token('b1'))).rows[0].n, 1, 'token de outra pessoa não preserva nada');
+  assert.deepEqual(await left(), [token('b1')]);
+  assert.equal((await revoke(USER_B, null)).rows[0].n, 1, 'sem aparelho atual, saem todos');
+  await assert.rejects(as(db, 'anon', null, () => db.query('select public.revoke_other_devices(null)')), /permission denied/);
+});
+
+test('trocar o e-mail: sign_out_member encerra aparelhos, sessões e links só daquela pessoa', async () => {
+  const db = await freshDatabase();
+  for (const user of [USER_A, USER_B]) {
+    await as(db, 'authenticated', user, () => db.query('select public.register_device($1)', [`token-do-aparelho-${user}`]));
+    await db.query('insert into auth.sessions (user_id) values ($1)', [user]);
+    await db.query('insert into auth.one_time_tokens (user_id) values ($1)', [user]);
+  }
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query('select public.sign_out_member($1)', [USER_B])), /permission denied/);
+  await as(db, 'service_role', null, () => db.query('select public.sign_out_member($1)', [USER_B]));
+  for (const table of ['public.devices', 'auth.sessions', 'auth.one_time_tokens']) {
+    assert.deepEqual((await db.query(`select user_id from ${table}`)).rows, [{ user_id: USER_A }], table);
+  }
 });
 
 test('limpar o sino vale para a conta, não mexe no resto e não toca na mensagem de outro dono', async () => {

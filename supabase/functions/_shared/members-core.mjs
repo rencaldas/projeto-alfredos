@@ -15,6 +15,9 @@ export const MAX_MEMBERS_BODY = 32 * 1024;
 const MAX_NAME = 80;
 const MAX_EMAIL = 254;
 
+/** Senha que ninguém conhece, dentro do limite de 72 bytes do bcrypt. */
+const randomPassword = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
 const json = (status, body) => ({ status, body });
 
 function readId(value) {
@@ -138,14 +141,18 @@ export async function handleMembers(request, deps) {
     }
     if (op === 'update') {
       if (users.some((user) => user.id !== id && user.email === person.email)) return json(409, { error: 'email_exists' });
+      // E-mail novo pode ser outra pessoa: quem usava a conta sai de todos os aparelhos e a senha antiga deixa de valer.
+      // Sai primeiro, para uma falha aqui ainda deixar o e-mail antigo e a troca poder ser refeita.
+      const newEmail = person.email !== target.email;
+      if (newEmail) await deps.signOutUser(id);
       const changes = {
-        ...(person.email !== target.email && { email: person.email }),
+        ...(newEmail && { email: person.email, password: randomPassword() }),
         ...(person.name !== target.name && { name: person.name })
       };
       if (Object.keys(changes).length) await deps.updateUser(id, changes);
       await deps.saveAccess(deps.ownerId, id, person.access);
       log({ event: 'members', op, status: 200 });
-      return json(200, { id });
+      return json(200, { id, signed_out: newEmail });
     }
     if (op === 'link') {
       const step = target.confirmed ? 'recovery' : 'invite';

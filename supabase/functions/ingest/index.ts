@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { readBody } from '../_shared/body.mjs';
 import { handleIngest } from '../_shared/ingest-core.mjs';
 import { MAX_STATE_BYTES } from '../_shared/contract.mjs';
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from '../_shared/signature.mjs';
@@ -160,10 +161,8 @@ Deno.serve(async (req) => {
     return respond(500, { error: 'misconfigured' });
   }
 
-  const declared = Number(req.headers.get('content-length') ?? '0');
-  if (declared > MAX_STATE_BYTES) return respond(413, { error: 'payload_too_large' });
-
-  const bodyText = req.method === 'POST' ? await req.text() : '';
+  const bodyText = req.method === 'POST' ? await readBody(req, MAX_STATE_BYTES) : '';
+  if (bodyText === null) return respond(413, { error: 'payload_too_large' });
   const result = await handleIngest(
     {
       method: req.method,
