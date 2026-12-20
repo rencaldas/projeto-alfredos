@@ -3,7 +3,7 @@
 Quatro bots que rodam sozinhos no GitHub Actions e publicam numa caixa de entrada própria: notícias para devs filtradas por IA, jogos grátis e promoções boas, alertas de segurança das dependências e vagas de emprego com os textos da candidatura já prontos. A caixa abre no PC (PWA), no navegador e num app Android com notificações, widgets e entrada pela digital.
 
 O projeto nasceu em n8n self-hosted com Docker, foi migrado para GitHub Actions (sem servidor ligado 24/7) e ganhou backend no Supabase e app próprio. A meta de custo é **R$ 0 por mês**: tudo roda nos planos gratuitos do GitHub, Supabase, Firebase e Cloudflare.
-
+ 
 [![Alfredo Jornalista](https://github.com/rencaldas/projeto-alfredos/actions/workflows/alfredo-jornalista.yml/badge.svg)](https://github.com/rencaldas/projeto-alfredos/actions/workflows/alfredo-jornalista.yml)
 [![Alfredo Gamer](https://github.com/rencaldas/projeto-alfredos/actions/workflows/alfredo-gamer.yml/badge.svg)](https://github.com/rencaldas/projeto-alfredos/actions/workflows/alfredo-gamer.yml)
 [![Alfredo Sentinela](https://github.com/rencaldas/projeto-alfredos/actions/workflows/alfredo-sentinela.yml/badge.svg)](https://github.com/rencaldas/projeto-alfredos/actions/workflows/alfredo-sentinela.yml)
