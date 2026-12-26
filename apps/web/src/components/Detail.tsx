@@ -272,7 +272,7 @@ export function Detail({ m, onAction, onVote }: { m: Msg; onAction: (field: Stat
         <footer className="article-foot">
           {cta}
           <span className="article-tools">
-            <Tool field="saved" icon="saved" label={m.saved ? 'Salva' : 'Salvar'} pressed={m.saved} />
+            <Tool field="saved" icon="saved" label={m.saved ? 'Em Mais tarde' : 'Salvar para mais tarde'} pressed={m.saved} />
             <Tool field="read" icon="i-check" label={m.read ? 'Marcar não lida' : 'Marcar lida'} />
           </span>
         </footer>

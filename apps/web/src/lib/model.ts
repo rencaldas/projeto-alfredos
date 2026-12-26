@@ -17,7 +17,7 @@ export const FOLLOW_UP_DAYS = 10;
 export const BOT_KEYS: BotKey[] = ['game', 'news', 'job', 'security'];
 export const BOT_OF: Record<string, BotKey> = { jornalista: 'news', gamer: 'game', sentinela: 'security', secretario: 'job' };
 export const LABELS: Record<Category, string> = {
-  dashboard: 'Início', all: 'Mensagens', news: 'Jornalista', game: 'Gamer', security: 'Sentinela', job: 'Secretário', saved: 'Salvos'
+  dashboard: 'Início', all: 'Mensagens', news: 'Jornalista', game: 'Gamer', security: 'Sentinela', job: 'Secretário', saved: 'Mais tarde'
 };
 export const TAGLINES: Record<BotKey, string> = {
   game: 'Caça jogos grátis e promoções boas para você',
@@ -66,7 +66,7 @@ export interface Msg {
   at: Date;
   read: boolean;
   saved: boolean;
-  /** Tirada da caixa pela limpeza automática do banco; só continua visível em Salvos. */
+  /** Tirada da caixa pela limpeza automática do banco; só continua visível em Mais tarde. */
   archived: boolean;
   /** Tirada do sino pelo botão Limpar, em qualquer aparelho da conta. */
   bellCleared: boolean;
@@ -462,7 +462,7 @@ const SHELF_LIMIT = 12;
 
 /**
  * Vitrines por assunto do Início. Elas não repetem o que já está na lista de desejos ou no Em foco, nem trazem o
- * que você marcou com 👎. Salvos é a exceção: mostra tudo o que você guardou.
+ * que você marcou com 👎. Mais tarde é a exceção: mostra tudo o que você guardou para ver depois.
  */
 export function dashboardShelves(all: Msg[], data: Pick<ReturnType<typeof dashboardData>, 'shown' | 'focus' | 'side' | 'wishlist'>, now = new Date()): Record<DashShelf, Msg[]> {
   const taken = new Set([data.focus, ...data.side, ...data.wishlist].map((m) => m?.id));

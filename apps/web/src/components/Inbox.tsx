@@ -25,7 +25,7 @@ interface InboxProps {
 
 const TOAST_TEXT: Record<StateField, [string, string]> = {
   read: ['Marcada como lida', 'Marcada como não lida'],
-  saved: ['Mensagem salva', 'Removida dos salvos']
+  saved: ['Salva para mais tarde', 'Tirada de Mais tarde']
 };
 
 const pageTop = (el: HTMLElement | null) => { let y = 0; for (let node = el; node; node = node.offsetParent as HTMLElement | null) y += node.offsetTop; return y; };
@@ -178,7 +178,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
 
   const resetView = () => { setChosen(new Set()); setOpen(null); resetSpacer(); };
   const unread = visible.filter((m) => !m.read).length;
-  const baseTitle = category === 'all' ? 'Caixa de entrada' : category === 'saved' ? 'Mensagens salvas' : `Alfredo ${LABELS[category]}`;
+  const baseTitle = category === 'all' ? 'Caixa de entrada' : category === 'saved' ? 'Para mais tarde' : `Alfredo ${LABELS[category]}`;
   const title = bot ? `${baseTitle} · ${LABELS[bot]}` : baseTitle;
   const allVisibleChosen = visible.length > 0 && visible.every((m) => chosen.has(m.id));
   let index = 0;
@@ -294,7 +294,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
           </button>
         </div>
         <div className="filter-row" aria-label="Filtros de mensagens">
-          {([['all', 'Todas'], ['unread', 'Não lidas'], ['saved', 'Salvas']] as const).map(([key, label]) => (
+          {([['all', 'Todas'], ['unread', 'Não lidas'], ['saved', 'Mais tarde']] as const).map(([key, label]) => (
             <button key={key} className={`filter-btn${filter === key ? ' active' : ''}`} type="button" onClick={() => { setFilter(key); resetView(); }}>{label}</button>
           ))}
           <button className="toolbar-btn select-btn" type="button" aria-pressed={selectMode} onClick={() => { setSelectMode(!selectMode); resetView(); }}>
@@ -311,7 +311,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
           <span className="bulk-spacer" />
           <button type="button" disabled={!chosen.size} onClick={() => applyBulk('read')}>Marcar lidas</button>
           <button type="button" disabled={!chosen.size} onClick={() => applyBulk('unread')}>Marcar não lidas</button>
-          <button type="button" disabled={!chosen.size} onClick={() => applyBulk('save')}>{chosen.size > 0 && [...chosen].every((id) => byId(id)?.saved) ? 'Remover salvos' : 'Salvar'}</button>
+          <button type="button" disabled={!chosen.size} onClick={() => applyBulk('save')}>{chosen.size > 0 && [...chosen].every((id) => byId(id)?.saved) ? 'Tirar de Mais tarde' : 'Mais tarde'}</button>
           <button type="button" onClick={() => setChosen(new Set())}>Limpar</button>
         </div>
       )}
@@ -346,9 +346,9 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
           </>
         ) : (
           <div className="empty">
-            <Icon name={category === 'saved' ? 'i-bookmark' : 'i-search'} />
-            <h3>{category === 'saved' && !query.trim() ? 'Nada salvo ainda' : 'Nada por aqui'}</h3>
-            <p>{category === 'saved' && !query.trim() ? 'Use Salvar em uma mensagem para guardá-la aqui.' : 'Tente outra busca ou filtro.'}</p>
+            <Icon name={category === 'saved' ? 'saved' : 'i-search'} />
+            <h3>{category === 'saved' && !query.trim() ? 'Nada para mais tarde' : 'Nada por aqui'}</h3>
+            <p>{category === 'saved' && !query.trim() ? 'Abra uma mensagem e toque em Salvar para mais tarde: ela fica aqui até você voltar a ela.' : 'Tente outra busca ou filtro.'}</p>
           </div>
         )}
       </div>

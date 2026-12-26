@@ -24,7 +24,7 @@ interface ShellProps {
 }
 
 type Tab = Category | 'profile';
-const TABS: Tab[] = ['dashboard', 'all', 'saved', 'profile'];
+const TABS: Tab[] = ['dashboard', 'all', 'profile'];
 const tabPath = (key: Tab) => (key === 'profile' ? PROFILE_PATH : pathFor(key));
 const tabLabel = (key: Tab) => (key === 'profile' ? 'Perfil' : LABELS[key]);
 const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
@@ -104,7 +104,6 @@ export function Shell({ category, activeBot = null, messages, bell, allowedBots,
           </nav>
           <div className="top-actions">
             <button className={`top-link${bell.open ? ' active' : ''}`} type="button" aria-label={bellLabel(bell.count)} title="Notificações" aria-haspopup="dialog" onClick={bell.show}><BellIcon count={bell.count} /></button>
-            <button className={`top-link${category === 'saved' ? ' active' : ''}`} type="button" aria-label="Salvos" title="Salvos" onClick={() => go('saved')}><Icon name="saved" /></button>
             {hasLibrary && (
               <button className={`top-link settings-link top-library${category === 'library' ? ' active' : ''}`} type="button" aria-label="Minha biblioteca" title="Minha biblioteca"
                 aria-current={category === 'library' ? 'page' : undefined} onClick={() => { navigate(LIBRARY_PATH); top(); }}><Icon name="library" /></button>

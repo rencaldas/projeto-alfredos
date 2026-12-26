@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE_SWIPE_AT, pageSwipeTarget } from './swipeNav';
-import { botFromSlug, listPath } from './routes';
+import { botFromSlug, categoryFromSlug, listPath } from './routes';
 
 describe('arrastar a tela para trocar de seção', () => {
   const far = PAGE_SWIPE_AT + 10;
@@ -30,15 +30,21 @@ describe('arrastar a tela para trocar de seção', () => {
   });
 });
 
-describe('filtro de Alfredo em Salvos', () => {
+describe('filtro de Alfredo em Mais tarde', () => {
   it('monta e lê o endereço', () => {
-    expect(listPath('game')).toBe('/caixa/salvos?alfredo=gamer');
-    expect(listPath(null)).toBe('/caixa/salvos');
+    expect(listPath('game')).toBe('/caixa/mais-tarde?alfredo=gamer');
+    expect(listPath(null)).toBe('/caixa/mais-tarde');
     expect(botFromSlug('secretario')).toBe('job');
+  });
+
+  it('o endereço antigo de Salvos continua abrindo Mais tarde', () => {
+    expect(categoryFromSlug('salvos')).toBe('saved');
+    expect(categoryFromSlug('mais-tarde')).toBe('saved');
   });
 
   it('não aceita o que não é Alfredo', () => {
     expect(botFromSlug('salvos')).toBeNull();
+    expect(botFromSlug('mais-tarde')).toBeNull();
     expect(botFromSlug('qualquer')).toBeNull();
     expect(botFromSlug(null)).toBeNull();
   });

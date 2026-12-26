@@ -116,7 +116,7 @@ Para publicar, nesta ordem:
 
 #### Ver como a pessoa
 
-Em **Pessoas**, o botão **Ver como a pessoa** abre o app com as vitrines, os cards, o sino, os salvos e as candidaturas da conta dela. Uma faixa no topo mostra de quem é a conta; **Sair** volta para a tela Pessoas.
+Em **Pessoas**, o botão **Ver como a pessoa** abre o app com as vitrines, os cards, o sino, o Mais tarde e as candidaturas da conta dela. Uma faixa no topo mostra de quem é a conta; **Sair** volta para a tela Pessoas.
 
 - A sessão continua sendo a do dono. Nenhum login é feito na conta da pessoa, e a última entrada dela não muda.
 - É só visualização: abrir, salvar, opinar, marcar candidatura e limpar o sino não gravam nada em nenhuma das duas contas.

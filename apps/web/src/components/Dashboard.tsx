@@ -54,7 +54,7 @@ const SHELVES: Record<DashShelf, { title: string; note: string; action: string; 
   news: { title: 'Notícias da semana', note: 'As mais relevantes dos últimos 7 dias', action: 'Ver no Jornalista', category: 'news' },
   jobs: { title: 'Vagas para você', note: 'Da maior para a menor aderência, ainda sem candidatura', action: 'Ver no Secretário', category: 'job' },
   alerts: { title: 'Projetos para revisar', note: 'Alertas do Sentinela que ainda pedem atenção', action: 'Ver no Sentinela', category: 'security' },
-  saved: { title: 'Salvos', note: 'O que você guardou para depois', action: 'Ver salvos', category: 'saved' }
+  saved: { title: 'Para mais tarde', note: 'O que você separou para ver depois', action: 'Ver todas', category: 'saved' }
 };
 
 function ShelfSection({ shelf, messages, flag }: { shelf: DashShelf; messages: Msg[]; flag?: string }) {
