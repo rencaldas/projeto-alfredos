@@ -13,7 +13,7 @@ describe('ver como a pessoa', () => {
   });
 
   it('busca a conta uma vez só para as telas que pedem juntas', async () => {
-    const view: PersonView = { bots: ['gamer'], messages: [], runs: [] };
+    const view: PersonView = { bots: ['gamer'], messages: [], runs: [], library: [], common: [] };
     const load = vi.fn(async () => view);
     const client = createViewClient();
     const viewing = { id: 'p1', name: 'Ana', load, exit: () => {} };

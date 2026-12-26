@@ -277,7 +277,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
       <div className="inbox-head">
         <h1>{title}</h1>
         {category === 'job' && <Link className="filter-btn apps-link" to={APPLICATIONS_PATH}>Painel de candidaturas</Link>}
-        {category === 'game' && !viewing && <Link className="filter-btn apps-link" to={LIBRARY_PATH}>Minha biblioteca</Link>}
+        {category === 'game' && <Link className="filter-btn apps-link" to={LIBRARY_PATH}>{viewing ? 'Biblioteca' : 'Minha biblioteca'}</Link>}
         {category === 'game' && !viewing && <Link className="filter-btn apps-link" to={COOP_PATH}>Jogar com amigos</Link>}
         {category === 'game' && !viewing && <Link className="filter-btn apps-link" to={DLC_PATH}>DLCs</Link>}
         <span className="inbox-count">

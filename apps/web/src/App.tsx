@@ -147,8 +147,7 @@ function AppRoutes({ access, onView }: { access: BotAccess; onView?: OnView }) {
       <Route path="/candidaturas" element={access.bots.includes('job')
         ? <Screen category="applications" access={access} />
         : <Navigate to="/" replace />} />
-      {/* A biblioteca é da conta de quem entrou: vendo outra pessoa, ela não abre. */}
-      <Route path="/biblioteca" element={access.bots.includes('game') && !viewing
+      <Route path="/biblioteca" element={access.bots.includes('game')
         ? <Screen category="library" access={access} />
         : <Navigate to="/" replace />} />
       <Route path="/jogar-com-amigos" element={access.bots.includes('game') && !viewing

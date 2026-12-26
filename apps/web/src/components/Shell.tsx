@@ -33,8 +33,8 @@ export function Shell({ category, activeBot = null, messages, bell, allowedBots,
   const navigate = useNavigate();
   const viewing = useViewing();
   const tabs = isOwner ? TABS : TABS.filter((tab) => tab !== 'profile');
-  // A biblioteca é da conta de quem entrou, e só de quem tem o Gamer.
-  const hasLibrary = allowedBots.includes('game') && !viewing;
+  const hasLibrary = allowedBots.includes('game');
+  const libraryLabel = viewing ? 'Biblioteca da pessoa' : 'Minha biblioteca';
   const inList = category === 'saved';
   const showBots = category === 'all' || inList || isBot(category);
   const currentBot = isBot(category) ? category : inList ? activeBot : null;
@@ -105,7 +105,7 @@ export function Shell({ category, activeBot = null, messages, bell, allowedBots,
           <div className="top-actions">
             <button className={`top-link${bell.open ? ' active' : ''}`} type="button" aria-label={bellLabel(bell.count)} title="Notificações" aria-haspopup="dialog" onClick={bell.show}><BellIcon count={bell.count} /></button>
             {hasLibrary && (
-              <button className={`top-link settings-link top-library${category === 'library' ? ' active' : ''}`} type="button" aria-label="Minha biblioteca" title="Minha biblioteca"
+              <button className={`top-link settings-link top-library${category === 'library' ? ' active' : ''}`} type="button" aria-label={libraryLabel} title={libraryLabel}
                 aria-current={category === 'library' ? 'page' : undefined} onClick={() => { navigate(LIBRARY_PATH); top(); }}><Icon name="library" /></button>
             )}
             {isOwner && (

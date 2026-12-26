@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { isDemo } from './data';
-import { useViewing } from './assist';
+import { fetchView, useViewing, type PersonView } from './assist';
 import type { Msg } from './model';
 import type { CommonGame, LibraryGame } from './games';
 import type { Catalog, CoopGame } from './coop';
@@ -12,7 +12,7 @@ const PRAGMATA = { cover: 'e32e168b25ed68a0cf6264c220c07e96c2abfb56/header.jpg',
 const steam = (appid: number, title: string, hours: number, played: string | null = null, art = {}): LibraryGame => ({
   key: `steam:${appid}`, appid, title, store: 'Steam', source: 'steam', minutes: Math.round(hours * 60), last_played_at: played, added_at: '2026-12-01T00:00:00Z', ...art
 });
-const DEMO_LIBRARY: LibraryGame[] = [
+export const DEMO_LIBRARY: LibraryGame[] = [
   steam(730, 'Counter-Strike 2', 5234.5, '2026-12-18T22:00:00Z'),
   steam(252950, 'Rocket League', 492, '2026-12-10T22:00:00Z'),
   steam(1086940, "Baldur's Gate 3", 371.2, '2026-11-20T22:00:00Z'),
@@ -29,32 +29,33 @@ const DEMO_LIBRARY: LibraryGame[] = [
   { key: 'title:jogo da epic', appid: null, title: 'Jogo da Epic', store: 'Epic Games Store', source: 'resgate', minutes: 0, last_played_at: null, added_at: '2026-12-10T00:00:00Z' },
   { key: 'steam:3357650', appid: 3357650, title: 'PRAGMATA', store: 'Steam', source: 'resgate', minutes: 0, last_played_at: null, added_at: '2026-12-15T00:00:00Z', ...PRAGMATA }
 ];
-const DEMO_COMMON: CommonGame[] = [
+export const DEMO_COMMON: CommonGame[] = [
   { appid: 1172620, title: 'Sea of Thieves', wanted_by: ['Yan'], owned_by: ['Titibson'] },
   { appid: 271590, title: 'Grand Theft Auto V Enhanced', wanted_by: [], owned_by: ['Titibson'] },
   { appid: 3357650, title: 'PRAGMATA', wanted_by: ['Yan'], owned_by: [], ...PRAGMATA },
   { appid: 2215200, title: 'LEGO® Batman™: Legacy of the Dark Knight', wanted_by: ['Titibson', 'Yan'], owned_by: [], ...LEGO }
 ];
 
-/** Os jogos são da conta de quem entrou: vendo outra pessoa, nada aparece (a sessão ainda é a do dono). */
-function useGamesQuery<T>(key: string, rpc: string, demo: T) {
+/** Vendo outra pessoa, os jogos vêm junto com a conta dela: a sessão é a do dono, e o rpc traria os dele. */
+function useGamesQuery<T>(key: string, rpc: string, demo: T, fromView: (view: PersonView) => T) {
   const viewing = useViewing();
+  const client = useQueryClient();
   return useQuery({
     queryKey: [key],
     queryFn: async (): Promise<T> => {
+      if (viewing) return fromView(await fetchView(client, viewing));
       if (isDemo) return demo;
       const { data, error } = await supabase.rpc(rpc);
       if (error) throw error;
       return (data ?? []) as T;
     },
-    enabled: !viewing,
     staleTime: 60_000,
     retry: 1
   });
 }
 
-export const useLibrary = () => useGamesQuery<LibraryGame[]>('library', 'my_library', DEMO_LIBRARY);
-export const useCommonGames = () => useGamesQuery<CommonGame[]>('games_in_common', 'games_in_common', DEMO_COMMON);
+export const useLibrary = () => useGamesQuery<LibraryGame[]>('library', 'my_library', DEMO_LIBRARY, (view) => view.library);
+export const useCommonGames = () => useGamesQuery<CommonGame[]>('games_in_common', 'games_in_common', DEMO_COMMON, (view) => view.common);
 
 /** Os catálogos das vitrines, iguais para todo mundo. */
 function useCatalog<T>(name: 'coop' | 'dlc', demo: () => Promise<Catalog<T>>) {
