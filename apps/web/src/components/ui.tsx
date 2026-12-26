@@ -3,7 +3,7 @@ import { LABELS, alertText, cardKicker, cardNote, dayLabel, endsLabel, gameCta, 
 import { storeLogo } from '../lib/storeLogos';
 
 const ICONS: Record<string, string> = {
-  dashboard: 'i-dashboard', all: 'i-inbox', news: 'i-news', game: 'i-game', security: 'i-shield', job: 'i-job', saved: 'i-bookmark', profile: 'i-user'
+  dashboard: 'i-dashboard', all: 'i-inbox', news: 'i-news', game: 'i-game', security: 'i-shield', job: 'i-job', saved: 'i-bookmark', library: 'i-library', profile: 'i-user'
 };
 
 export const Icon = ({ name }: { name: string }) => (

@@ -241,7 +241,7 @@ O Gamer não avisa jogo grátis nem promoção de jogo que você já tem.
 
 - **Jogos da Steam:** com o secret `STEAM_API_KEY`, o Gamer lê a sua biblioteca da Steam a cada execução (`IPlayerService/GetOwnedGames`, com as horas jogadas). O perfil precisa estar com **Detalhes dos jogos** público. Se a Steam mandar a lista vazia (perfil privado ou fora do ar), a biblioteca guardada não é apagada.
 - **Jogos resgatados:** nos cards de jogo grátis, o botão **Resgatei** põe o jogo na biblioteca (de qualquer loja: Epic, GOG, Steam) e marca a mensagem como lida. Tocar de novo tira.
-- Na tela do Gamer, a vitrine **Minha biblioteca** mostra quantos jogos e quantas horas, os mais jogados e a lista completa com busca. Os resgatados podem ser tirados de lá.
+- O botão de biblioteca no topo (ao lado de Pessoas, e o atalho **Minha biblioteca** na tela do Gamer) abre a tela **Minha biblioteca**: os números da coleção, o seu mais jogado em destaque, **Jogar junto** e a estante com as capas, com busca, filtros (já jogados, nunca jogados, resgatados) e ordem. Os resgatados podem ser tirados de lá.
 - **Capas:** jogos lançados de 2024 em diante só têm a arte da Steam num endereço com código. O Gamer pergunta esse endereço à Steam (`IStoreBrowseService/GetItems`, sem chave, até 200 jogos por pergunta) e grava só o final dele junto com o jogo; os outros jogos usam o endereço antigo.
 - O jogo da biblioteca conta como recusado: não chega de novo como grátis nem nas promoções. A comparação é pelo appid da Steam e pelo nome do jogo.
 
@@ -252,7 +252,7 @@ Para criar a chave da Steam: entre em [steamcommunity.com/dev/apikey](https://st
 Antes de rodar cada conta, o Gamer busca a lista de desejos de todas, para saber o que mais de uma pessoa quer.
 
 - O aviso de promoção da lista de desejos diz quando o jogo está na lista de mais alguém da conta ("dá para jogar junto").
-- Na tela do Gamer, a vitrine **Em comum com a conta** mostra os jogos da sua lista que outra pessoa também quer ou já tem, com o nome dela e o preço quando o jogo está em promoção.
+- Na tela **Minha biblioteca**, a seção **Jogar junto** mostra os jogos da sua lista que outra pessoa também quer ou já tem, com o nome dela e o preço quando o jogo está em promoção.
 - A comparação é com todo mundo da conta (o dono e quem ele cadastrou em Pessoas). Só aparecem o nome da pessoa e o jogo em comum: nada de horas jogadas, e-mail ou o resto da lista dela.
 
 Outras pessoas podem ter um Gamer, um Jornalista e um Secretário próprios: cada bot roda uma vez para cada conta cadastrada, com a lista de desejos, os assuntos ou o perfil dela. O dono convida e escolhe os acessos no botão **Pessoas** do app (ver [Gerenciar pessoas pelo app](supabase/README.md#gerenciar-pessoas-pelo-app)).
