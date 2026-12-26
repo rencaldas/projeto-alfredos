@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error o contrato é um módulo JS do servidor, sem tipos
 import { COOP_STYLES } from '../../../../supabase/functions/_shared/contract.mjs';
-import { NO_FILTER, STYLE_LABEL, browseCoop, coopShelves, isFiltering, openDeals, pricesSeen, type CoopGame } from './coop';
+import { NO_FILTER, STYLE_LABEL, browseCoop, coopMsg, coopShelves, isFiltering, openDeals, pricesSeen, type CoopGame } from './coop';
+import { canVote, isHistoricalLow, isSale, isWishlist, storeOffers } from './model';
 
 const game = (appid: number, over: Partial<CoopGame> = {}): CoopGame => ({
   appid, title: `Jogo ${appid}`, modes: ['online'], styles: [], rating: 90, reviews: 1000 * appid, price_cents: 3000,
@@ -44,8 +45,16 @@ describe('vitrines de jogos com amigos', () => {
     expect(isFiltering({ ...NO_FILTER, style: 'rpg' })).toBe(true);
   });
 
+  it('vira um card igual ao das outras vitrines, sem voto', () => {
+    const m = coopMsg(game(620, { modes: ['online', 'local'], historical_low: true }), '2026-12-26T15:05:00Z');
+    expect(m.bot).toBe('game');
+    expect(m.p.modes).toBe('Online · Mesmo sofá');
+    expect(m.p.thumbnail).toContain('/620/header.jpg');
+    expect([isSale(m), isHistoricalLow(m), canVote(m), isWishlist(m), storeOffers(m).length]).toEqual([true, true, false, false, 1]);
+  });
+
   it('diz quando os preços foram vistos', () => {
-    expect(pricesSeen('2026-12-26T15:05:00Z', new Date('2026-12-26T18:00:00Z'))).toBe('Preços vistos hoje, às 12:05. Confira na loja antes de comprar.');
+    expect(pricesSeen('2026-12-26T15:05:00Z', new Date('2026-12-26T18:00:00Z'))).toBe('preços vistos hoje, às 12:05');
     expect(pricesSeen(null)).toBe('');
   });
 });

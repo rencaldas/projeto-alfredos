@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { alertCount, canVote, deadlineLabel, endsLabel, gameCta, isAlertGroup, isHistoricalLow, isSale, isWishlist, jobSource, repoHealth, severityLabel, storeOffers, type Msg, type RepoHealth, type StateField } from '../lib/model';
+import { alertCount, canVote, deadlineLabel, endsLabel, gameCta, isAlertGroup, isCoop, isHistoricalLow, isSale, isWishlist, jobSource, repoHealth, severityLabel, storeOffers, type Msg, type RepoHealth, type StateField } from '../lib/model';
 import { APPLICATIONS_PATH } from '../lib/routes';
 import { ApplicationPicker } from './Applications';
 import { Icon, useToast } from './ui';
@@ -65,6 +65,10 @@ function HealthList({ repos }: { repos: RepoHealth[] }) {
   );
 }
 
+const ratingText = ({ p }: Msg) => (p.rating !== undefined
+  ? `${p.rating}% positivas${p.reviews ? ` (${new Intl.NumberFormat('pt-BR').format(p.reviews)} análises)` : ''}`
+  : undefined);
+
 function body(m: Msg): { content: ReactNode; cta: ReactNode } {
   const p = m.p;
   switch (m.kind) {
@@ -89,7 +93,7 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
         cta: <Cta url={p.url} text="Ler a matéria completa" note={p.source ? `Fonte: ${p.source}` : undefined} />
       };
     case 'game':
-      if (isWishlist(m)) {
+      if (isWishlist(m) || isCoop(m)) {
         const offers = storeOffers(m);
         return {
           content: (
@@ -99,6 +103,8 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
                 ['Preço normal', p.regular_price],
                 ['Desconto', p.discount ? `${p.discount}%` : undefined],
                 ['Histórico de preço', isHistoricalLow(m) ? 'Menor preço já visto' : undefined],
+                ['Como jogar', p.modes],
+                ['Avaliação na Steam', isCoop(m) ? ratingText(m) : undefined],
                 ['Situação', m.expired ? 'Promoção encerrada' : 'Em promoção']
               ]} />
               {offers.length > 0 && (
@@ -122,7 +128,7 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
           ),
           cta: m.expired
             ? <Cta note="A promoção terminou; o jogo continua na sua lista de desejos e volta aqui na próxima promoção." />
-            : <Cta url={p.url} text={gameCta(m)} note="Jogo da sua lista de desejos da Steam. Preços via IsThereAnyDeal e Steam; podem mudar a qualquer momento." />
+            : <Cta url={p.url} text={gameCta(m)} note={`${isCoop(m) ? '' : 'Jogo da sua lista de desejos da Steam. '}Preços via IsThereAnyDeal e Steam; podem mudar a qualquer momento.`} />
         };
       }
       if (isSale(m)) {
@@ -132,7 +138,7 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
             ['Preço normal', p.regular_price],
             ['Desconto', p.discount ? `${p.discount}%` : undefined],
             ['Histórico de preço', isHistoricalLow(m) ? 'Menor preço já visto' : undefined],
-            ['Avaliação na Steam', p.rating !== undefined ? `${p.rating}% positivas${p.reviews ? ` (${new Intl.NumberFormat('pt-BR').format(p.reviews)} análises)` : ''}` : undefined],
+            ['Avaliação na Steam', ratingText(m)],
             ['Metacritic', p.metacritic ? String(p.metacritic) : undefined],
             ['Loja', p.store],
             ['Situação', m.expired ? 'Promoção encerrada' : 'Em promoção']
@@ -254,6 +260,16 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
           : <Cta url={p.url} text="Abrir a vaga" />
       };
   }
+}
+
+/** As lojas de um jogo das vitrines: o mesmo detalhe da lista de desejos, sem o que só vale para mensagem. */
+export function OfferDetail({ m }: { m: Msg }) {
+  const { content, cta } = body(m);
+  return (
+    <article className="showcase-content">
+      <div className="article">{content}<footer className="article-foot">{cta}</footer></div>
+    </article>
+  );
 }
 
 export function Detail({ m, onAction, onVote }: { m: Msg; onAction: (field: StateField, value: boolean) => void; onVote: VoteHandler }) {
