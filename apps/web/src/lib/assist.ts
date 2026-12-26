@@ -1,9 +1,10 @@
 import { createContext, useContext } from 'react';
 import { MutationCache, QueryClient } from '@tanstack/react-query';
+import type { CommonGame, LibraryGame } from './games';
 import type { BotRun, InboxRow } from './model';
 
 /** O que a conta da pessoa mostra, como a função `members` devolve. `bots` vem com os nomes do banco. */
-export interface PersonView { bots: string[]; messages: InboxRow[]; runs: BotRun[] }
+export interface PersonView { bots: string[]; messages: InboxRow[]; runs: BotRun[]; library: LibraryGame[]; common: CommonGame[] }
 
 /** Pessoa que o dono está vendo. A sessão continua a dele: só os dados da tela vêm da conta dela. */
 export interface Viewing {

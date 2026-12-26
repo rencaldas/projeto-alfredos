@@ -5,7 +5,7 @@ import {
   type CommonGame, type LibraryFilter, type LibraryGame, type LibrarySort
 } from '../lib/games';
 import { useCommonGames, useLibrary, useRemoveClaimed } from '../lib/gamesData';
-import { useViewOnly } from './Assist';
+import { useViewing } from '../lib/assist';
 import { Carousel } from './Carousel';
 import { DashEmpty, Icon, Skeleton, useToast } from './ui';
 import { GameArt } from './Games';
@@ -14,14 +14,15 @@ const PAGE = 48;
 const hoursShort = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60).toLocaleString('pt-BR')} h`);
 
 /** O mais jogado em destaque, com a fatia do tempo total que ele leva. */
-function Spotlight({ game, share }: { game: LibraryGame; share: number }) {
+function Spotlight({ game, share, own }: { game: LibraryGame; share: number; own: boolean }) {
+  const label = own ? 'Seu mais jogado' : 'Mais jogado';
   return (
-    <a className="lib-spotlight" href={steamPage(game.appid!)} target="_blank" rel="noopener noreferrer" aria-label={`Seu mais jogado: ${game.title}, ${hoursLabel(game.minutes)}`}>
+    <a className="lib-spotlight" href={steamPage(game.appid!)} target="_blank" rel="noopener noreferrer" aria-label={`${label}: ${game.title}, ${hoursLabel(game.minutes)}`}>
       <GameArt game={game} kind="cover" className="lib-spotlight-art" />
       <span className="lib-spotlight-copy">
-        <small>Seu mais jogado</small>
+        <small>{label}</small>
         <strong>{game.title}</strong>
-        <span className="lib-spotlight-hours">{hoursLabel(game.minutes)}{share > 0 && <em>{share}% do seu tempo</em>}</span>
+        <span className="lib-spotlight-hours">{hoursLabel(game.minutes)}{share > 0 && <em>{share}% do {own ? 'seu tempo' : 'tempo'}</em>}</span>
         {share > 0 && <span className="lib-share" aria-hidden="true"><span style={{ width: `${Math.max(4, share)}%` }} /></span>}
       </span>
     </a>
@@ -45,7 +46,7 @@ function People({ game }: { game: CommonGame }) {
 }
 
 /** Jogos da sua lista de desejos que mais alguém da conta quer ou já tem: dá para jogar junto. */
-function Together({ games, onSale }: { games: CommonGame[]; onSale: Map<number, Msg> }) {
+function Together({ games, onSale, viewed }: { games: CommonGame[]; onSale: Map<number, Msg>; viewed?: string }) {
   const card = (game: CommonGame) => {
     const sale = onSale.get(game.appid);
     const title = game.title || `Jogo ${game.appid}`;
@@ -62,7 +63,7 @@ function Together({ games, onSale }: { games: CommonGame[]; onSale: Map<number, 
           <People game={game} />
           <span className="together-hint">
             <Icon name="i-users" />
-            {sale ? 'Em promoção agora: bom momento para comprar junto' : someoneHas ? 'Quem já tem pode jogar com você' : 'Combinem e comprem juntos'}
+            {sale ? 'Em promoção agora: bom momento para comprar junto' : someoneHas ? viewed ? `Quem já tem pode jogar com ${viewed}` : 'Quem já tem pode jogar com você' : 'Combinem e comprem juntos'}
           </span>
         </span>
       </a>
@@ -74,7 +75,7 @@ function Together({ games, onSale }: { games: CommonGame[]; onSale: Map<number, 
         <span className="together-icon" aria-hidden="true"><Icon name="i-users" /></span>
         <div>
           <h2 id="together-title">Jogar junto <span className="shelf-count">{games.length}</span></h2>
-          <p>Jogos da sua lista de desejos que outra pessoa da conta também quer ou já tem.</p>
+          <p>Jogos da {viewed ? `lista de desejos de ${viewed}` : 'sua lista de desejos'} que outra pessoa da conta também quer ou já tem.</p>
         </div>
       </div>
       <div className="carousel-shelf together-shelf"><Carousel label="Jogar junto">{games.map(card)}</Carousel></div>
@@ -82,7 +83,7 @@ function Together({ games, onSale }: { games: CommonGame[]; onSale: Map<number, 
   );
 }
 
-function Poster({ game, onRemove, removing }: { game: LibraryGame; onRemove: (game: LibraryGame) => void; removing: boolean }) {
+function Poster({ game, onRemove, removing }: { game: LibraryGame; onRemove?: (game: LibraryGame) => void; removing: boolean }) {
   const claimed = game.source === 'resgate';
   const detail = claimed ? `Resgatado${game.store ? ` na ${game.store.replace(' Games Store', '')}` : ''}`
     : !game.minutes ? 'Nunca jogado' : playedLabel(game.last_played_at) || hoursLabel(game.minutes);
@@ -101,7 +102,7 @@ function Poster({ game, onRemove, removing }: { game: LibraryGame; onRemove: (ga
       {game.appid
         ? <a href={steamPage(game.appid)} target="_blank" rel="noopener noreferrer" aria-label={`${game.title}: ${[game.minutes && !claimed ? hoursLabel(game.minutes) : '', detail].filter(Boolean).join(', ')}. Abrir na Steam`}>{body}</a>
         : <div>{body}</div>}
-      {claimed && (
+      {claimed && onRemove && (
         <button type="button" className="poster-remove" onClick={() => onRemove(game)} disabled={removing} aria-label={`Tirar ${game.title} da biblioteca`} title="Tirar da biblioteca">
           <Icon name="i-close" />
         </button>
@@ -110,13 +111,13 @@ function Poster({ game, onRemove, removing }: { game: LibraryGame; onRemove: (ga
   );
 }
 
-/** Minha biblioteca: os jogos da Steam (com a chave do Gamer), os grátis que você resgatou e os jogos para jogar junto. */
+/** Minha biblioteca: os jogos da Steam (com a chave do Gamer), os grátis resgatados e os jogos para jogar junto. Vendo outra pessoa, a dela, só para ler. */
 export function Library({ messages }: { messages: Msg[] }) {
   const library = useLibrary();
   const common = useCommonGames();
   const remove = useRemoveClaimed();
   const toast = useToast();
-  const viewOnly = useViewOnly();
+  const viewed = useViewing()?.name;
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [sort, setSort] = useState<LibrarySort>('played');
@@ -130,7 +131,7 @@ export function Library({ messages }: { messages: Msg[] }) {
     return byAppid;
   }, [messages]);
 
-  if (library.isPending) return <Skeleton label="Abrindo sua biblioteca…" />;
+  if (library.isPending) return <Skeleton label={viewed ? `Abrindo a biblioteca de ${viewed}…` : 'Abrindo sua biblioteca…'} />;
   if (library.isError) {
     return (
       <div className="empty state-box">
@@ -142,7 +143,6 @@ export function Library({ messages }: { messages: Msg[] }) {
   }
 
   const drop = (game: LibraryGame) => {
-    if (viewOnly()) return;
     remove.mutate(game, {
       onSuccess: () => toast(`${game.title} saiu da biblioteca`),
       onError: () => toast('Não consegui tirar o jogo. Tente de novo.')
@@ -157,8 +157,8 @@ export function Library({ messages }: { messages: Msg[] }) {
         {summary.top && <GameArt game={summary.top} kind="cover" className="lib-hero-bg" />}
         <div className="lib-hero-main">
           <span className="eyebrow">Alfredo Gamer</span>
-          <h1>Minha biblioteca</h1>
-          <p>Seus jogos da Steam e os grátis que você resgatou. O Gamer não avisa promoção nem jogo grátis do que já está aqui.</p>
+          <h1>{viewed ? `Biblioteca de ${viewed}` : 'Minha biblioteca'}</h1>
+          <p>{viewed ? 'Os jogos da Steam e os grátis resgatados.' : 'Seus jogos da Steam e os grátis que você resgatou.'} O Gamer não avisa promoção nem jogo grátis do que já está aqui.</p>
           <dl className="lib-stats">
             <Stat value={summary.total.toLocaleString('pt-BR')} label={summary.total === 1 ? 'jogo' : 'jogos'} />
             <Stat value={hoursShort(summary.minutes)} label="jogadas" />
@@ -166,10 +166,10 @@ export function Library({ messages }: { messages: Msg[] }) {
             <Stat value={summary.claimed.length.toLocaleString('pt-BR')} label={summary.claimed.length === 1 ? 'resgatado' : 'resgatados'} />
           </dl>
         </div>
-        {summary.top && <Spotlight game={summary.top} share={summary.topShare} />}
+        {summary.top && <Spotlight game={summary.top} share={summary.topShare} own={!viewed} />}
       </header>
 
-      {together.length > 0 && <Together games={together} onSale={onSale} />}
+      {together.length > 0 && <Together games={together} onSale={onSale} viewed={viewed} />}
 
       <section className="lib-section" aria-labelledby="all-games-title">
         <div className="lib-section-head">
@@ -179,8 +179,10 @@ export function Library({ messages }: { messages: Msg[] }) {
           </div>
         </div>
         {summary.total === 0 ? (
-          <DashEmpty icon="i-game" title="Sua biblioteca está vazia"
-            text="Toque em Resgatei nos jogos grátis que você pegar. Com a chave da Steam configurada no Gamer, seus jogos da Steam aparecem aqui sozinhos." />
+          <DashEmpty icon="i-game" title={viewed ? 'A biblioteca está vazia' : 'Sua biblioteca está vazia'}
+            text={viewed
+              ? 'Confira o SteamID64 em Pessoas e se os detalhes dos jogos estão públicos na Steam.'
+              : 'Toque em Resgatei nos jogos grátis que você pegar. Com a chave da Steam configurada no Gamer, seus jogos da Steam aparecem aqui sozinhos.'} />
         ) : (
           <>
             <div className="lib-tools">
@@ -208,7 +210,7 @@ export function Library({ messages }: { messages: Msg[] }) {
             </div>
             {shown.length > 0 ? (
               <ul className="poster-grid">
-                {shown.slice(0, limit).map((game) => <Poster key={game.key} game={game} onRemove={drop} removing={remove.isPending} />)}
+                {shown.slice(0, limit).map((game) => <Poster key={game.key} game={game} onRemove={viewed ? undefined : drop} removing={remove.isPending} />)}
               </ul>
             ) : (
               <p className="library-none">{query ? 'Nenhum jogo com esse nome.' : 'Nenhum jogo neste filtro.'}</p>
