@@ -25,6 +25,7 @@ import { Profile } from './components/Profile';
 import { People } from './components/People';
 import { Library } from './components/Library';
 import { Coop } from './components/Coop';
+import { Dlcs } from './components/Dlcs';
 import { Icon, OfflineBanner, Skeleton, useConfirm } from './components/ui';
 import { clearSnapshots, offlineText, setOfflineUser, useOnline } from './lib/offline';
 
@@ -41,7 +42,7 @@ function useTheme(): [Theme, () => void] {
   return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))];
 }
 
-type Place = Category | 'settings' | 'applications' | 'profile' | 'people' | 'library' | 'coop';
+type Place = Category | 'settings' | 'applications' | 'profile' | 'people' | 'library' | 'coop' | 'dlc';
 
 type OnView = (person: Person) => void;
 
@@ -90,6 +91,8 @@ function Screen({ category, access, onView }: { category: Place | 'message'; acc
     content = <Library messages={inbox.messages} />;
   } else if (resolved === 'coop') {
     content = <Coop />;
+  } else if (resolved === 'dlc') {
+    content = <Dlcs />;
   } else if (resolved === 'dashboard') {
     content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} allowedBots={access.bots} />;
   } else {
@@ -150,6 +153,9 @@ function AppRoutes({ access, onView }: { access: BotAccess; onView?: OnView }) {
         : <Navigate to="/" replace />} />
       <Route path="/jogar-com-amigos" element={access.bots.includes('game') && !viewing
         ? <Screen category="coop" access={access} />
+        : <Navigate to="/" replace />} />
+      <Route path="/dlcs" element={access.bots.includes('game') && !viewing
+        ? <Screen category="dlc" access={access} />
         : <Navigate to="/" replace />} />
       <Route path="/perfil" element={access.isOwner
         ? <Screen category="profile" access={access} />

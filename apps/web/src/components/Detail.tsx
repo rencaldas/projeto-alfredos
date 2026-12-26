@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { alertCount, canVote, deadlineLabel, endsLabel, gameCta, isAlertGroup, isCoop, isHistoricalLow, isSale, isWishlist, jobSource, repoHealth, severityLabel, storeOffers, type Msg, type RepoHealth, type StateField } from '../lib/model';
+import { alertCount, canVote, deadlineLabel, endsLabel, gameCta, isAlertGroup, isCatalog, isHistoricalLow, isSale, isWishlist, jobSource, repoHealth, severityLabel, storeOffers, type Msg, type RepoHealth, type StateField } from '../lib/model';
 import { APPLICATIONS_PATH } from '../lib/routes';
 import { ApplicationPicker } from './Applications';
 import { Icon, useToast } from './ui';
@@ -93,7 +93,7 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
         cta: <Cta url={p.url} text="Ler a matéria completa" note={p.source ? `Fonte: ${p.source}` : undefined} />
       };
     case 'game':
-      if (isWishlist(m) || isCoop(m)) {
+      if (isWishlist(m) || isCatalog(m)) {
         const offers = storeOffers(m);
         return {
           content: (
@@ -103,8 +103,9 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
                 ['Preço normal', p.regular_price],
                 ['Desconto', p.discount ? `${p.discount}%` : undefined],
                 ['Histórico de preço', isHistoricalLow(m) ? 'Menor preço já visto' : undefined],
+                ['DLC do jogo', p.base_game],
                 ['Como jogar', p.modes],
-                ['Avaliação na Steam', isCoop(m) ? ratingText(m) : undefined],
+                ['Avaliação na Steam', isCatalog(m) ? ratingText(m) : undefined],
                 ['Situação', m.expired ? 'Promoção encerrada' : 'Em promoção']
               ]} />
               {offers.length > 0 && (
@@ -128,7 +129,7 @@ function body(m: Msg): { content: ReactNode; cta: ReactNode } {
           ),
           cta: m.expired
             ? <Cta note="A promoção terminou; o jogo continua na sua lista de desejos e volta aqui na próxima promoção." />
-            : <Cta url={p.url} text={gameCta(m)} note={`${isCoop(m) ? '' : 'Jogo da sua lista de desejos da Steam. '}Preços via IsThereAnyDeal e Steam; podem mudar a qualquer momento.`} />
+            : <Cta url={p.url} text={gameCta(m)} note={`${isCatalog(m) ? '' : 'Jogo da sua lista de desejos da Steam. '}Preços via IsThereAnyDeal e Steam; podem mudar a qualquer momento.`} />
         };
       }
       if (isSale(m)) {

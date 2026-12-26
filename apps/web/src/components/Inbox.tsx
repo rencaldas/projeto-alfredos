@@ -5,7 +5,7 @@ import {
 } from '../lib/model';
 import { Link } from 'react-router';
 import { useSetState } from '../lib/data';
-import { APPLICATIONS_PATH, COOP_PATH, LIBRARY_PATH } from '../lib/routes';
+import { APPLICATIONS_PATH, COOP_PATH, DLC_PATH, LIBRARY_PATH } from '../lib/routes';
 import { useViewing } from '../lib/assist';
 import { useViewOnly } from './Assist';
 import { DashEmpty, Icon, TileContent, useToast } from './ui';
@@ -13,6 +13,7 @@ import { Carousel, revealInCarousel } from './Carousel';
 import { Detail } from './Detail';
 import { ClaimButton } from './Games';
 import { CoopShelves } from './Coop';
+import { DlcShelf } from './Dlcs';
 import { VotePill, VoteReasonPanel, useVote, type VoteHandler } from './Vote';
 import { swipeEntering } from '../lib/swipeNav';
 
@@ -278,6 +279,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
         {category === 'job' && <Link className="filter-btn apps-link" to={APPLICATIONS_PATH}>Painel de candidaturas</Link>}
         {category === 'game' && !viewing && <Link className="filter-btn apps-link" to={LIBRARY_PATH}>Minha biblioteca</Link>}
         {category === 'game' && !viewing && <Link className="filter-btn apps-link" to={COOP_PATH}>Jogar com amigos</Link>}
+        {category === 'game' && !viewing && <Link className="filter-btn apps-link" to={DLC_PATH}>DLCs</Link>}
         <span className="inbox-count">
           {`${plural(visible.length, 'mensagem', 'mensagens')} · ${plural(unread, 'nova', 'novas')}`}
         </span>
@@ -324,7 +326,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
               showEmptyGames ? { title: 'Nenhum jogo da sua lista em promoção', text: 'Quando um jogo da sua lista de desejos da Steam entrar em promoção em qualquer loja, ele aparece aqui.' } : undefined)}
             {shelf('Jogos grátis', free, false, 'free-shelf carousel-shelf', 'Jogos de graça por tempo limitado na Epic, na Steam e na GOG',
               showEmptyGames ? { title: 'Nenhum jogo grátis agora', text: 'O Alfredo Gamer procura a cada 30 minutos. Quando achar um jogo de graça, ele aparece aqui.' } : undefined)}
-            {showEmptyGames && !selectMode && !viewing && <CoopShelves />}
+            {showEmptyGames && !selectMode && !viewing && <><CoopShelves /><DlcShelf /></>}
             {category === 'game' && (
               <>
                 {shelf('Mais populares', popularPromotions, false, 'carousel-shelf popular-shelf', 'Ordenadas pelo número de avaliações na Steam')}
