@@ -167,7 +167,8 @@ async function itadIds(appids, postJson) {
   return ids;
 }
 
-async function itadOffers(appids, { key, postJson, minDiscount }) {
+/** Promoções em reais de todas as lojas, por appid da Steam, e quais estão no menor preço já visto. */
+export async function itadOffers(appids, { key, postJson, minDiscount }) {
   const ids = await itadIds(appids, postJson);
   const byItad = new Map([...ids].map(([appid, id]) => [id, appid]));
   const offers = new Map();

@@ -793,3 +793,19 @@ test('jogos: a capa com código é gravada, não some numa rodada sem ela e ende
   await assert.rejects(as(db, 'service_role', null, () => db.query(
     `insert into public.game_lists (owner_id, list, game_key, source, cover) values ($1, 'library', 'title:x', 'resgate', '../x.jpg')`, [USER_A])), /check constraint/);
 });
+
+test('vitrines: qualquer pessoa com login lê, só o servidor grava', async () => {
+  const db = await freshDatabase();
+  const put = (name, games) => db.query(`insert into public.game_catalog (name, games) values ($1, $2::jsonb)
+    on conflict (name) do update set games = excluded.games`, [name, JSON.stringify(games)]);
+  await as(db, 'service_role', null, async () => { await put('coop', [{ appid: 1 }]); await put('coop', [{ appid: 2 }]); });
+  for (const user of [USER_A, USER_B]) {
+    const { rows } = await as(db, 'authenticated', user, () => db.query('select games from public.game_catalog'));
+    assert.deepEqual(rows, [{ games: [{ appid: 2 }] }]);
+  }
+  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.game_catalog')), /permission denied/);
+  await assert.rejects(as(db, 'authenticated', USER_A, () => put('coop', [])), /permission denied/);
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query('delete from public.game_catalog')), /permission denied/);
+  await assert.rejects(as(db, 'service_role', null, () => put('outra', [])), /check constraint/);
+  await assert.rejects(as(db, 'service_role', null, () => put('coop', { appid: 1 })), /check constraint/);
+});

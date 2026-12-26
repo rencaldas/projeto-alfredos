@@ -83,6 +83,11 @@ export async function handleIngest(request, deps) {
       log({ event: 'games_put', list: input.list, count: saved });
       return json(200, { ok: true, count: saved });
     }
+    if (input.op === 'catalog_put') {
+      await deps.db.putCatalog(input.name, input.games);
+      log({ event: 'catalog_put', name: input.name, count: input.games.length, bytes: size });
+      return json(200, { ok: true, count: input.games.length });
+    }
     if (input.op === 'games_get') {
       const library = await deps.db.getLibrary(owner);
       log({ event: 'games_get', count: library.length });

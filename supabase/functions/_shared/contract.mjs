@@ -15,8 +15,16 @@ export const HEALTH_GRADES = Object.freeze(['A', 'B', 'C', 'D', 'F']);
 export const MAX_HEALTH_REPOS = 60;
 export const GAME_LISTS = Object.freeze(['library', 'wishlist']);
 export const MAX_GAMES = 5000;
+export const CATALOGS = Object.freeze(['coop']);
+export const MAX_CATALOG = 200;
+/** Como dá para jogar junto: cada um na sua casa, na mesma tela, ou à distância com um jogo só (Remote Play Together). */
+export const COOP_MODES = Object.freeze(['online', 'local', 'remote']);
+/** Estilos das vitrines. O nome de cada um na tela fica no app (apps/web/src/lib/coop.ts). */
+export const COOP_STYLES = Object.freeze([
+  'survival', 'horror', 'shooter', 'rpg', 'building', 'party', 'puzzle', 'platform', 'roguelike', 'fighting', 'strategy', 'racing', 'adventure', 'cozy'
+]);
 /** Operações que mandam listas grandes: valem até MAX_STATE_BYTES, e não MAX_BODY_BYTES. */
-export const LARGE_OPS = Object.freeze(['state_put', 'profile_put', 'games_put']);
+export const LARGE_OPS = Object.freeze(['state_put', 'profile_put', 'games_put', 'catalog_put']);
 const STATE_NAME = /^[a-z][a-z0-9-]{2,59}$/;
 
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -385,6 +393,26 @@ const steamGame = object({
   poster: steamArt()
 }, { required: true });
 
+const catalogGame = object({
+  appid: integer(1, 2_147_483_647, { required: true }),
+  title: text(200, { required: true }),
+  cover: steamArt(),
+  modes: list(oneOf(COOP_MODES, { required: true }), COOP_MODES.length, { required: true }),
+  styles: list(oneOf(COOP_STYLES, { required: true }), COOP_STYLES.length, { required: true }),
+  rating: integer(0, 100, { required: true }),
+  reviews: integer(0, 100_000_000, { required: true }),
+  price_cents: integer(0, 100_000_000, { required: true }),
+  regular_price: text(40),
+  historical_low: bool(),
+  ends_at: isoDate(),
+  offers: list(object({
+    store: text(60, { required: true }),
+    price: text(40, { required: true }),
+    discount: integer(1, 100, { required: true }),
+    url: url({ required: true })
+  }, { required: true }), 8, { required: true })
+}, { required: true });
+
 /** `account` diz em nome de quem o bot está rodando. Sem ele, vale a conta do dono. */
 export function validateRequest(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -457,10 +485,19 @@ function validateOperation(input) {
     return errors.length ? { ok: false, errors } : { ok: true, value: { op, bot: 'gamer', list: name, games } };
   }
 
+  // As vitrines são as mesmas para todo mundo: não há conta.
+  if (op === 'catalog_put') {
+    const errors = extra(['op', 'name', 'games']);
+    const name = oneOf(CATALOGS, { required: true })(input.name, 'name', errors);
+    const games = list(catalogGame, MAX_CATALOG, { required: true })(input.games, 'games', errors);
+    if (games?.some((game) => !game?.offers?.length)) errors.push('games: todo jogo precisa de ao menos uma oferta');
+    return errors.length ? { ok: false, errors } : { ok: true, value: { op, bot: 'gamer', name, games } };
+  }
+
   if (op === 'games_get') {
     const errors = extra(['op']);
     return errors.length ? { ok: false, errors } : { ok: true, value: { op, bot: 'gamer' } };
   }
 
-  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get, state_put, feedback_get, accounts_get, profile_put, games_put ou games_get'] };
+  return { ok: false, errors: ['op: deve ser publish, expire, run, state_get, state_put, feedback_get, accounts_get, profile_put, games_put, games_get ou catalog_put'] };
 }
