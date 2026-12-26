@@ -22,6 +22,7 @@ Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as m
 | `migrations/20261219120000_capas_dos_jogos.sql` | Colunas `cover` e `poster` em `game_lists`: o final do endereço da arte da Steam com código (jogos de 2024 em diante). `replace_steam_games` grava sem apagar a capa que já estava; `my_library` e `games_in_common` devolvem as capas. |
 | `migrations/20261226190000_vitrines_coop.sql` | Tabela `game_catalog` com as vitrines de jogos cooperativos, iguais para todas as contas: quem tem login lê, só a `service_role` grava. |
 | `migrations/20261226210000_vitrine_dlcs.sql` | Permite o catálogo `dlc` em `game_catalog`: a vitrine de DLCs em promoção. |
+| `migrations/20261226220000_ver_biblioteca_da_pessoa.sql` | `member_view` devolve também a biblioteca (com as horas jogadas) e os jogos em comum da pessoa. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC, núcleo da ingestão, push pelo FCM v1 e núcleos de `device` e `dismiss`. Não dependem de Deno e são testados no Node. |
 | `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get`, `state_put`, `feedback_get`, `accounts_get`, `games_put`, `games_get` e `catalog_put` dos bots, com `account` opcional para gravar na conta de quem está em `bot_accounts` (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
 | `functions/device/` | Chamada pelo Android direto da notificação, com o token e a chave do aparelho: `preview` devolve o texto completo e `state` marca como lida ou salva. |
@@ -118,7 +119,7 @@ Para publicar, nesta ordem:
 
 #### Ver como a pessoa
 
-Em **Pessoas**, o botão **Ver como a pessoa** abre o app com as vitrines, os cards, o sino, o Mais tarde e as candidaturas da conta dela. Uma faixa no topo mostra de quem é a conta; **Sair** volta para a tela Pessoas.
+Em **Pessoas**, o botão **Ver como a pessoa** abre o app com as vitrines, os cards, o sino, o Mais tarde, as candidaturas e a biblioteca (com as horas jogadas) da conta dela. Uma faixa no topo mostra de quem é a conta; **Sair** volta para a tela Pessoas.
 
 - A sessão continua sendo a do dono. Nenhum login é feito na conta da pessoa, e a última entrada dela não muda.
 - É só visualização: abrir, salvar, opinar, marcar candidatura e limpar o sino não gravam nada em nenhuma das duas contas.
@@ -126,7 +127,7 @@ Em **Pessoas**, o botão **Ver como a pessoa** abre o app com as vitrines, os ca
 
 `member_view` repete as regras de leitura de `messages` e `bot_runs`. Ao mudar o RLS delas, mude a função também: `tests/db.test.mjs` compara os dois resultados.
 
-Para publicar, nesta ordem: aplicar `20261216220000_ver_como_pessoa.sql`, publicar a função `members` com `verify_jwt = false` e só então o site.
+Para publicar, nesta ordem: aplicar `20261216220000_ver_como_pessoa.sql`, publicar a função `members` com `verify_jwt = false` e só então o site. Para a biblioteca nesse modo, aplicar `20261226220000_ver_biblioteca_da_pessoa.sql` antes de publicar o site; a `members` não muda.
 
 As seções abaixo, com SQL, continuam valendo para fazer o mesmo à mão.
 

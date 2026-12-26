@@ -693,6 +693,30 @@ test('ver como a pessoa: igual ao que ela vê logada, sem gravar nada, e só o s
   assert.equal((await as(db, 'service_role', null, () => db.query('select auth.uid() as id'))).rows[0].id, null);
 });
 
+test('ver como a pessoa: traz a biblioteca e os jogos em comum dela, nunca os do dono', async () => {
+  const db = await freshDatabase();
+  const put = (user, list, games) => db.query('select public.replace_steam_games($1, $2, $3::jsonb)', [user, list, steamGames(games)]);
+  const view = () => as(db, 'service_role', null, async () => (await db.query('select public.member_view($1) as v', [USER_B])).rows[0].v);
+  const access = (active) => as(db, 'service_role', null, () => db.query('select public.set_member_bots($1, $2, $3::text[]::public.bot_name[], $4::jsonb)',
+    [USER_A, USER_B, [], JSON.stringify([{ bot: 'gamer', active, steam_id: null, settings: null }])]));
+  await as(db, 'service_role', null, async () => {
+    await put(USER_A, 'library', [[10, 'Do dono', 900], [30, 'Em comum', 5]]);
+    await put(USER_B, 'library', [[20, 'Dela', 120]]);
+    await put(USER_B, 'wishlist', [[30, 'Em comum']]);
+  });
+
+  await access(true);
+  const seen = await view();
+  const logged = await as(db, 'authenticated', USER_B, () => db.query('select public.my_library() as library, public.games_in_common() as common'));
+  assert.deepEqual({ library: seen.library, common: seen.common }, logged.rows[0]);
+  assert.deepEqual(seen.library.map(({ appid, minutes }) => [appid, minutes]), [[20, 120]]);
+  assert.deepEqual(seen.common.map(({ appid }) => appid), [30]);
+
+  await access(false);
+  const off = await view();
+  assert.deepEqual([off.library, off.common], [[], []], 'sem o Gamer, a biblioteca não aparece');
+});
+
 const steamGames = (list) => JSON.stringify(list.map(([appid, title, minutes = 0]) => ({ appid, title, minutes })));
 
 test('jogos: o servidor troca a lista da Steam sem apagar os resgatados, e o dono só lê a própria', async () => {
