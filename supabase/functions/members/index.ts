@@ -31,8 +31,13 @@ const deps = {
       const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: PAGE });
       if (error) throw error;
       people.push(...data.users.map(toPerson));
-      if (data.users.length < PAGE) return people;
+      if (data.users.length < PAGE) break;
     }
+    // Sem a função no banco a lista segue de pé, só sem o último acesso.
+    const { data: seen, error } = await supabase.rpc('members_last_seen');
+    if (error) console.error(JSON.stringify({ event: 'last_seen_failed', code: error.code }));
+    const lastSeen = new Map((seen ?? []).map((row: { user_id: string; last_seen_at: string }) => [row.user_id, row.last_seen_at]));
+    return people.map((person) => ({ ...person, last_seen_at: lastSeen.get(person.id) ?? null }));
   },
   async grants(owner: string) {
     const { data, error } = await supabase.from('bot_access').select('member_id, bot').eq('owner_id', owner);

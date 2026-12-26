@@ -12,7 +12,7 @@ const SUPABASE_STUB = `
   create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, email text, raw_app_meta_data jsonb not null default '{}'::jsonb);
-  create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users (id) on delete cascade);
+  create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users (id) on delete cascade, created_at timestamptz default now(), updated_at timestamptz);
   create table auth.one_time_tokens (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users (id) on delete cascade);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -428,6 +428,19 @@ test('trocar o e-mail: sign_out_member encerra aparelhos, sessões e links só d
   for (const table of ['public.devices', 'auth.sessions', 'auth.one_time_tokens']) {
     assert.deepEqual((await db.query(`select user_id from ${table}`)).rows, [{ user_id: USER_A }], table);
   }
+});
+
+test('último acesso: a sessão renovada mais recente de cada pessoa, só para a service_role', async () => {
+  const db = await freshDatabase();
+  await db.query(`insert into auth.sessions (user_id, created_at, updated_at) values
+    ($1, '2026-12-16T10:00Z', '2026-12-20T10:00Z'), ($1, '2026-12-17T10:00Z', '2026-12-24T15:00Z'), ($2, '2026-12-16T23:00Z', null)`, [USER_A, USER_B]);
+  const seen = await as(db, 'service_role', null, () => db.query('select user_id, last_seen_at from public.members_last_seen() order by last_seen_at'));
+  assert.deepEqual(seen.rows.map((row) => [row.user_id, row.last_seen_at.toISOString()]), [
+    [USER_B, '2026-12-16T23:00:00.000Z'],
+    [USER_A, '2026-12-24T15:00:00.000Z']
+  ]);
+  await assert.rejects(as(db, 'authenticated', USER_A, () => db.query('select * from public.members_last_seen()')), /permission denied/);
+  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.members_last_seen()')), /permission denied/);
 });
 
 test('limpar o sino vale para a conta, não mexe no resto e não toca na mensagem de outro dono', async () => {
