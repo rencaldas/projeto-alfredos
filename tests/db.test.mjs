@@ -806,6 +806,7 @@ test('vitrines: qualquer pessoa com login lê, só o servidor grava', async () =
   await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.game_catalog')), /permission denied/);
   await assert.rejects(as(db, 'authenticated', USER_A, () => put('coop', [])), /permission denied/);
   await assert.rejects(as(db, 'authenticated', USER_A, () => db.query('delete from public.game_catalog')), /permission denied/);
+  await as(db, 'service_role', null, () => put('dlc', [{ appid: 3 }]));
   await assert.rejects(as(db, 'service_role', null, () => put('outra', [])), /check constraint/);
   await assert.rejects(as(db, 'service_role', null, () => put('coop', { appid: 1 })), /check constraint/);
 });

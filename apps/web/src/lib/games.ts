@@ -149,3 +149,10 @@ export function commonNote(game: CommonGame): string {
     game.owned_by.length ? `${names(game.owned_by)} já ${game.owned_by.length > 1 ? 'têm' : 'tem'}` : ''
   ].filter(Boolean).join(' · ');
 }
+
+/** Diz se um jogo está na biblioteca, pelo appid ou pelo nome (jogo de outra loja não tem appid). */
+export function ownsGame(library: LibraryGame[]) {
+  const appids = new Set(library.map((game) => game.appid));
+  const titles = new Set(library.map((game) => titleKey(game.title)));
+  return (game: { appid: number; title: string }) => appids.has(game.appid) || titles.has(titleKey(game.title));
+}

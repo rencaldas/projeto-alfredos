@@ -15,7 +15,7 @@ export const HEALTH_GRADES = Object.freeze(['A', 'B', 'C', 'D', 'F']);
 export const MAX_HEALTH_REPOS = 60;
 export const GAME_LISTS = Object.freeze(['library', 'wishlist']);
 export const MAX_GAMES = 5000;
-export const CATALOGS = Object.freeze(['coop']);
+export const CATALOGS = Object.freeze(['coop', 'dlc']);
 export const MAX_CATALOG = 200;
 /** Como dá para jogar junto: cada um na sua casa, na mesma tela, ou à distância com um jogo só (Remote Play Together). */
 export const COOP_MODES = Object.freeze(['online', 'local', 'remote']);
@@ -401,6 +401,8 @@ const catalogGame = object({
   styles: list(oneOf(COOP_STYLES, { required: true }), COOP_STYLES.length, { required: true }),
   rating: integer(0, 100, { required: true }),
   reviews: integer(0, 100_000_000, { required: true }),
+  /** Só nas DLCs: o jogo de que ela faz parte. */
+  parent: object({ appid: integer(1, 2_147_483_647, { required: true }), title: text(200, { required: true }) }),
   price_cents: integer(0, 100_000_000, { required: true }),
   regular_price: text(40),
   historical_low: bool(),
@@ -491,6 +493,7 @@ function validateOperation(input) {
     const name = oneOf(CATALOGS, { required: true })(input.name, 'name', errors);
     const games = list(catalogGame, MAX_CATALOG, { required: true })(input.games, 'games', errors);
     if (games?.some((game) => !game?.offers?.length)) errors.push('games: todo jogo precisa de ao menos uma oferta');
+    if (name && games?.some((game) => Boolean(game?.parent) !== (name === 'dlc'))) errors.push('games: toda DLC, e só ela, diz de que jogo é');
     return errors.length ? { ok: false, errors } : { ok: true, value: { op, bot: 'gamer', name, games } };
   }
 

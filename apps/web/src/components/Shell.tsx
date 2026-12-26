@@ -14,7 +14,7 @@ import { BellIcon, NotificationsPanel, bellLabel, type Notifications } from './N
 import { Badge, Icon } from './ui';
 
 interface ShellProps {
-  category: Category | 'settings' | 'applications' | 'profile' | 'people' | 'library' | 'coop';
+  category: Category | 'settings' | 'applications' | 'profile' | 'people' | 'library' | 'coop' | 'dlc';
   activeBot?: BotKey | null;
   messages: Msg[];
   bell: Notifications;

@@ -4,7 +4,8 @@ import { isDemo } from './data';
 import { useViewing } from './assist';
 import type { Msg } from './model';
 import type { CommonGame, LibraryGame } from './games';
-import type { CoopCatalog } from './coop';
+import type { Catalog, CoopGame } from './coop';
+import type { Dlc } from './dlc';
 
 const LEGO = { cover: 'a07a9a6c0c9c1225f5b260b4f29fe40e6f099f6b/header.jpg', poster: 'f40c725261e949ef758d80bb067d09794635927e/library_capsule.jpg' };
 const PRAGMATA = { cover: 'e32e168b25ed68a0cf6264c220c07e96c2abfb56/header.jpg', poster: '2c65f388cb3ac6631c8a38ff1a59903263fc70e9/library_capsule.jpg' };
@@ -55,22 +56,25 @@ function useGamesQuery<T>(key: string, rpc: string, demo: T) {
 export const useLibrary = () => useGamesQuery<LibraryGame[]>('library', 'my_library', DEMO_LIBRARY);
 export const useCommonGames = () => useGamesQuery<CommonGame[]>('games_in_common', 'games_in_common', DEMO_COMMON);
 
-/** As vitrines "Para jogar com amigos", iguais para todo mundo. */
-export function useCoop() {
+/** Os catálogos das vitrines, iguais para todo mundo. */
+function useCatalog<T>(name: 'coop' | 'dlc', demo: () => Promise<Catalog<T>>) {
   const viewing = useViewing();
   return useQuery({
-    queryKey: ['coop'],
-    queryFn: async (): Promise<CoopCatalog> => {
-      if (isDemo) return (await import('./demoCoop')).demoCoop();
-      const { data, error } = await supabase.from('game_catalog').select('games, updated_at').eq('name', 'coop').maybeSingle();
+    queryKey: [name],
+    queryFn: async (): Promise<Catalog<T>> => {
+      if (isDemo) return demo();
+      const { data, error } = await supabase.from('game_catalog').select('games, updated_at').eq('name', name).maybeSingle();
       if (error) throw error;
-      return (data as CoopCatalog | null) ?? { games: [], updated_at: null };
+      return (data as Catalog<T> | null) ?? { games: [], updated_at: null };
     },
     enabled: !viewing,
     staleTime: 5 * 60_000,
     retry: 1
   });
 }
+
+export const useCoop = () => useCatalog<CoopGame>('coop', async () => (await import('./demoCoop')).demoCoop());
+export const useDlcs = () => useCatalog<Dlc>('dlc', async () => (await import('./demoDlc')).demoDlcs());
 
 /** Marca ou desmarca um jogo grátis como resgatado. Resgatar também marca a mensagem como lida. */
 export function useClaimGame() {

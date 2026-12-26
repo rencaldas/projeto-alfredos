@@ -246,6 +246,16 @@ Vitrines de jogos cooperativos em promoção, para achar o que jogar com a turma
 
 Na tela do Gamer ficam as vitrines **Para jogar com amigos** e **No mesmo sofá**. O botão **Jogar com amigos** abre a tela completa, com busca, preço máximo, ordem, filtros e uma vitrine por estilo (terror, sobrevivência, RPG e outros). **Só um precisa comprar** reúne os jogos de mesma tela com Remote Play Together, em que o dono do jogo convida os amigos pela internet. `DEALS_ENABLED=false` desliga também estas vitrines.
 
+### DLCs em promoção
+
+Mais uma vitrine do mesmo catálogo, só com DLCs. Também não gera mensagem, sino nem notificação.
+
+1. A busca da loja Steam traz DLCs em promoção e as mais vendidas (até 400 de cada busca). Ficam as com **50 análises ou mais** e **70% ou mais positivas**: DLC recebe bem menos avaliações que jogo. Trilha sonora, livro de arte e papel de parede ficam de fora.
+2. Os preços seguem a regra acima: todas as lojas com o `ITAD_API_KEY`, ou só a Steam sem ele.
+3. Até 200 DLCs vão para `game_catalog`, no máximo 10 de cada jogo, para simuladores com dezenas de DLCs não tomarem a vitrine.
+
+Na tela do Gamer, **DLCs em promoção** mostra primeiro as dos jogos da sua biblioteca. O botão **DLCs** abre a lista toda, com busca por DLC ou jogo, preço máximo e ordem. A Steam não informa quais DLCs você já comprou, então o app só diz que você tem o jogo.
+
 ### Minha biblioteca
 
 O Gamer não avisa jogo grátis nem promoção de jogo que você já tem.

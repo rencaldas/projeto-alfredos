@@ -135,13 +135,13 @@ export const timeLabel = (date: Date) => new Intl.DateTimeFormat('pt-BR', { hour
 
 export const isWishlist = (m: Msg) => m.kind === 'game' && m.p.offer === 'wishlist';
 
-/** Jogo das vitrines "Para jogar com amigos": usa o card das mensagens, mas vem do catálogo (lib/coop.ts). */
-export const isCoop = (m: Msg) => m.kind === 'game' && m.p.offer === 'coop';
+/** Item das vitrines de jogos com amigos e de DLCs: usa o card das mensagens, mas vem do catálogo (lib/coop.ts e lib/dlc.ts). */
+export const isCatalog = (m: Msg) => m.kind === 'game' && (m.p.offer === 'coop' || m.p.offer === 'dlc');
 
 /** Notícias, vagas e jogos aceitam opinião. Alertas não são questão de gosto, e a lista de desejos já foi escolhida por você. */
-export const canVote = (m: Msg) => (m.kind === 'news' || m.kind === 'job' || m.kind === 'game') && !isWishlist(m) && !isCoop(m);
+export const canVote = (m: Msg) => (m.kind === 'news' || m.kind === 'job' || m.kind === 'game') && !isWishlist(m) && !isCatalog(m);
 
-export const isSale = (m: Msg) => m.kind === 'game' && (m.p.offer === 'discount' || isWishlist(m) || isCoop(m));
+export const isSale = (m: Msg) => m.kind === 'game' && (m.p.offer === 'discount' || isWishlist(m) || isCatalog(m));
 
 export const priceAmount = (value: unknown): number | null => {
   if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null;
@@ -181,7 +181,7 @@ export function gamePromotionShelves(messages: Msg[]): GamePromotionShelf[] {
 export interface StoreOffer { store: string; price?: string; regular_price?: string; discount?: number; url: string }
 
 export const storeOffers = (m: Msg): StoreOffer[] =>
-  (isWishlist(m) || isCoop(m)) && Array.isArray(m.p.offers) ? m.p.offers.filter((offer: StoreOffer) => offer?.store && offer?.url) : [];
+  (isWishlist(m) || isCatalog(m)) && Array.isArray(m.p.offers) ? m.p.offers.filter((offer: StoreOffer) => offer?.store && offer?.url) : [];
 
 export const isHistoricalLow = (m: Msg) => isSale(m) && m.p.historical_low === true;
 

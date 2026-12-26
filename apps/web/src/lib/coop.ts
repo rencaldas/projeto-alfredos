@@ -5,12 +5,11 @@ export type CoopMode = 'online' | 'local' | 'remote';
 
 export interface CoopOffer { store: string; price: string; discount: number; url: string }
 
-export interface CoopGame {
+/** O que há em comum entre os itens das vitrines do catálogo (jogos com amigos e DLCs). */
+export interface CatalogItem {
   appid: number;
   title: string;
   cover?: string;
-  modes: CoopMode[];
-  styles: string[];
   rating: number;
   reviews: number;
   price_cents: number;
@@ -21,21 +20,27 @@ export interface CoopGame {
   offers: CoopOffer[];
 }
 
-export interface CoopCatalog { games: CoopGame[]; updated_at: string | null }
+export interface CoopGame extends CatalogItem { modes: CoopMode[]; styles: string[] }
+
+export interface Catalog<T> { games: T[]; updated_at: string | null }
+export type CoopCatalog = Catalog<CoopGame>;
 
 export const MODE_LABEL: Record<CoopMode, string> = { online: 'Online', local: 'Mesmo sofá', remote: 'Só um compra' };
 export const MODES: CoopMode[] = ['online', 'local', 'remote'];
 export const modeFrom = (value: string | null): CoopMode | null => MODES.find((mode) => mode === value) ?? null;
 
 /** O jogo no formato dos cards de mensagem, para as vitrines terem o mesmo card das outras. */
-export function coopMsg(game: CoopGame, seenAt: string | null): Msg {
+export const coopMsg = (game: CoopGame, seenAt: string | null): Msg =>
+  catalogMsg('coop', game, seenAt, { modes: game.modes.map((mode) => MODE_LABEL[mode]).join(' · ') });
+
+export function catalogMsg(name: 'coop' | 'dlc', game: CatalogItem, seenAt: string | null, extra: Record<string, unknown>): Msg {
   const [best] = game.offers;
   return toMsg({
-    id: `coop-${game.appid}`, bot: 'gamer', kind: 'game', source_key: `coop:${game.appid}`, title: game.title, summary: '',
+    id: `${name}-${game.appid}`, bot: 'gamer', kind: 'game', source_key: `${name}:${game.appid}`, title: game.title, summary: '',
     payload: {
-      offer: 'coop', store: best.store, url: best.url, price: best.price, regular_price: game.regular_price, discount: best.discount,
+      offer: name, store: best.store, url: best.url, price: best.price, regular_price: game.regular_price, discount: best.discount,
       rating: game.rating, reviews: game.reviews, historical_low: game.historical_low, offers: game.offers,
-      modes: game.modes.map((mode) => MODE_LABEL[mode]).join(' · '),
+      ...extra,
       thumbnail: artSources({ appid: game.appid, cover: game.cover }, 'cover')[0]?.url
     },
     priority: 'normal', status: 'active', occurred_at: null, published_at: seenAt ?? new Date(0).toISOString(), read_at: null, saved_at: null, archived_at: null
@@ -57,7 +62,7 @@ export const COOP_SORTS: [CoopSort, string][] = [['popular', 'Mais populares'], 
 export interface CoopFilter { query: string; mode: CoopMode | null; style: string | null; maxCents: number; hideOwned: boolean; sort: CoopSort }
 export const NO_FILTER: CoopFilter = { query: '', mode: null, style: null, maxCents: 0, hideOwned: false, sort: 'popular' };
 
-const SORTS: Record<CoopSort, (a: CoopGame, b: CoopGame) => number> = {
+export const SORTS: Record<CoopSort, (a: CatalogItem, b: CatalogItem) => number> = {
   popular: (a, b) => b.reviews - a.reviews,
   cheap: (a, b) => a.price_cents - b.price_cents || b.reviews - a.reviews,
   discount: (a, b) => b.offers[0].discount - a.offers[0].discount || b.reviews - a.reviews,
@@ -65,7 +70,7 @@ const SORTS: Record<CoopSort, (a: CoopGame, b: CoopGame) => number> = {
 };
 
 /** Promoção que já passou do prazo sai da vitrine antes mesmo de o robô rodar de novo. */
-export const openDeals = (games: CoopGame[], now = new Date()) =>
+export const openDeals = <T extends CatalogItem>(games: T[], now = new Date()): T[] =>
   games.filter((game) => game.offers.length > 0 && !(game.ends_at && new Date(game.ends_at) <= now));
 
 export function browseCoop(games: CoopGame[], filter: CoopFilter, owned: (game: CoopGame) => boolean = () => false) {
