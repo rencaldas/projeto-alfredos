@@ -20,6 +20,7 @@ export const APPLICATIONS_PATH = '/candidaturas';
 export const PROFILE_PATH = '/perfil';
 export const PEOPLE_PATH = '/pessoas';
 export const LIBRARY_PATH = '/biblioteca';
+export const COOP_PATH = '/jogar-com-amigos';
 
 export function botFromSlug(slug: string | null): BotKey | null {
   const category = slug ? SLUG_TO_CATEGORY[slug] : undefined;
