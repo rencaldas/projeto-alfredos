@@ -1,5 +1,5 @@
-import { dayLabel, timeLabel } from './model';
-import { titleKey } from './games';
+import { dayLabel, timeLabel, toMsg, type InboxRow, type Msg } from './model';
+import { artSources, titleKey } from './games';
 
 export type CoopMode = 'online' | 'local' | 'remote';
 
@@ -26,6 +26,21 @@ export interface CoopCatalog { games: CoopGame[]; updated_at: string | null }
 export const MODE_LABEL: Record<CoopMode, string> = { online: 'Online', local: 'Mesmo sofá', remote: 'Só um compra' };
 export const MODES: CoopMode[] = ['online', 'local', 'remote'];
 export const modeFrom = (value: string | null): CoopMode | null => MODES.find((mode) => mode === value) ?? null;
+
+/** O jogo no formato dos cards de mensagem, para as vitrines terem o mesmo card das outras. */
+export function coopMsg(game: CoopGame, seenAt: string | null): Msg {
+  const [best] = game.offers;
+  return toMsg({
+    id: `coop-${game.appid}`, bot: 'gamer', kind: 'game', source_key: `coop:${game.appid}`, title: game.title, summary: '',
+    payload: {
+      offer: 'coop', store: best.store, url: best.url, price: best.price, regular_price: game.regular_price, discount: best.discount,
+      rating: game.rating, reviews: game.reviews, historical_low: game.historical_low, offers: game.offers,
+      modes: game.modes.map((mode) => MODE_LABEL[mode]).join(' · '),
+      thumbnail: artSources({ appid: game.appid, cover: game.cover }, 'cover')[0]?.url
+    },
+    priority: 'normal', status: 'active', occurred_at: null, published_at: seenAt ?? new Date(0).toISOString(), read_at: null, saved_at: null, archived_at: null
+  } as InboxRow);
+}
 
 /** Na ordem em que aparecem na tela. As chaves são as do robô (COOP_STYLES, em contract.mjs). */
 export const STYLE_LABEL: Record<string, string> = {
@@ -67,7 +82,7 @@ export function browseCoop(games: CoopGame[], filter: CoopFilter, owned: (game: 
 /** A ordem sozinha não conta: as vitrines continuam, só que reordenadas. */
 export const isFiltering = (filter: CoopFilter) => Boolean(titleKey(filter.query) || filter.mode || filter.style || filter.maxCents);
 
-export interface CoopShelf { key: string; label: string; note: string; games: CoopGame[]; /** O filtro que abre a vitrine inteira. */ all: Partial<CoopFilter> }
+export interface CoopShelf { key: string; label: string; note: string; games: CoopGame[]; /** Quantos jogos há no filtro; a vitrine mostra só os primeiros. */ total: number; /** O filtro que abre a vitrine inteira. */ all: Partial<CoopFilter> }
 
 const SHELF_SIZE = 15;
 const MIN_STYLE = 4;
@@ -79,7 +94,7 @@ export function coopShelves(games: CoopGame[]): CoopShelf[] {
     if (found.length < min) return [];
     // Já vieram na ordem da tela; o filtro só escolhe.
     const chosen = new Set(found.map((game) => game.appid));
-    return [{ key, label, note, all, games: games.filter((game) => chosen.has(game.appid)).slice(0, SHELF_SIZE) }];
+    return [{ key, label, note, all, total: found.length, games: games.filter((game) => chosen.has(game.appid)).slice(0, SHELF_SIZE) }];
   };
   return [
     ...shelf('online', 'Cada um na sua casa', 'Cooperativo online', { mode: 'online' }),
@@ -95,5 +110,5 @@ export const stylesIn = (games: CoopGame[]) => Object.keys(STYLE_LABEL).filter((
 export function pricesSeen(iso: string | null, now = new Date()): string {
   const at = iso ? new Date(iso) : null;
   if (!at || Number.isNaN(at.valueOf())) return '';
-  return `Preços vistos ${dayLabel(at, now).toLowerCase()}, às ${timeLabel(at)}. Confira na loja antes de comprar.`;
+  return `preços vistos ${dayLabel(at, now).toLowerCase()}, às ${timeLabel(at)}`;
 }

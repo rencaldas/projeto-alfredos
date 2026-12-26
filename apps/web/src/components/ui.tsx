@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { LABELS, alertText, cardKicker, cardNote, dayLabel, endsLabel, gameCta, isHistoricalLow, isSale, isWishlist, mediaUrl, projectOf, sourceOf, storeOffers, timeLabel, type BotKey, type Msg } from '../lib/model';
+import { LABELS, alertText, cardKicker, cardNote, dayLabel, endsLabel, gameCta, isCoop, isHistoricalLow, isSale, isWishlist, mediaUrl, projectOf, sourceOf, storeOffers, timeLabel, type BotKey, type Msg } from '../lib/model';
 import { storeLogo } from '../lib/storeLogos';
 
 const ICONS: Record<string, string> = {
@@ -164,7 +164,8 @@ export function TileContent({ m, isNew = false }: { m: Msg; isNew?: boolean }) {
   const offers = storeOffers(m);
   // Jogo grátis mostra até quando dá para resgatar; o resto, quando a mensagem chegou.
   const when = game && !isSale(m) && !m.expired && m.p.ends_at ? endsLabel(m) : `${dayLabel(m.at)} · ${timeLabel(m.at)}`;
-  const kicker = wish && !m.expired ? (isHistoricalLow(m) ? 'Menor preço já visto' : `${m.p.discount ?? ''}% de desconto`) : cardKicker(m);
+  const coop = isCoop(m);
+  const kicker = coop ? m.p.modes : wish && !m.expired ? (isHistoricalLow(m) ? 'Menor preço já visto' : `${m.p.discount ?? ''}% de desconto`) : cardKicker(m);
   return (
     <>
       <span className="tile-cover">{game ? <GameCover m={m} /> : <CardMedia m={m} />}</span>
@@ -177,7 +178,7 @@ export function TileContent({ m, isNew = false }: { m: Msg; isNew?: boolean }) {
         {project ? <span className="showcase-title project"><ProjectName name={project.name} /></span> : <span className="showcase-title">{m.title}</span>}
         {game ? <GamePrice m={m} /> : <span className="tile-body tile-summary">{project ? alertText(m) : m.summary}</span>}
         <span className="tile-foot">
-          {wish && !m.expired
+          {(wish || coop) && !m.expired
             ? <span className="tile-cta">{offers.length > 1 ? 'Comparar lojas' : gameCta(m)}</span>
             : <>{!game && <Badge bot={m.bot} size="sm" />}<span>{[when, game ? '' : project ? project.owner : sourceOf(m)].filter(Boolean).join(' · ')}</span></>}
         </span>
