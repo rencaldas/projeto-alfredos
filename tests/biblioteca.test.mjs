@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { validateRequest } from '../supabase/functions/_shared/contract.mjs';
 import { handleIngest } from '../supabase/functions/_shared/ingest-core.mjs';
 import { signBody } from '../supabase/functions/_shared/signature.mjs';
-import { fetchOwnedGames, ownedSets, parseOwnedGames, sharedCounts, syncLibrary } from '../scripts/biblioteca.mjs';
+import { fetchOwnedGames, fetchSteamArt, ownedSets, parseOwnedGames, parseSteamArt, sharedCounts, syncLibrary, withArt } from '../scripts/biblioteca.mjs';
 import { memoryStore } from '../scripts/state-store.mjs';
 import { loadWishlistState, syncWishlist } from '../scripts/wishlist.mjs';
 
@@ -169,4 +169,58 @@ test('ingest: grava e lê a biblioteca do dono e de uma conta do Gamer, e recusa
 
   const stranger = await handleIngest(await signed({ op: 'games_get', account: '00000000-0000-4000-8000-0000000000cc' }), deps);
   assert.equal(stranger.status, 403);
+});
+
+const ART = {
+  response: {
+    store_items: [
+      { appid: 2215200, assets: { header: 'a07a9a6c0c9c1225f5b260b4f29fe40e6f099f6b/header.jpg', library_capsule: 'f40c725261e949ef758d80bb067d09794635927e/library_capsule.jpg' } },
+      { appid: 730, assets: { header: '162664aa5da85f418105350c5d67ca565f6c3713/header.jpg?t=1793054556', library_capsule: 'library_600x900.jpg' } },
+      { appid: 313690, assets: { header: 'header.jpg', library_capsule: 'library_600x900.jpg' } },
+      { appid: 99, assets: { header: '../../evil/header.jpg', library_capsule: 'https://outro.site/x.jpg' } },
+      { appid: 0, assets: { header: 'a07a9a6c0c9c1225f5b260b4f29fe40e6f099f6b/header.jpg' } },
+      { id: 5, success: 2 }
+    ]
+  }
+};
+
+test('capas: guarda só o final com código, sem ?t= e sem nada fora do padrão da Steam', () => {
+  const art = parseSteamArt(ART);
+  assert.deepEqual([...art.keys()], [2215200, 730]);
+  assert.deepEqual(art.get(2215200), {
+    cover: 'a07a9a6c0c9c1225f5b260b4f29fe40e6f099f6b/header.jpg',
+    poster: 'f40c725261e949ef758d80bb067d09794635927e/library_capsule.jpg'
+  });
+  assert.deepEqual(art.get(730), { cover: '162664aa5da85f418105350c5d67ca565f6c3713/header.jpg' }, 'o endereço antigo o app já monta');
+  assert.equal(parseSteamArt(null).size, 0);
+});
+
+test('capas: pergunta em lotes de 200, junta aos jogos e segue sem capa quando a Steam falha', async () => {
+  const urls = [];
+  const games = Array.from({ length: 450 }, (_, index) => ({ appid: index + 1 }));
+  games[0] = { appid: 2215200, title: 'LEGO Batman' };
+  const getJson = async (url) => {
+    urls.push(url);
+    if (urls.length === 2) throw new Error('fora do ar');
+    return ART;
+  };
+  const result = await withArt(games, getJson, quiet);
+  assert.equal(urls.length, 3);
+  assert.ok(urls.every((url) => url.startsWith('https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=')));
+  const asked = JSON.parse(decodeURIComponent(urls[0].split('input_json=')[1]));
+  assert.equal(asked.ids.length, 200);
+  assert.equal(asked.data_request.include_assets, true);
+  assert.equal(result[0].title, 'LEGO Batman');
+  assert.equal(result[0].poster, 'f40c725261e949ef758d80bb067d09794635927e/library_capsule.jpg');
+  assert.deepEqual(result[1], { appid: 2 });
+  assert.equal((await fetchSteamArt([], getJson, quiet)).size, 0);
+});
+
+test('contrato: games_put aceita a arte da Steam e recusa endereço de fora', () => {
+  const ok = validateRequest({ op: 'games_put', list: 'wishlist', games: [{ appid: 1, cover: 'a07a9a6c0c9c1225f5b260b4f29fe40e6f099f6b/header.jpg', poster: 'library_600x900.jpg' }] });
+  assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+  assert.equal(ok.value.games[0].cover, 'a07a9a6c0c9c1225f5b260b4f29fe40e6f099f6b/header.jpg');
+  for (const cover of ['https://evil.example/header.jpg', '../header.jpg', 'a07a/header.jpg', 'header.jpg?t=1', 'x'.repeat(70) + '.jpg']) {
+    assert.equal(validateRequest({ op: 'games_put', list: 'wishlist', games: [{ appid: 1, cover }] }).ok, false, cover);
+  }
 });

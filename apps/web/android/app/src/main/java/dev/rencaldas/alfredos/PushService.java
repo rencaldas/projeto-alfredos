@@ -123,7 +123,7 @@ public class PushService extends FirebaseMessagingService {
             builder.addAction(0, sale ? "Ver oferta" : "Resgatar", Widgets.openUrl(this, url));
         }
         if (canWrite && "secretario".equals(bot)) {
-            builder.addAction(0, "Salvar", NotificationActionReceiver.intent(this, id, "saved", tag));
+            builder.addAction(0, "Mais tarde", NotificationActionReceiver.intent(this, id, "saved", tag));
         }
         if (canWrite) builder.addAction(0, "Marcar como lida", NotificationActionReceiver.intent(this, id, "read", tag));
     }

@@ -3,7 +3,7 @@ import { LABELS, alertText, cardKicker, cardNote, dayLabel, endsLabel, gameCta, 
 import { storeLogo } from '../lib/storeLogos';
 
 const ICONS: Record<string, string> = {
-  dashboard: 'i-dashboard', all: 'i-inbox', news: 'i-news', game: 'i-game', security: 'i-shield', job: 'i-job', saved: 'i-bookmark', profile: 'i-user'
+  dashboard: 'i-dashboard', all: 'i-inbox', news: 'i-news', game: 'i-game', security: 'i-shield', job: 'i-job', saved: 'i-clock', library: 'i-library', profile: 'i-user'
 };
 
 export const Icon = ({ name }: { name: string }) => (
@@ -172,7 +172,7 @@ export function TileContent({ m, isNew = false }: { m: Msg; isNew?: boolean }) {
         <span className="tile-kicker">
           {isNew && <span className="new-tag">Nova</span>}
           <span className="tile-kicker-text">{kicker}</span>
-          {m.saved && <span className="saved-flag"><Icon name="saved" />Salva</span>}
+          {m.saved && <span className="saved-flag"><Icon name="saved" />Mais tarde</span>}
         </span>
         {project ? <span className="showcase-title project"><ProjectName name={project.name} /></span> : <span className="showcase-title">{m.title}</span>}
         {game ? <GamePrice m={m} /> : <span className="tile-body tile-summary">{project ? alertText(m) : m.summary}</span>}

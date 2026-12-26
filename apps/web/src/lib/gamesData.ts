@@ -5,12 +5,34 @@ import { useViewing } from './assist';
 import type { Msg } from './model';
 import type { CommonGame, LibraryGame } from './games';
 
+const LEGO = { cover: 'a07a9a6c0c9c1225f5b260b4f29fe40e6f099f6b/header.jpg', poster: 'f40c725261e949ef758d80bb067d09794635927e/library_capsule.jpg' };
+const PRAGMATA = { cover: 'e32e168b25ed68a0cf6264c220c07e96c2abfb56/header.jpg', poster: '2c65f388cb3ac6631c8a38ff1a59903263fc70e9/library_capsule.jpg' };
+const steam = (appid: number, title: string, hours: number, played: string | null = null, art = {}): LibraryGame => ({
+  key: `steam:${appid}`, appid, title, store: 'Steam', source: 'steam', minutes: Math.round(hours * 60), last_played_at: played, added_at: '2026-12-01T00:00:00Z', ...art
+});
 const DEMO_LIBRARY: LibraryGame[] = [
-  { key: 'steam:730', appid: 730, title: 'Counter-Strike 2', store: 'Steam', source: 'steam', minutes: 9000, last_played_at: null, added_at: '2026-12-01T00:00:00Z' },
-  { key: 'steam:620', appid: 620, title: 'Portal 2', store: 'Steam', source: 'steam', minutes: 1260, last_played_at: null, added_at: '2026-12-01T00:00:00Z' },
-  { key: 'title:jogo da epic', appid: null, title: 'Jogo da Epic', store: 'Epic Games Store', source: 'resgate', minutes: 0, last_played_at: null, added_at: '2026-12-10T00:00:00Z' }
+  steam(730, 'Counter-Strike 2', 5234.5, '2026-12-18T22:00:00Z'),
+  steam(252950, 'Rocket League', 492, '2026-12-10T22:00:00Z'),
+  steam(1086940, "Baldur's Gate 3", 371.2, '2026-11-20T22:00:00Z'),
+  steam(739630, 'Phasmophobia', 133, '2026-12-17T22:00:00Z'),
+  steam(413150, 'Stardew Valley', 119.4),
+  steam(292030, 'The Witcher 3: Wild Hunt', 104),
+  steam(1145360, 'Hades', 61.3, '2026-12-01T22:00:00Z'),
+  steam(367520, 'Hollow Knight', 42),
+  steam(620, 'Portal 2', 21),
+  steam(105600, 'Terraria', 18.5),
+  steam(2215200, 'LEGO® Batman™: Legacy of the Dark Knight', 6.2, '2026-12-19T01:00:00Z', LEGO),
+  steam(1091500, 'Cyberpunk 2077', 0),
+  steam(252490, 'Rust', 0),
+  { key: 'title:jogo da epic', appid: null, title: 'Jogo da Epic', store: 'Epic Games Store', source: 'resgate', minutes: 0, last_played_at: null, added_at: '2026-12-10T00:00:00Z' },
+  { key: 'steam:3357650', appid: 3357650, title: 'PRAGMATA', store: 'Steam', source: 'resgate', minutes: 0, last_played_at: null, added_at: '2026-12-15T00:00:00Z', ...PRAGMATA }
 ];
-const DEMO_COMMON: CommonGame[] = [{ appid: 1145360, title: 'Hades', wanted_by: ['Primo'], owned_by: [] }, { appid: 367520, title: 'Hollow Knight', wanted_by: [], owned_by: ['Primo'] }];
+const DEMO_COMMON: CommonGame[] = [
+  { appid: 1172620, title: 'Sea of Thieves', wanted_by: ['Yan'], owned_by: ['Titibson'] },
+  { appid: 271590, title: 'Grand Theft Auto V Enhanced', wanted_by: [], owned_by: ['Titibson'] },
+  { appid: 3357650, title: 'PRAGMATA', wanted_by: ['Yan'], owned_by: [], ...PRAGMATA },
+  { appid: 2215200, title: 'LEGO® Batman™: Legacy of the Dark Knight', wanted_by: ['Titibson', 'Yan'], owned_by: [], ...LEGO }
+];
 
 /** Os jogos são da conta de quem entrou: vendo outra pessoa, nada aparece (a sessão ainda é a do dono). */
 function useGamesQuery<T>(key: string, rpc: string, demo: T) {

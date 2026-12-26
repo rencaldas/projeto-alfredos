@@ -5,13 +5,13 @@ import {
 } from '../lib/model';
 import { Link } from 'react-router';
 import { useSetState } from '../lib/data';
-import { APPLICATIONS_PATH } from '../lib/routes';
+import { APPLICATIONS_PATH, LIBRARY_PATH } from '../lib/routes';
 import { useViewing } from '../lib/assist';
 import { useViewOnly } from './Assist';
 import { DashEmpty, Icon, TileContent, useToast } from './ui';
 import { Carousel, revealInCarousel } from './Carousel';
 import { Detail } from './Detail';
-import { ClaimButton, CommonShelf, LibraryShelf } from './Games';
+import { ClaimButton } from './Games';
 import { VotePill, VoteReasonPanel, useVote, type VoteHandler } from './Vote';
 import { swipeEntering } from '../lib/swipeNav';
 
@@ -25,7 +25,7 @@ interface InboxProps {
 
 const TOAST_TEXT: Record<StateField, [string, string]> = {
   read: ['Marcada como lida', 'Marcada como não lida'],
-  saved: ['Mensagem salva', 'Removida dos salvos']
+  saved: ['Salva para mais tarde', 'Tirada de Mais tarde']
 };
 
 const pageTop = (el: HTMLElement | null) => { let y = 0; for (let node = el; node; node = node.offsetParent as HTMLElement | null) y += node.offsetTop; return y; };
@@ -61,8 +61,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
   const historicalLowPromotions = freshPromotions.filter((m) => m.p.historical_low === true);
   // Na tela do Gamer, sem busca nem filtro, as vitrines de jogos aparecem mesmo vazias e dizem que não há nada.
   const showEmptyGames = category === 'game' && filter === 'all' && !query.trim();
-  // Biblioteca e jogos em comum são da conta de quem entrou: vendo outra pessoa, ficam de fora.
-  const showLibrary = showEmptyGames && !viewing;
   const byId = (id: string) => messages.find((m) => m.id === id);
 
   useEffect(() => { const t = window.setTimeout(() => setAnimate(false), 900); return () => window.clearTimeout(t); }, []);
@@ -180,7 +178,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
 
   const resetView = () => { setChosen(new Set()); setOpen(null); resetSpacer(); };
   const unread = visible.filter((m) => !m.read).length;
-  const baseTitle = category === 'all' ? 'Caixa de entrada' : category === 'saved' ? 'Mensagens salvas' : `Alfredo ${LABELS[category]}`;
+  const baseTitle = category === 'all' ? 'Caixa de entrada' : category === 'saved' ? 'Para mais tarde' : `Alfredo ${LABELS[category]}`;
   const title = bot ? `${baseTitle} · ${LABELS[bot]}` : baseTitle;
   const allVisibleChosen = visible.length > 0 && visible.every((m) => chosen.has(m.id));
   let index = 0;
@@ -277,6 +275,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
       <div className="inbox-head">
         <h1>{title}</h1>
         {category === 'job' && <Link className="filter-btn apps-link" to={APPLICATIONS_PATH}>Painel de candidaturas</Link>}
+        {category === 'game' && !viewing && <Link className="filter-btn apps-link" to={LIBRARY_PATH}>Minha biblioteca</Link>}
         <span className="inbox-count">
           {`${plural(visible.length, 'mensagem', 'mensagens')} · ${plural(unread, 'nova', 'novas')}`}
         </span>
@@ -295,7 +294,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
           </button>
         </div>
         <div className="filter-row" aria-label="Filtros de mensagens">
-          {([['all', 'Todas'], ['unread', 'Não lidas'], ['saved', 'Salvas']] as const).map(([key, label]) => (
+          {([['all', 'Todas'], ['unread', 'Não lidas'], ['saved', 'Mais tarde']] as const).map(([key, label]) => (
             <button key={key} className={`filter-btn${filter === key ? ' active' : ''}`} type="button" onClick={() => { setFilter(key); resetView(); }}>{label}</button>
           ))}
           <button className="toolbar-btn select-btn" type="button" aria-pressed={selectMode} onClick={() => { setSelectMode(!selectMode); resetView(); }}>
@@ -312,7 +311,7 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
           <span className="bulk-spacer" />
           <button type="button" disabled={!chosen.size} onClick={() => applyBulk('read')}>Marcar lidas</button>
           <button type="button" disabled={!chosen.size} onClick={() => applyBulk('unread')}>Marcar não lidas</button>
-          <button type="button" disabled={!chosen.size} onClick={() => applyBulk('save')}>{chosen.size > 0 && [...chosen].every((id) => byId(id)?.saved) ? 'Remover salvos' : 'Salvar'}</button>
+          <button type="button" disabled={!chosen.size} onClick={() => applyBulk('save')}>{chosen.size > 0 && [...chosen].every((id) => byId(id)?.saved) ? 'Tirar de Mais tarde' : 'Mais tarde'}</button>
           <button type="button" onClick={() => setChosen(new Set())}>Limpar</button>
         </div>
       )}
@@ -323,7 +322,6 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
               showEmptyGames ? { title: 'Nenhum jogo da sua lista em promoção', text: 'Quando um jogo da sua lista de desejos da Steam entrar em promoção em qualquer loja, ele aparece aqui.' } : undefined)}
             {shelf('Jogos grátis', free, false, 'free-shelf carousel-shelf', 'Jogos de graça por tempo limitado na Epic, na Steam e na GOG',
               showEmptyGames ? { title: 'Nenhum jogo grátis agora', text: 'O Alfredo Gamer procura a cada 30 minutos. Quando achar um jogo de graça, ele aparece aqui.' } : undefined)}
-            {showLibrary && <CommonShelf messages={messages} />}
             {category === 'game' && (
               <>
                 {shelf('Mais populares', popularPromotions, false, 'carousel-shelf popular-shelf', 'Ordenadas pelo número de avaliações na Steam')}
@@ -345,13 +343,12 @@ export function Inbox({ category, bot = null, messages, initialFilter = 'all', i
             {category !== 'game' && shelf('Novas', fresh, false)}
             {shelf(category === 'game' ? 'Promoções já lidas' : 'Já lidas', seen, true, category === 'game' ? 'carousel-shelf' : '')}
             {shelf(category === 'job' ? 'Vagas encerradas' : category === 'game' ? 'Ofertas encerradas' : 'Encerradas', ended, true, category === 'game' ? 'ended-shelf carousel-shelf' : 'ended-shelf')}
-            {showLibrary && <LibraryShelf />}
           </>
         ) : (
           <div className="empty">
-            <Icon name={category === 'saved' ? 'i-bookmark' : 'i-search'} />
-            <h3>{category === 'saved' && !query.trim() ? 'Nada salvo ainda' : 'Nada por aqui'}</h3>
-            <p>{category === 'saved' && !query.trim() ? 'Use Salvar em uma mensagem para guardá-la aqui.' : 'Tente outra busca ou filtro.'}</p>
+            <Icon name={category === 'saved' ? 'saved' : 'i-search'} />
+            <h3>{category === 'saved' && !query.trim() ? 'Nada para mais tarde' : 'Nada por aqui'}</h3>
+            <p>{category === 'saved' && !query.trim() ? 'Abra uma mensagem e toque em Salvar para mais tarde: ela fica aqui até você voltar a ela.' : 'Tente outra busca ou filtro.'}</p>
           </div>
         )}
       </div>
