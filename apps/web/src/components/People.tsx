@@ -218,9 +218,22 @@ function LinkCard({ link, onClose }: { link: PersonLink; onClose: () => void }) 
 }
 
 const DATE = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const TIME = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const dayKey = (date: Date) => date.toDateString();
+
+/** O mais recente entre a última renovação de sessão e o último login com senha. */
+const lastAccess = (person: Person) => {
+  const times = [person.last_seen_at, person.last_sign_in_at].filter(Boolean).map((value) => new Date(value as string).getTime());
+  return times.length ? new Date(Math.max(...times)) : null;
+};
+
 const statusOf = (person: Person) => {
-  if (person.last_sign_in_at) return `Última entrada em ${DATE.format(new Date(person.last_sign_in_at))}`;
-  return person.confirmed ? 'Ainda não entrou' : 'Convite pendente';
+  const seen = lastAccess(person);
+  if (!seen) return person.confirmed ? 'Ainda não entrou' : 'Convite pendente';
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const day = dayKey(seen) === dayKey(today) ? 'hoje' : dayKey(seen) === dayKey(yesterday) ? 'ontem' : `em ${DATE.format(seen)}`;
+  return `Último acesso ${day} às ${TIME.format(seen)}`;
 };
 
 export function People({ onView }: { onView: (person: Person) => void }) {

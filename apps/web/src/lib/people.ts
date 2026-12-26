@@ -12,6 +12,8 @@ export interface Person {
   name: string;
   confirmed: boolean;
   last_sign_in_at: string | null;
+  /** Última renovação da sessão: muda sempre que a pessoa abre o app, ao contrário de last_sign_in_at. */
+  last_seen_at?: string | null;
   access: PersonAccess;
 }
 
