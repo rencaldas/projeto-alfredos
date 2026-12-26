@@ -70,6 +70,17 @@ export function createStateStore(bot, { env = process.env, fetchImpl = fetch, dr
       return true;
     },
 
+    /** Troca uma vitrine inteira (jogos para jogar com amigos), igual para todas as contas. */
+    async putCatalog(name, games) {
+      if (dryRun || !remote?.putCatalog) return false;
+      try {
+        await remote.putCatalog(name, games);
+      } catch (error) {
+        throw new Error(`[vitrines] não consegui gravar "${name}": ${describe(error)}`);
+      }
+      return true;
+    },
+
     async save(name, value) {
       if (dryRun || !remote) return false;
       try {
@@ -92,6 +103,8 @@ export function memoryStore(initial = {}) {
     games: new Map(),
     library: async () => [],
     async putGames(list, games) { this.games.set(list, structuredClone(games)); return true; },
+    catalogs: new Map(),
+    async putCatalog(name, games) { this.catalogs.set(name, structuredClone(games)); return true; },
     save: async (name, value) => { data.set(name, structuredClone(value)); return true; }
   };
 }

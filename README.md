@@ -235,6 +235,17 @@ Com a variável `STEAM_PERFIL` preenchida, o Gamer lê a sua lista de desejos da
 4. Quando o preço muda, a loja mais barata muda ou a promoção acaba, a mensagem antiga é encerrada e, se ainda houver promoção, sai uma nova com o preço atual. Até 10 novas por execução.
 5. Os jogos da lista de desejos não aparecem de novo nas promoções gerais.
 
+### Para jogar com amigos
+
+Vitrines de jogos cooperativos em promoção, para achar o que jogar com a turma. Elas não são mensagens: não contam como não lidas, não entram no sino e não mandam notificação.
+
+1. A busca da loja Steam traz os jogos com cooperativo online e com cooperativo na mesma tela que estão em promoção ou entre os mais vendidos. É a página de busca da loja, não uma API oficial: se ela mudar, a vitrine guardada continua e o log avisa.
+2. A Steam (`IStoreBrowseService/GetItems`, sem chave) diz a avaliação, o modo de jogar e as marcas de cada jogo. Só passam jogos com **1.000 análises ou mais** e **80% ou mais positivas**.
+3. Com o `ITAD_API_KEY`, o IsThereAnyDeal traz as promoções de todas as lojas, a partir de 20% de desconto. Sem a chave, ou se ele falhar, vale o preço da Steam.
+4. Até 150 jogos vão para a tabela `game_catalog`, trocada inteira a cada execução. A lista é a mesma para todas as contas, e o app marca os jogos que você já tem.
+
+Na tela do Gamer ficam as vitrines **Para jogar com amigos** e **No mesmo sofá**. O botão **Jogar com amigos** abre a tela completa, com busca, preço máximo, ordem, filtros e uma vitrine por estilo (terror, sobrevivência, RPG e outros). **Só um precisa comprar** reúne os jogos de mesma tela com Remote Play Together, em que o dono do jogo convida os amigos pela internet. `DEALS_ENABLED=false` desliga também estas vitrines.
+
 ### Minha biblioteca
 
 O Gamer não avisa jogo grátis nem promoção de jogo que você já tem.

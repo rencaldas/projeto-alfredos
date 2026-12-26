@@ -6,6 +6,7 @@ import { loadAppState, saveAppState, syncGamesToApp } from './gamer-inbox.mjs';
 import { fetchJson, loadDealsState, rulesFromEnv, saveDealsState, syncDeals } from './game-deals.mjs';
 import { rejectedTitles } from './opinioes.mjs';
 import { fetchText, fetchWishlist, loadWishlistState, postJson, resolveSteamId, saveWishlistState, syncWishlist } from './wishlist.mjs';
+import { syncCoop } from './vitrines.mjs';
 import { sharedCounts, syncLibrary, withArt } from './biblioteca.mjs';
 
 const DEFAULT_GAMERPOWER_URL = 'https://www.gamerpower.com/api/filter?platform=epic-games-store.steam.gog&type=game';
@@ -37,6 +38,16 @@ for (const item of accounts) {
   }
 }
 const sharedWith = sharedCounts(accounts.map((item) => item.wishlist?.appids ?? []));
+
+// As vitrines de jogos para jogar com amigos são iguais para todo mundo. Uma falha aqui não para o resto.
+if (dealsOn) {
+  try {
+    const coop = await syncCoop({ store: createStateStore('gamer'), itadKey, getJson: fetchJson, postJson });
+    console.log(`[vitrines] ${coop.found} jogo(s) cooperativo(s) bem avaliado(s), ${coop.saved} em promoção na vitrine.`);
+  } catch (error) {
+    console.warn(`[vitrines] não foi possível atualizar: ${error.message}`);
+  }
+}
 
 await runForAccounts({ owner: accounts[0], others: async () => accounts.slice(1), run: runAccount });
 

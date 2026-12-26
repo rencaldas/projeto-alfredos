@@ -2,7 +2,7 @@ import { MAX_GAMES, STEAM_ART } from '../supabase/functions/_shared/contract.mjs
 import { titleKey } from './opinioes.mjs';
 
 const OWNED_URL = 'https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/';
-const ITEMS_URL = 'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/';
+export const ITEMS_URL = 'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/';
 /** Jogos por pergunta à Steam, e o máximo por lista em cada rodada (os primeiros: mais jogados ou o topo da lista). */
 const ART_BATCH = 200;
 const ART_LIMIT = 1000;
