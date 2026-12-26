@@ -5,7 +5,7 @@ import { validateRequest } from '../supabase/functions/_shared/contract.mjs';
 import { handleIngest } from '../supabase/functions/_shared/ingest-core.mjs';
 import { signBody } from '../supabase/functions/_shared/signature.mjs';
 import { memoryStore } from '../scripts/state-store.mjs';
-import { COOP_RULES, parseCoopItems, parseSearch, stylesFrom, syncCoop } from '../scripts/vitrines.mjs';
+import { COOP_RULES, DLC_RULES, parseCoopItems, parseDlcItems, parseSearch, stylesFrom, syncCoop, syncDlc } from '../scripts/vitrines.mjs';
 
 const COVER = 'a07a9a6c0c9c1225f5b260b4f29fe40e6f099f6b/header.jpg';
 const quiet = { warn: () => {} };
@@ -103,10 +103,52 @@ test('vitrine: sem o ITAD vale a Steam; com a busca fora do ar, a vitrine guarda
 
 const GAME = { appid: 1, title: 'Jogo', modes: ['online'], styles: [], rating: 90, reviews: 2000, price_cents: 999, offers: [{ store: 'Steam', price: 'R$ 9,99', discount: 50, url: 'https://store.steampowered.com/app/1/' }] };
 
+const dlc = (appid, parent, over = {}) => item(appid, {
+  name: `DLC ${appid}`, type: 4, related_items: { parent_appid: parent }, categories: {},
+  reviews: { summary_filtered: { review_count: 100 + appid, percent_positive: 75 } }, ...over
+});
+
+test('DLCs: só DLC de verdade, com o jogo dela e avaliação boa', () => {
+  const found = parseDlcItems(page(
+    dlc(1, 900),
+    dlc(2, 900, { type: 0 }),
+    dlc(3, undefined),
+    dlc(4, 900, { name: 'Jogo Soundtrack' }),
+    dlc(5, 900, { reviews: { summary_filtered: { review_count: 49, percent_positive: 99 } } }),
+    dlc(6, 900, { content_descriptorids: [4] })
+  ));
+  assert.deepEqual(found.map((entry) => [entry.appid, entry.parent.appid]), [[1, 900]]);
+});
+
+test('vitrine de DLCs: põe o nome do jogo, limita as de cada jogo e não encosta na de co-op', async () => {
+  const store = memoryStore();
+  const items = [dlc(1, 900), dlc(2, 900), dlc(3, 900), dlc(4, 901), dlc(5, 902)];
+  const names = [{ appid: 900, name: 'Jogo A' }, { appid: 901, name: 'Jogo B' }];
+  const searches = [];
+  const { postJson } = apis({ items });
+  const result = await syncDlc({
+    store, rules: { ...DLC_RULES, minGames: 1, maxPerGame: 2 }, log: quiet, postJson,
+    getJson: async (url) => {
+      if (url.includes('/search/results/')) { searches.push(url); return search(1, 2, 3, 4, 5); }
+      return decodeURIComponent(url).includes('"appid":900') ? page(...names) : page(...items);
+    }
+  });
+  assert.equal(result.saved, 3);
+  const saved = store.catalogs.get('dlc');
+  assert.deepEqual(saved.map((entry) => [entry.appid, entry.parent.title]), [[4, 'Jogo B'], [3, 'Jogo A'], [2, 'Jogo A']], 'a 5 fica fora: a Steam não disse o nome do jogo');
+  assert.equal(store.catalogs.has('coop'), false);
+  assert.ok(searches.every((url) => url.includes('category1=21')) && searches.some((url) => url.includes('start=100')));
+  const request = validateRequest({ op: 'catalog_put', name: 'dlc', games: saved });
+  assert.equal(request.ok, true, JSON.stringify(request.errors));
+});
+
 test('contrato: catalog_put recusa vitrine, modo, link e jogo sem oferta', () => {
   const put = (game, name = 'coop') => validateRequest({ op: 'catalog_put', name, games: [game] }).ok;
   assert.equal(put(GAME), true);
   assert.equal(put(GAME, 'outra'), false);
+  assert.equal(put({ ...GAME, parent: { appid: 2, title: 'Jogo' } }, 'dlc'), true);
+  assert.equal(put(GAME, 'dlc'), false, 'DLC sem jogo');
+  assert.equal(put({ ...GAME, parent: { appid: 2, title: 'Jogo' } }), false, 'jogo com jogo-base');
   assert.equal(put({ ...GAME, modes: ['lan'] }), false);
   assert.equal(put({ ...GAME, offers: [] }), false);
   assert.equal(put({ ...GAME, offers: [{ ...GAME.offers[0], url: 'javascript:alert(1)' }] }), false);
