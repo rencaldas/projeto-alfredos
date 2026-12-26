@@ -1,7 +1,11 @@
-import { MAX_GAMES } from '../supabase/functions/_shared/contract.mjs';
+import { MAX_GAMES, STEAM_ART } from '../supabase/functions/_shared/contract.mjs';
 import { titleKey } from './opinioes.mjs';
 
 const OWNED_URL = 'https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/';
+const ITEMS_URL = 'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/';
+/** Jogos por pergunta à Steam, e o máximo por lista em cada rodada (os primeiros: mais jogados ou o topo da lista). */
+const ART_BATCH = 200;
+const ART_LIMIT = 1000;
 
 const clean = (value, max) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
@@ -23,6 +27,52 @@ export function parseOwnedGames(payload) {
     })
     .sort((a, b) => b.minutes - a.minutes || a.appid - b.appid)
     .slice(0, MAX_GAMES);
+}
+
+/**
+ * O final do endereço da arte de cada jogo, só quando ele tem código (jogos de 2024 em diante).
+ * Os outros funcionam no endereço antigo, montado pelo app, e não precisam ser gravados.
+ */
+export function parseSteamArt(payload) {
+  const art = new Map();
+  const items = Array.isArray(payload?.response?.store_items) ? payload.response.store_items : [];
+  const pick = (value) => {
+    const path = typeof value === 'string' ? value.split('?')[0] : '';
+    return path.includes('/') && STEAM_ART.test(path) ? path : undefined;
+  };
+  for (const item of items) {
+    const appid = Number(item?.appid ?? item?.id);
+    if (!Number.isInteger(appid) || appid <= 0) continue;
+    const cover = pick(item?.assets?.header);
+    const poster = pick(item?.assets?.library_capsule);
+    if (cover || poster) art.set(appid, { ...(cover && { cover }), ...(poster && { poster }) });
+  }
+  return art;
+}
+
+/** Pergunta à Steam a arte dos jogos, em lotes. Não precisa de chave. Lote que falha só fica sem capa nesta rodada. */
+export async function fetchSteamArt(appids, getJson, log = console) {
+  const art = new Map();
+  const list = [...new Set(appids.map(Number).filter((appid) => Number.isInteger(appid) && appid > 0))].slice(0, ART_LIMIT);
+  for (let start = 0; start < list.length; start += ART_BATCH) {
+    const input = {
+      ids: list.slice(start, start + ART_BATCH).map((appid) => ({ appid })),
+      context: { language: 'brazilian', country_code: 'BR' },
+      data_request: { include_assets: true }
+    };
+    try {
+      for (const [appid, found] of parseSteamArt(await getJson(`${ITEMS_URL}?input_json=${encodeURIComponent(JSON.stringify(input))}`))) art.set(appid, found);
+    } catch (error) {
+      log.warn(`[capas] a Steam não mandou a arte de alguns jogos: ${error.message}`);
+    }
+  }
+  return art;
+}
+
+/** Junta a arte aos jogos antes de gravar a lista. */
+export async function withArt(games, getJson, log = console) {
+  const art = await fetchSteamArt(games.map((game) => game.appid), getJson, log);
+  return games.map((game) => ({ ...game, ...art.get(Number(game.appid)) }));
 }
 
 /** A chave vai na URL, como a Steam pede: por isso o erro só mostra o domínio (ver fetchJson). */
@@ -52,7 +102,7 @@ export async function syncLibrary({ store, steamid = '', key = '', getJson, log 
   if (key && steamid) {
     try {
       steam = await fetchOwnedGames(steamid, key, getJson);
-      if (steam.length) await store.putGames('library', steam);
+      if (steam.length) await store.putGames('library', await withArt(steam, getJson, log));
       else log.warn('[biblioteca] a Steam não mandou os jogos: deixe "Detalhes dos jogos" público no perfil.');
     } catch (error) {
       log.warn(`[biblioteca] não consegui atualizar pela Steam: ${error.message}`);

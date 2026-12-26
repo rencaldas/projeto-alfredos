@@ -6,7 +6,7 @@ import { loadAppState, saveAppState, syncGamesToApp } from './gamer-inbox.mjs';
 import { fetchJson, loadDealsState, rulesFromEnv, saveDealsState, syncDeals } from './game-deals.mjs';
 import { rejectedTitles } from './opinioes.mjs';
 import { fetchText, fetchWishlist, loadWishlistState, postJson, resolveSteamId, saveWishlistState, syncWishlist } from './wishlist.mjs';
-import { sharedCounts, syncLibrary } from './biblioteca.mjs';
+import { sharedCounts, syncLibrary, withArt } from './biblioteca.mjs';
 
 const DEFAULT_GAMERPOWER_URL = 'https://www.gamerpower.com/api/filter?platform=epic-games-store.steam.gog&type=game';
 const LEGACY_APP_STATE = '.github/state/games-app.json';
@@ -83,7 +83,7 @@ async function sync({ inbox, store, steamProfile, legacy, prefetched, wishlistEr
       if (wishlistError) throw wishlistError;
       wishlist = await syncWishlist({
         inbox, state: wishlistState, profile: steamProfile, itadKey, getJson: fetchJson, getText: fetchText, postJson,
-        prefetched, sharedWith, saveList: (games) => store.putGames('wishlist', games)
+        prefetched, sharedWith, saveList: async (games) => store.putGames('wishlist', await withArt(games, fetchJson))
       });
     } catch (error) {
       console.warn(`[lista de desejos] não foi possível atualizar: ${error.message}`);

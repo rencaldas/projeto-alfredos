@@ -751,12 +751,32 @@ test('jogos em comum: mostra quem também quer ou já tem, só com o nome e só 
 
   const fromA = await as(db, 'authenticated', USER_A, () => db.query('select public.games_in_common() as games'));
   assert.deepEqual(fromA.rows[0].games, [
-    { appid: 10, title: 'Jogo 10', wanted_by: ['Primo'], owned_by: [] },
-    { appid: 20, title: 'Jogo 20', wanted_by: [], owned_by: ['Primo'] }
+    { appid: 10, title: 'Jogo 10', cover: '', poster: '', wanted_by: ['Primo'], owned_by: [] },
+    { appid: 20, title: 'Jogo 20', cover: '', poster: '', wanted_by: [], owned_by: ['Primo'] }
   ]);
 
   const fromB = await as(db, 'authenticated', USER_B, () => db.query('select public.games_in_common() as games'));
-  assert.deepEqual(fromB.rows[0].games, [{ appid: 10, title: 'Jogo 10', wanted_by: ['Alguém'], owned_by: [] }]);
+  assert.deepEqual(fromB.rows[0].games, [{ appid: 10, title: 'Jogo 10', cover: '', poster: '', wanted_by: ['Alguém'], owned_by: [] }]);
 
   await assert.rejects(as(db, 'anon', null, () => db.query('select public.games_in_common()')), /permission denied/);
+});
+
+const COVER = 'a07a9a6c0c9c1225f5b260b4f29fe40e6f099f6b/header.jpg';
+const POSTER = 'f40c725261e949ef758d80bb067d09794635927e/library_capsule.jpg';
+
+test('jogos: a capa com código é gravada, não some numa rodada sem ela e endereço de fora é ignorado', async () => {
+  const db = await freshDatabase();
+  const put = (owner, list, games) => db.query(`select public.replace_steam_games($1, $2, $3::jsonb)`, [owner, list, JSON.stringify(games)]);
+  await as(db, 'service_role', null, async () => {
+    await put(USER_A, 'library', [{ appid: 1, title: 'Novo', minutes: 60, cover: COVER, poster: POSTER }, { appid: 2, title: 'Fora', cover: 'https://evil.example/x.jpg' }]);
+    await put(USER_A, 'library', [{ appid: 1, title: 'Novo', minutes: 90 }, { appid: 2, title: 'Fora' }]);
+    await put(USER_A, 'wishlist', [{ appid: 7, cover: COVER }]);
+    await put(USER_B, 'wishlist', [{ appid: 7, title: 'Em comum' }]);
+  });
+  const library = await as(db, 'authenticated', USER_A, () => db.query('select public.my_library() as games'));
+  assert.deepEqual(library.rows[0].games.map((game) => [game.appid, game.minutes, game.cover, game.poster]), [[1, 90, COVER, POSTER], [2, 0, '', '']]);
+  const common = await as(db, 'authenticated', USER_B, () => db.query('select public.games_in_common() as games'));
+  assert.equal(common.rows[0].games[0].cover, COVER, 'quem não tem a capa usa a de outra pessoa da conta');
+  await assert.rejects(as(db, 'service_role', null, () => db.query(
+    `insert into public.game_lists (owner_id, list, game_key, source, cover) values ($1, 'library', 'title:x', 'resgate', '../x.jpg')`, [USER_A])), /check constraint/);
 });

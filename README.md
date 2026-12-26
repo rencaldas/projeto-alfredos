@@ -242,6 +242,7 @@ O Gamer não avisa jogo grátis nem promoção de jogo que você já tem.
 - **Jogos da Steam:** com o secret `STEAM_API_KEY`, o Gamer lê a sua biblioteca da Steam a cada execução (`IPlayerService/GetOwnedGames`, com as horas jogadas). O perfil precisa estar com **Detalhes dos jogos** público. Se a Steam mandar a lista vazia (perfil privado ou fora do ar), a biblioteca guardada não é apagada.
 - **Jogos resgatados:** nos cards de jogo grátis, o botão **Resgatei** põe o jogo na biblioteca (de qualquer loja: Epic, GOG, Steam) e marca a mensagem como lida. Tocar de novo tira.
 - Na tela do Gamer, a vitrine **Minha biblioteca** mostra quantos jogos e quantas horas, os mais jogados e a lista completa com busca. Os resgatados podem ser tirados de lá.
+- **Capas:** jogos lançados de 2024 em diante só têm a arte da Steam num endereço com código. O Gamer pergunta esse endereço à Steam (`IStoreBrowseService/GetItems`, sem chave, até 200 jogos por pergunta) e grava só o final dele junto com o jogo; os outros jogos usam o endereço antigo.
 - O jogo da biblioteca conta como recusado: não chega de novo como grátis nem nas promoções. A comparação é pelo appid da Steam e pelo nome do jogo.
 
 Para criar a chave da Steam: entre em [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) com a sua conta, registre um domínio qualquer (por exemplo `alfredos-caixa.pages.dev`) e copie a chave para o secret `STEAM_API_KEY` do repositório. A mesma chave serve para a biblioteca de todas as contas. Ela vai só na chamada à API da Steam e nunca aparece no log.

@@ -360,11 +360,29 @@ const runSchema = object({
 const ACCOUNT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const ACCOUNT_OPS = ['publish', 'expire', 'run', 'state_get', 'state_put', 'feedback_get', 'games_put', 'games_get'];
 
+/** Final do endereço da arte na Steam ("<código>/header.jpg"), sem domínio: o app monta o resto. */
+export const STEAM_ART = /^([0-9a-f]{40}\/)?[A-Za-z0-9_]{1,60}\.(jpg|jpeg|png|webp)$/;
+
+function steamArt() {
+  const validator = (value, path, errors) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value !== 'string' || !STEAM_ART.test(value)) {
+      errors.push(`${path}: arte da Steam inválida`);
+      return undefined;
+    }
+    return value;
+  };
+  validator.required = false;
+  return validator;
+}
+
 const steamGame = object({
   appid: integer(1, 2_147_483_647, { required: true }),
   title: text(200),
   minutes: count(),
-  last_played_at: isoDate()
+  last_played_at: isoDate(),
+  cover: steamArt(),
+  poster: steamArt()
 }, { required: true });
 
 /** `account` diz em nome de quem o bot está rodando. Sem ele, vale a conta do dono. */

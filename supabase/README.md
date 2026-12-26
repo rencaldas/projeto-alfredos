@@ -19,6 +19,7 @@ Backend da caixa de entrada: banco com RLS, a função `ingest`, que recebe as m
 | `migrations/20261216220000_ver_como_pessoa.sql` | `member_view`, só para `service_role`: devolve os Alfredos, as mensagens e as execuções como a pessoa vê, sem gravar nada. |
 | `migrations/20261217120000_biblioteca_e_lista_comum.sql` | Tabela `game_lists` com a biblioteca e a lista de desejos da Steam de cada conta e os jogos resgatados no app (RLS por dono: a pessoa lê os dela e só cria e apaga os resgatados). `replace_steam_games` e `bot_library`, só para `service_role`; `claim_game`, `my_library` e `games_in_common` para o app. `games_in_common` devolve só o nome de quem também quer ou já tem cada jogo da sua lista. |
 | `migrations/20261218120000_seguranca.sql` | Correções da auditoria de dezembro de 2026: só a `service_role` grava em `bot_access`; `revoke_other_devices`, que o app chama ao trocar a senha; `sign_out_member`, só para `service_role`, usada ao trocar o e-mail de alguém; e o limite de posts do LinkedIn com trava. |
+| `migrations/20261219120000_capas_dos_jogos.sql` | Colunas `cover` e `poster` em `game_lists`: o final do endereço da arte da Steam com código (jogos de 2024 em diante). `replace_steam_games` grava sem apagar a capa que já estava; `my_library` e `games_in_common` devolvem as capas. |
 | `functions/_shared/` | Contrato das mensagens, assinatura HMAC, núcleo da ingestão, push pelo FCM v1 e núcleos de `device` e `dismiss`. Não dependem de Deno e são testados no Node. |
 | `functions/ingest/` | Recebe `publish`, `expire`, `run`, `state_get`, `state_put`, `feedback_get`, `accounts_get`, `games_put` e `games_get` dos bots, com `account` opcional para gravar na conta de quem está em `bot_accounts` (o estado pode ter até 768 KB; as mensagens, até 64 KB), grava pelo `supabase-js`, manda o push das mensagens novas, avisa falhas no canal "Saúde dos bots" e chama a limpeza ao fim de cada execução bem-sucedida. |
 | `functions/device/` | Chamada pelo Android direto da notificação, com o token e a chave do aparelho: `preview` devolve o texto completo e `state` marca como lida ou salva. |
@@ -137,6 +138,14 @@ Os passos 1 e 2 vêm **antes do merge**: os bots rodam o código da `main`, e a 
 4. Opcional: criar o secret `STEAM_API_KEY` no GitHub para o Gamer trazer a biblioteca da Steam.
 
 Sem a migração, o Gamer segue avisando tudo: ler a biblioteca falha só com um aviso no log, e gravar a lista de desejos derruba só a parte da lista de desejos daquela execução.
+
+### Ordem para publicar as capas dos jogos
+
+Igual à da biblioteca: os passos 1 e 2 vêm **antes do merge**, porque a `ingest` antiga recusa os campos `cover` e `poster` e a lista não seria gravada.
+
+1. Aplicar `20261219120000_capas_dos_jogos.sql`.
+2. Publicar a função `ingest`.
+3. Fazer o merge e publicar o site. As capas aparecem a partir da próxima execução do Gamer.
 
 ### Links de convite e de senha
 
