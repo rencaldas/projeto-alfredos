@@ -118,6 +118,11 @@ const db = {
     if (error) throw error;
     return data as number;
   },
+  async putCatalog(name: string, games: Record<string, unknown>[]) {
+    const { error } = await supabase.from('game_catalog')
+      .upsert({ name, games, updated_at: new Date().toISOString() }, { onConflict: 'name' });
+    if (error) throw error;
+  },
   async getLibrary(owner: string) {
     const { data, error } = await supabase.rpc('bot_library', { p_owner: owner });
     if (error) throw error;
