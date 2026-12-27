@@ -11,6 +11,7 @@ import { BotArtwork, Badge, DashEmpty, FeatureCardContent, GameCover, Icon, Pric
 import { Carousel } from './Carousel';
 import { MessageLink } from './MessageLink';
 import { ApplicationsSummary } from './Applications';
+import { TutorCard } from './Tutor';
 
 function FocusCard({ focus }: { focus?: Msg }) {
   if (!focus) {
@@ -76,7 +77,7 @@ function ShelfSection({ shelf, messages, flag }: { shelf: DashShelf; messages: M
   );
 }
 
-export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; runs: BotRun[]; allowedBots: BotKey[] }) {
+export function Dashboard({ messages, runs, allowedBots, tutor = false }: { messages: Msg[]; runs: BotRun[]; allowedBots: BotKey[]; tutor?: boolean }) {
   const navigate = useNavigate();
   const gamerOnly = isGamerOnly(allowedBots);
   const data = dashboardData(messages, undefined, gamerOnly);
@@ -206,7 +207,7 @@ export function Dashboard({ messages, runs, allowedBots }: { messages: Msg[]; ru
     <div className={`dashboard${appLayout ? ' is-native' : ''}`}>
       {DASH_SECTIONS
         .filter((key) => (key !== 'wishlist' || allowedBots.includes('game')) && (key !== 'applications' || allowedBots.includes('job')))
-        .map((key) => <Fragment key={key}>{sections[key]}</Fragment>)}
+        .map((key) => <Fragment key={key}>{sections[key]}{tutor && key === 'focus' && <TutorCard />}</Fragment>)}
     </div>
   );
 }

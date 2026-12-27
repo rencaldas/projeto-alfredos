@@ -26,6 +26,7 @@ import { People } from './components/People';
 import { Library } from './components/Library';
 import { Coop } from './components/Coop';
 import { Dlcs } from './components/Dlcs';
+import { Tutor } from './components/Tutor';
 import { Icon, OfflineBanner, Skeleton, useConfirm } from './components/ui';
 import { clearSnapshots, offlineText, setOfflineUser, useOnline } from './lib/offline';
 
@@ -42,7 +43,7 @@ function useTheme(): [Theme, () => void] {
   return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))];
 }
 
-type Place = Category | 'settings' | 'applications' | 'profile' | 'people' | 'library' | 'coop' | 'dlc';
+type Place = Category | 'settings' | 'applications' | 'profile' | 'people' | 'library' | 'coop' | 'dlc' | 'tutor';
 
 type OnView = (person: Person) => void;
 
@@ -73,6 +74,8 @@ function Screen({ category, access, onView }: { category: Place | 'message'; acc
       onWidgetsChanged={() => { if (inboxReady) pushWidgets(inbox.messages, access.bots, bell); }} />;
   } else if (resolved === 'people') {
     content = onView ? <People onView={onView} /> : null;
+  } else if (resolved === 'tutor') {
+    content = <Tutor />;
   } else if (inbox.isPending) {
     content = <Skeleton label="Buscando suas mensagens…" />;
   } else if (inbox.isError && !inbox.data) {
@@ -94,7 +97,7 @@ function Screen({ category, access, onView }: { category: Place | 'message'; acc
   } else if (resolved === 'dlc') {
     content = <Dlcs />;
   } else if (resolved === 'dashboard') {
-    content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} allowedBots={access.bots} />;
+    content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} allowedBots={access.bots} tutor={access.isOwner} />;
   } else {
     content = (
       <Inbox key={location.pathname + location.search} category={resolved} bot={listBot} messages={inbox.messages}
@@ -156,6 +159,11 @@ function AppRoutes({ access, onView }: { access: BotAccess; onView?: OnView }) {
       <Route path="/dlcs" element={access.bots.includes('game') && !viewing
         ? <Screen category="dlc" access={access} />
         : <Navigate to="/" replace />} />
+      {['/tutor', '/tutor/:jogo'].map((path) => (
+        <Route key={path} path={path} element={access.isOwner
+          ? <Screen category="tutor" access={access} />
+          : <Navigate to="/" replace />} />
+      ))}
       <Route path="/perfil" element={access.isOwner
         ? <Screen category="profile" access={access} />
         : <Navigate to="/" replace />} />
