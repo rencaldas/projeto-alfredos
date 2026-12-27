@@ -18,7 +18,8 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>, enabled = tr
     let working = false;
 
     const start = (event: TouchEvent) => {
-      if (working || event.touches.length !== 1 || window.scrollY > 0 || document.querySelector('dialog[open]')) return;
+      if (working || event.touches.length !== 1 || window.scrollY > 0 || document.querySelector('dialog[open]')
+        || (event.target instanceof Element && event.target.closest('.no-pull'))) return;
       startX = event.touches[0].clientX;
       startY = event.touches[0].clientY;
       distance = 0;

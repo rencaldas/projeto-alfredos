@@ -5,7 +5,7 @@ import { BOT_KEYS, LABELS, TAGLINES, plural, unreadCount, type BotKey, type Cate
 import { appLayout, isNative, tapFeedback } from '../lib/native';
 import { PULL_AT, usePullToRefresh } from '../lib/pull';
 import { useProfile } from '../lib/profileData';
-import { LIBRARY_PATH, PEOPLE_PATH, PROFILE_PATH, listPath, pathFor } from '../lib/routes';
+import { LIBRARY_PATH, PEOPLE_PATH, PROFILE_PATH, TUTOR_PATH, listPath, pathFor } from '../lib/routes';
 import { useViewing } from '../lib/assist';
 import { enterPage, usePageSwipe } from '../lib/swipeNav';
 import { AssistBar } from './Assist';
@@ -14,7 +14,7 @@ import { BellIcon, NotificationsPanel, bellLabel, type Notifications } from './N
 import { Badge, Icon } from './ui';
 
 interface ShellProps {
-  category: Category | 'settings' | 'applications' | 'profile' | 'people' | 'library' | 'coop' | 'dlc';
+  category: Category | 'settings' | 'applications' | 'profile' | 'people' | 'library' | 'coop' | 'dlc' | 'tutor';
   activeBot?: BotKey | null;
   messages: Msg[];
   bell: Notifications;
@@ -107,6 +107,10 @@ export function Shell({ category, activeBot = null, messages, bell, allowedBots,
             {hasLibrary && (
               <button className={`top-link settings-link top-library${category === 'library' ? ' active' : ''}`} type="button" aria-label={libraryLabel} title={libraryLabel}
                 aria-current={category === 'library' ? 'page' : undefined} onClick={() => { navigate(LIBRARY_PATH); top(); }}><Icon name="library" /></button>
+            )}
+            {isOwner && (
+              <button className={`top-link settings-link${category === 'tutor' ? ' active' : ''}`} type="button" aria-label="Alfredo Tutor" title="Alfredo Tutor"
+                aria-current={category === 'tutor' ? 'page' : undefined} onClick={() => { navigate(TUTOR_PATH); top(); }}><Icon name="b-tutor" /></button>
             )}
             {isOwner && (
               <button className={`top-link settings-link${category === 'people' ? ' active' : ''}`} type="button" aria-label="Pessoas" title="Pessoas"

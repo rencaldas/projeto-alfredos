@@ -71,11 +71,13 @@ svg { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width:
 .bot-game { --bot: #ff4fa8; --bot-deep: #a3105f; --bot-ink: #b8106a; }
 .bot-job { --bot: #20c27b; --bot-deep: #0a7246; --bot-ink: #0b7a4a; }
 .bot-security { --bot: #ff4d5e; --bot-deep: #a8122a; --bot-ink: #bf1a33; }
+.bot-tutor { --bot: #8f6bff; --bot-deep: #4b2bb0; --bot-ink: #5b36c9; }
 :root[data-theme="dark"] .bot-all { --bot-ink: #b9dbff; }
 :root[data-theme="dark"] .bot-news { --bot-ink: #9dcbff; }
 :root[data-theme="dark"] .bot-game { --bot-ink: #ffa6d3; }
 :root[data-theme="dark"] .bot-job { --bot-ink: #8fe6bd; }
 :root[data-theme="dark"] .bot-security { --bot-ink: #ffa9b2; }
+:root[data-theme="dark"] .bot-tutor { --bot-ink: #cbbcff; }
 .bot-badge { position: relative; display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 13px; color: #fff; background: var(--bot); box-shadow: inset 0 -3px 0 var(--bot-deep), inset 0 0 0 1px color-mix(in srgb, var(--bot-deep) 45%, transparent); }
 .bot-badge svg { width: 25px; height: 25px; stroke-width: 1.9; margin-top: -2px; }
 .bot-badge.sm { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 -2px 0 var(--bot-deep); }

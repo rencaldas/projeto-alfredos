@@ -22,6 +22,8 @@ export const PEOPLE_PATH = '/pessoas';
 export const LIBRARY_PATH = '/biblioteca';
 export const COOP_PATH = '/jogar-com-amigos';
 export const DLC_PATH = '/dlcs';
+export const TUTOR_PATH = '/tutor';
+export const tutorPath = (game: string) => `${TUTOR_PATH}/${game}`;
 
 export function botFromSlug(slug: string | null): BotKey | null {
   const category = slug ? SLUG_TO_CATEGORY[slug] : undefined;

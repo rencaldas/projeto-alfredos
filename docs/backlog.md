@@ -24,9 +24,11 @@ Duas formas, que podem conviver:
 
 Os cards de notícias, vagas e jogos têm 👍/👎 (nas vagas, o 👎 aceita um motivo). O Jornalista e o Secretário mandam as últimas opiniões do dono ao Gemini como exemplos, e o Gamer deixa de trazer o jogo que recebeu 👎. Para valer no ar: aplicar a migração `20261215120000_opinioes.sql` e publicar a função `ingest`.
 
-## 4. Alfredo Tutor (bot novo)
+## 4. Alfredo Tutor (jogos no app)
 
-Uma mini-aula diária de 3 minutos sobre um tema dos seus interesses e uma pergunta de quiz, com a resposta revelada no app. Repete os temas que você errou.
+Feito no app, só para o dono: 26 minigames em dois modos. Jogar tem puzzles e jogos rápidos de tocar e arrastar (Rede, Fios, Pilhas, Deploy, Pixels, Bytes, Python, Bug minado e outros) e o puzzle do dia. Estudar tem os jogos de ler código, as cinco perguntas do dia e o treino por assunto; as perguntas erradas voltam. Níveis e sequência valem para os dois. Fica em `apps/web/src/lib/tutor` (regras e perguntas) e `apps/web/src/components/tutor` (telas); os testes rodam os trechos de JavaScript para conferir o gabarito.
+
+Falta: sincronizar o progresso entre aparelhos (hoje fica no `localStorage`) e um bot que crie perguntas novas.
 
 ## 5. Sentinela
 
