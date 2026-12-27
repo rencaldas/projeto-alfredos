@@ -3,6 +3,7 @@ import type { Dir } from '../../lib/tutor/jogos';
 import {
   BYTE_SIZE, FIELDS, SNAKE_SIZE, addByte, bugsNear, bytesStuck, fieldAround, hideBugs, openField, slide, startSnake, stepSnake, type Snake, type Tile
 } from '../../lib/tutor/puzzles';
+import { useViewing } from '../../lib/assist';
 import { tapFeedback } from '../../lib/native';
 import { Icon } from '../ui';
 import { cellUnder, useSwipe } from './gestos';
@@ -25,13 +26,16 @@ function loadBytes(): BytesGameState {
   } catch {}
   return freshBytes();
 }
-const saveBytes = (state: BytesGameState | null) => {
+const storeBytes = (state: BytesGameState | null) => {
   try { if (state) localStorage.setItem(BYTES_KEY, JSON.stringify(state)); else localStorage.removeItem(BYTES_KEY); } catch {}
 };
 const byteLabel = (value: number) => (value >= 1024 ? `${value / 1024}K` : String(value));
 
 export function BytesGame({ info, progress, play, again, leave }: GameProps) {
-  const [{ tiles, score }, setState] = useState(loadBytes);
+  // Em "Ver como a pessoa", a partida guardada é a de quem está vendo: não lê nem grava.
+  const viewing = useViewing();
+  const [{ tiles, score }, setState] = useState(() => (viewing ? freshBytes() : loadBytes()));
+  const saveBytes = viewing ? () => {} : storeBytes;
   const [over, setOver] = useState(false);
   const finish = (final: number) => { play({ xp: Math.min(60, Math.round(final / 40)), end: { score: final } }); saveBytes(null); setOver(true); };
   const swipe = useSwipe((dir) => {

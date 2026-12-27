@@ -203,6 +203,9 @@ export function Dashboard({ messages, runs, allowedBots, tutor = false }: { mess
     )
   };
 
+  // Quem só tem o Tutor não tem mensagens nem bots para mostrar.
+  if (tutor && allowedBots.length === 0) return <div className={`dashboard${appLayout ? ' is-native' : ''}`}><TutorCard /></div>;
+
   return (
     <div className={`dashboard${appLayout ? ' is-native' : ''}`}>
       {DASH_SECTIONS

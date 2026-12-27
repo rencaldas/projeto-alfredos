@@ -64,6 +64,8 @@ function useKeepOffline<T>(key: string, enabled: boolean, data: T | undefined, u
 export interface BotAccess {
   isOwner: boolean;
   bots: BotKey[];
+  /** O Tutor não tem mensagens, então fica fora de `bots`. */
+  tutor: boolean;
 }
 
 const toBotKeys = (names: string[]) => names.map((name) => BOT_KEYS_BY_NAME[name]).filter((bot): bot is BotKey => Boolean(bot));
@@ -77,13 +79,16 @@ export function useBotAccess(enabled: boolean) {
     queryKey: ['bot_access'],
     queryFn: async (): Promise<BotAccess> => {
       // Nunca como dono: Pessoas e Perfil usam a sessão de quem está vendo.
-      if (viewing) return { isOwner: false, bots: toBotKeys((await fetchView(client, viewing)).bots) };
-      if (isDemo) return { isOwner: true, bots: BOT_KEYS };
+      if (viewing) {
+        const { bots } = await fetchView(client, viewing);
+        return { isOwner: false, bots: toBotKeys(bots), tutor: bots.includes('tutor') };
+      }
+      if (isDemo) return { isOwner: true, bots: BOT_KEYS, tutor: true };
       const { data, error } = await supabase.rpc('my_bot_access');
       if (error) throw error;
       const row = (data as Array<{ is_owner: boolean; bots: string[] }> | null)?.[0];
       if (!row) throw new Error('O banco não retornou as permissões do usuário.');
-      return { isOwner: row.is_owner, bots: row.is_owner ? BOT_KEYS : toBotKeys(row.bots) };
+      return { isOwner: row.is_owner, bots: row.is_owner ? BOT_KEYS : toBotKeys(row.bots), tutor: row.is_owner || row.bots.includes('tutor') };
     },
     enabled,
     initialData: cached?.data,

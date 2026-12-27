@@ -4,6 +4,7 @@ import { useInvitePerson, usePeople, usePersonLink, useRemovePerson, useUpdatePe
 import {
   LIMITS, NO_ACCESS, UFS, accessBots, jobDraft, newsDraft, peopleError, readJob, readNews, readSteamId, type BotMode, type PersonAccess
 } from '../lib/peopleRules';
+import { TutorBadge } from './Tutor';
 import { Badge, Icon, Skeleton, Switch, useConfirm, useToast } from './ui';
 
 type OwnBot = 'gamer' | 'jornalista' | 'secretario';
@@ -70,7 +71,7 @@ function PersonForm({ person, onClose, onInvited }: { person?: Person; onClose: 
   const update = useUpdatePerson();
   const [name, setName] = useState(person?.name ?? '');
   const [email, setEmail] = useState(person?.email ?? '');
-  const [access, setAccess] = useState<PersonAccess>(person?.access ?? { ...NO_ACCESS, gamer: 'own' });
+  const [access, setAccess] = useState<PersonAccess>({ ...NO_ACCESS, ...(person?.access ?? { gamer: 'own' }) });
   const [steam, setSteam] = useState(person?.access.steam_id ?? '');
   const [news, setNews] = useState(() => newsDraft(person?.access.jornalista_config ?? null));
   const [job, setJob] = useState(() => jobDraft(person?.access.secretario_config ?? null));
@@ -182,6 +183,11 @@ function PersonForm({ person, onClose, onInvited }: { person?: Person; onClose: 
       <fieldset className="person-access">
         <legend>Sentinela</legend>
         <Switch label="Ver o meu" hint="Os alertas dos seus repositórios, inclusive os privados." on={access.sentinela} onToggle={() => change({ sentinela: !access.sentinela })} />
+      </fieldset>
+
+      <fieldset className="person-access">
+        <legend>Tutor</legend>
+        <Switch label="Liberar os jogos" hint="Puzzles, jogos rápidos e perguntas de programação. O nível e a sequência são da pessoa." on={access.tutor} onToggle={() => change({ tutor: !access.tutor })} />
       </fieldset>
 
       {error && <p className="auth-error" role="alert">{error}</p>}
@@ -305,7 +311,8 @@ export function People({ onView }: { onView: (person: Person) => void }) {
                 <>
                   <ul className="person-bots" aria-label="Acessos">
                     {bots.map(({ bot, own }) => <li key={bot}><Badge bot={bot} size="sm" />{LABELS[bot]}{own && ' próprio'}</li>)}
-                    {bots.length === 0 && <li className="none">Sem acesso a nenhum Alfredo</li>}
+                    {person.access.tutor && <li><TutorBadge size="sm" />Tutor</li>}
+                    {bots.length === 0 && !person.access.tutor && <li className="none">Sem acesso a nenhum Alfredo</li>}
                   </ul>
                   <div className="settings-actions">
                     <button className="settings-btn person-view" type="button" onClick={() => onView(person)}><Icon name="i-eye" />Ver como a pessoa</button>

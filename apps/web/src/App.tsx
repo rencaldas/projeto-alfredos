@@ -97,7 +97,7 @@ function Screen({ category, access, onView }: { category: Place | 'message'; acc
   } else if (resolved === 'dlc') {
     content = <Dlcs />;
   } else if (resolved === 'dashboard') {
-    content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} allowedBots={access.bots} tutor={access.isOwner} />;
+    content = <Dashboard messages={inbox.messages} runs={runs.data ?? []} allowedBots={access.bots} tutor={access.tutor} />;
   } else {
     content = (
       <Inbox key={location.pathname + location.search} category={resolved} bot={listBot} messages={inbox.messages}
@@ -108,7 +108,7 @@ function Screen({ category, access, onView }: { category: Place | 'message'; acc
   // Sem internet (ou com o servidor fora), a tela continua com a cópia do aparelho e avisa até quando ela vai.
   const stale = !viewing && !isDemo && Boolean(inbox.data) && (!online || inbox.isError);
   return (
-    <Shell category={resolved} activeBot={listBot} messages={inbox.messages} bell={bell} allowedBots={access.bots} isOwner={access.isOwner}>
+    <Shell category={resolved} activeBot={listBot} messages={inbox.messages} bell={bell} allowedBots={access.bots} isOwner={access.isOwner} tutor={access.tutor}>
       {stale && <OfflineBanner text={online ? 'Não consegui atualizar agora. Mostrando a última cópia guardada; tento de novo sozinho.' : offlineText(inbox.dataUpdatedAt)} />}
       {content}
     </Shell>
@@ -160,7 +160,7 @@ function AppRoutes({ access, onView }: { access: BotAccess; onView?: OnView }) {
         ? <Screen category="dlc" access={access} />
         : <Navigate to="/" replace />} />
       {['/tutor', '/tutor/:jogo'].map((path) => (
-        <Route key={path} path={path} element={access.isOwner
+        <Route key={path} path={path} element={access.tutor
           ? <Screen category="tutor" access={access} />
           : <Navigate to="/" replace />} />
       ))}

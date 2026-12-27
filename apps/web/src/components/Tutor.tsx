@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { plural } from '../lib/model';
 import { TUTOR_PATH, tutorPath } from '../lib/routes';
 import { CHOICES, GAMES, TOPICS, dailyChoices, dailyPuzzle, gameById, type GameInfo, type Kind } from '../lib/tutor/catalogo';
-import { DAILY_XP, applyPlay, dayKey, levelOf, loadProgress, saveProgress, solvedIn, streakNow, type Play, type Progress } from '../lib/tutor/progress';
+import { DAILY_XP, EMPTY, applyPlay, dayKey, levelOf, loadProgress, saveProgress, solvedIn, streakNow, type Play, type Progress } from '../lib/tutor/progress';
 import type { Topic } from '../lib/tutor/types';
 import { BytesGame, FieldGame, SnakeGame } from './tutor/arcade';
 import { GameArt } from './tutor/arte';
@@ -13,6 +13,7 @@ import { Result, bestText, type GameProps } from './tutor/play';
 import { DepotGame, NetGame, PixelGame, TubeGame, WireGame } from './tutor/puzzles';
 import { BinaryGame, ClaimGame, ColorGame, MemoryGame, WordGame } from './tutor/rapidos';
 import { Icon, useToast } from './ui';
+import { useViewing } from '../lib/assist';
 import '../tutor.css';
 
 const SCREENS: Record<string, ComponentType<GameProps>> = {
@@ -23,13 +24,14 @@ const SCREENS: Record<string, ComponentType<GameProps>> = {
 const DAILY: GameInfo = { id: 'dia', name: 'Cinco perguntas', text: '', kind: 'study' };
 const TOPIC: GameInfo = { id: 'tema', name: '', text: '', kind: 'study' };
 
-const TutorBadge = () => <span className="bot-badge bot-tutor"><svg aria-hidden="true"><use href="#b-tutor" /></svg></span>;
+export const TutorBadge = ({ size = '' }: { size?: 'sm' | '' }) => <span className={`bot-badge bot-tutor ${size}`}><svg aria-hidden="true"><use href="#b-tutor" /></svg></span>;
 
 const streakText = (days: number) => (days === 0 ? 'Jogue hoje para começar uma sequência' : days === 1 ? '1 dia de sequência' : `${days} dias de sequência`);
 
 /** O convite do Início: o puzzle de hoje e a sequência. */
 export function TutorCard() {
-  const [progress] = useState(loadProgress);
+  const viewing = useViewing();
+  const [progress] = useState(() => (viewing ? EMPTY : loadProgress()));
   const today = dayKey();
   const done = progress.puzzleDay === today;
   const puzzle = dailyPuzzle(today);
@@ -94,6 +96,7 @@ function Topics({ progress }: { progress: Progress }) {
 const STUDY_PATH = `${TUTOR_PATH}?modo=estudar`;
 
 function Hub({ progress }: { progress: Progress }) {
+  const viewing = useViewing();
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const study = search.get('modo') === 'estudar';
@@ -137,7 +140,7 @@ function Hub({ progress }: { progress: Progress }) {
       {study
         ? <><GameList kind="study" title="Código e perguntas" progress={progress} /><Topics progress={progress} /></>
         : <><GameList kind="puzzle" title="Puzzles" progress={progress} /><GameList kind="arcade" title="Rapidinhos" progress={progress} /></>}
-      <p className="tutor-hint tutor-end">Seu progresso fica guardado neste aparelho.</p>
+      <p className="tutor-hint tutor-end">{viewing ? 'O progresso da pessoa fica no aparelho dela. O que você jogar aqui não é guardado.' : 'Seu progresso fica guardado neste aparelho.'}</p>
     </section>
   );
 }
@@ -160,7 +163,9 @@ export function Tutor() {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
-  const [progress, setProgress] = useState(loadProgress);
+  // O progresso guardado aqui é de quem entrou: em "Ver como a pessoa", começa do zero e nada é gravado.
+  const viewing = useViewing();
+  const [progress, setProgress] = useState(() => (viewing ? EMPTY : loadProgress()));
   const [run, setRun] = useState(0);
   const latest = useRef(progress);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [jogo, run]);
@@ -175,7 +180,7 @@ export function Tutor() {
     const wasDone = latest.current.puzzleDay === dayKey();
     const puzzle = dailyPuzzle(dayKey()).id === info.id;
     latest.current = applyPlay(latest.current, info.id, what.end ? { ...what, end: { ...what.end, puzzle } } : what);
-    saveProgress(latest.current);
+    if (!viewing) saveProgress(latest.current);
     setProgress(latest.current);
     const now = levelOf(latest.current.xp);
     if (now.level > before) toast(`Nível ${now.level}: ${now.rank}`);
