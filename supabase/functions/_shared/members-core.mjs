@@ -3,7 +3,7 @@ import { readJobSettings, readNewsSettings } from './bot-settings.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 const STEAM_ID = /^[0-9]{17}$/;
-/** Cada Alfredo pode ser próprio da pessoa ou o mesmo do dono. O Sentinela não tem versão própria. */
+/** Cada Alfredo pode ser próprio da pessoa ou o mesmo do dono. O Sentinela e o Tutor só ligam e desligam. */
 const MODES = new Set(['off', 'own', 'shared']);
 const OWN_BOTS = ['gamer', 'jornalista', 'secretario'];
 const SETTINGS = {
@@ -35,6 +35,9 @@ function readPerson(input) {
   if (!access || typeof access !== 'object' || typeof access.sentinela !== 'boolean' || !OWN_BOTS.every((bot) => MODES.has(access[bot]))) {
     return { error: 'invalid_access' };
   }
+  // Um app antigo pode não mandar o Tutor.
+  const tutor = access.tutor ?? false;
+  if (typeof tutor !== 'boolean') return { error: 'invalid_access' };
   const steamId = access.steam_id ?? null;
   if (steamId !== null && (typeof steamId !== 'string' || !STEAM_ID.test(steamId))) return { error: 'invalid_steam_id' };
 
@@ -53,7 +56,7 @@ function readPerson(input) {
       email,
       name,
       access: {
-        shared: [...OWN_BOTS.filter((bot) => access[bot] === 'shared'), ...(access.sentinela ? ['sentinela'] : [])],
+        shared: [...OWN_BOTS.filter((bot) => access[bot] === 'shared'), ...(access.sentinela ? ['sentinela'] : []), ...(tutor ? ['tutor'] : [])],
         accounts
       }
     }
@@ -70,6 +73,7 @@ async function listPeople(deps) {
       access: {
         ...Object.fromEntries(OWN_BOTS.map((bot) => [bot, account(bot)?.active ? 'own' : shared.has(bot) ? 'shared' : 'off'])),
         sentinela: shared.has('sentinela'),
+        tutor: shared.has('tutor'),
         steam_id: account('gamer')?.steam_id ?? null,
         ...Object.fromEntries(Object.keys(SETTINGS).map((bot) => [`${bot}_config`, account(bot)?.settings ?? null]))
       }

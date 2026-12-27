@@ -228,7 +228,8 @@ let demoPeople: Person[] = [
   { id: 'p3', email: 'amigo@exemplo.com', name: 'Amigo dos vídeos', confirmed: true, last_sign_in_at: ago(50), access: {
     ...NO_ACCESS,
     jornalista: 'own', jornalista_config: { interesses: 'Produz vídeos curtos e quer saber de mudanças nas plataformas e de ferramentas de edição.', assuntos: ['criadores de conteúdo', 'edição de vídeo'] },
-    secretario: 'own', secretario_config: { perfil: 'Editor de vídeo há dois anos, com CapCut e Premiere. Procura vaga em produção de conteúdo.', termos: ['produção de conteúdo', 'social media', 'editor de vídeo'], cidade: 'Rio de Janeiro', uf: 'RJ', ignorar: ['gerente'] }
+    secretario: 'own', secretario_config: { perfil: 'Editor de vídeo há dois anos, com CapCut e Premiere. Procura vaga em produção de conteúdo.', termos: ['produção de conteúdo', 'social media', 'editor de vídeo'], cidade: 'Rio de Janeiro', uf: 'RJ', ignorar: ['gerente'] },
+    tutor: true
   } },
   { id: 'p2', email: 'colega.com.um.email.bem.comprido@exemplo.com', name: '', confirmed: false, last_sign_in_at: null, access: { ...NO_ACCESS, gamer: 'shared', jornalista: 'shared', secretario: 'shared' } }
 ];
@@ -239,7 +240,7 @@ export function demoMembers(body: { op: string; id?: string }): unknown {
   if (op === 'list') return { people: demoPeople };
   if (op === 'view') {
     const access = demoPeople.find((person) => person.id === id)?.access ?? NO_ACCESS;
-    const bots = (['gamer', 'jornalista', 'secretario'] as const).filter((bot) => access[bot] !== 'off').map(String).concat(access.sentinela ? 'sentinela' : []);
+    const bots = (['gamer', 'jornalista', 'secretario'] as const).filter((bot) => access[bot] !== 'off').map(String).concat(access.sentinela ? 'sentinela' : [], access.tutor ? 'tutor' : []);
     // Só uma parte dos jogos, para dar para ver que não é a biblioteca do dono.
     const games = bots.includes('gamer') ? { library: DEMO_LIBRARY.slice(3), common: DEMO_COMMON.slice(0, 2) } : { library: [], common: [] };
     return { ...games, bots, messages: demoRows().filter((item) => bots.includes(item.bot)), runs: demoRuns().filter((run) => bots.includes(run.bot)) };

@@ -631,6 +631,26 @@ test('pessoas: desligar o Gamer próprio esconde as mensagens dele sem apagar, e
   assert.deepEqual(await keys(USER_A), ['wish:dono']);
 });
 
+test('pessoas: o Tutor é liberado e tirado como os outros, sem abrir mensagem nenhuma do dono', async () => {
+  const db = await freshDatabase();
+  const set = (shared) => as(db, 'service_role', null, () => db.query('select public.set_member_bots($1, $2, $3::text[]::public.bot_name[], $4::jsonb)',
+    [USER_A, USER_B, shared, JSON.stringify([{ bot: 'gamer', active: false, steam_id: null, settings: null }])]));
+  const seen = () => as(db, 'authenticated', USER_B, async () => ({
+    ...(await db.query('select is_owner, array_to_json(bots) as bots from public.my_bot_access()')).rows[0],
+    messages: (await db.query('select id from public.inbox')).rows.length
+  }));
+  const viewed = async () => (await as(db, 'service_role', null, () => db.query('select public.member_view($1) as v', [USER_B]))).rows[0].v.bots;
+  await as(db, 'service_role', null, () => ingest(db, USER_A, 'game:dono', { bot: 'gamer', kind: 'game' }));
+
+  await set(['tutor']);
+  assert.deepEqual(await seen(), { is_owner: false, bots: ['tutor'], messages: 0 });
+  assert.deepEqual(await viewed(), ['tutor']);
+  await set(['tutor', 'gamer']);
+  assert.deepEqual(await seen(), { is_owner: false, bots: ['gamer', 'tutor'], messages: 1 });
+  await set([]);
+  assert.deepEqual(await seen(), { is_owner: false, bots: [], messages: 0 });
+});
+
 test('ver como a pessoa: igual ao que ela vê logada, sem gravar nada, e só o servidor chama', async () => {
   const db = await freshDatabase();
   const account = (bot, active) => ({ bot, active, steam_id: null, settings: null });

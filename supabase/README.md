@@ -98,7 +98,7 @@ O segredo de ingestão nunca vai para o repositório nem para o app.
 
 ### Gerenciar pessoas pelo app
 
-O dono vê o botão **Pessoas** à esquerda da engrenagem, no site e no Android. Lá ele convida, edita, remove e escolhe os Alfredos de cada pessoa. O Gamer, o Jornalista e o Secretário podem ser próprios da pessoa ou os mesmos do dono; o Sentinela é sempre o do dono.
+O dono vê o botão **Pessoas** à esquerda da engrenagem, no site e no Android. Lá ele convida, edita, remove e escolhe os Alfredos de cada pessoa. O Gamer, o Jornalista e o Secretário podem ser próprios da pessoa ou os mesmos do dono; o Sentinela é sempre o do dono. O Tutor só liga e desliga: os jogos rodam no app, e o nível e a sequência ficam no aparelho de quem joga.
 
 - **Jornalista próprio:** o que a pessoa quer acompanhar e até 10 assuntos, buscados nas notícias do Bing.
 - **Secretário próprio:** perfil profissional, até 15 buscas de vaga, cidade (sem ela, só vagas remotas) e palavras para ignorar no título. A busca é na Gupy e no trampos.co.
@@ -116,6 +116,8 @@ Para publicar, nesta ordem:
 3. Publicar o site logo em seguida: a tela Pessoas antiga não conversa com a função nova. Ele também precisa sair antes do primeiro convite, porque é ele que abre o link.
 4. Fazer o merge dos bots. Se eles subirem antes, rodam só para o dono.
 5. Gerar o APK novo. Até lá, gerencie as pessoas pelo site.
+
+Para o Tutor por pessoa, nesta ordem: aplicar `20261227010000_tutor_por_pessoa.sql`, publicar a função `members` com `verify_jwt = false` e só então o site.
 
 #### Ver como a pessoa
 

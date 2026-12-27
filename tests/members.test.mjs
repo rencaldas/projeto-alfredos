@@ -8,7 +8,7 @@ const FRIEND = '00000000-0000-4000-8000-00000000000b';
 const PENDING = '00000000-0000-4000-8000-00000000000c';
 const NEW = '00000000-0000-4000-8000-00000000000d';
 const STEAM = '76561190000000002';
-const OFF = { gamer: 'off', steam_id: null, jornalista: 'off', jornalista_config: null, sentinela: false, secretario: 'off', secretario_config: null };
+const OFF = { gamer: 'off', steam_id: null, jornalista: 'off', jornalista_config: null, sentinela: false, tutor: false, secretario: 'off', secretario_config: null };
 const JOB = { perfil: 'Editor de vídeo há dois anos, usa CapCut.', termos: ['editor de vídeo'], cidade: '', uf: '', ignorar: [] };
 const accounts = (steam, { gamer = false, jornalista = null, secretario = null } = {}) => [
   { bot: 'gamer', active: gamer, steam_id: steam, settings: null },
@@ -127,6 +127,22 @@ test('members: editar troca só o que mudou e sempre regrava os acessos', async 
   const { password, ...rest } = change[2];
   assert.deepEqual([change[0], change[1], rest], ['updateUser', FRIEND, { email: 'outro@example.test', name: '' }]);
   assert.match(password, /^[0-9a-f]{64}$/, 'a senha antiga deixa de valer');
+});
+
+test('members: o Tutor liga e desliga por pessoa, e aparece na lista', async () => {
+  const update = async (access) => {
+    const deps = fakeDeps();
+    const { status } = await send({ op: 'update', id: FRIEND, email: 'amigo@example.test', name: 'Amigo', access }, deps);
+    return [status, deps.calls[0]?.[3].shared];
+  };
+  assert.deepEqual(await update({ ...OFF, tutor: true }), [200, ['tutor']]);
+  assert.deepEqual(await update(OFF), [200, []]);
+  const { tutor, ...old } = OFF;
+  assert.deepEqual(await update(old), [200, []], 'app antigo, sem o campo');
+  assert.deepEqual(await update({ ...OFF, tutor: 'sim' }), [422, undefined]);
+
+  const list = await send({ op: 'list' }, { ...fakeDeps(), grants: async () => [{ member_id: FRIEND, bot: 'tutor' }] });
+  assert.deepEqual(list.body.people.map((person) => person.access.tutor), [true, false]);
 });
 
 test('members: trocar o e-mail sem conseguir desconectar a pessoa não muda nada', async () => {

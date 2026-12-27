@@ -12,15 +12,17 @@ export interface PersonAccess {
   secretario: BotMode;
   secretario_config: JobConfig | null;
   sentinela: boolean;
+  /** Os jogos do Tutor. O progresso é de quem joga, então não há próprio nem compartilhado. */
+  tutor: boolean;
 }
 
 export const NO_ACCESS: PersonAccess = {
-  gamer: 'off', steam_id: null, jornalista: 'off', jornalista_config: null, secretario: 'off', secretario_config: null, sentinela: false
+  gamer: 'off', steam_id: null, jornalista: 'off', jornalista_config: null, secretario: 'off', secretario_config: null, sentinela: false, tutor: false
 };
 export const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 export const LIMITS = { interesses: 1500, assuntos: 10, perfil: 6000, termos: 15, ignorar: 30 };
 
-/** Os Alfredos que a pessoa vê, na ordem do app. */
+/** Os Alfredos com mensagens que a pessoa vê, na ordem do app. */
 export function accessBots(access: PersonAccess): { bot: BotKey; own: boolean }[] {
   const modes: [BotKey, BotMode][] = [['game', access.gamer], ['news', access.jornalista], ['job', access.secretario], ['security', access.sentinela ? 'shared' : 'off']];
   return modes.filter(([, mode]) => mode !== 'off').map(([bot, mode]) => ({ bot, own: mode === 'own' }));

@@ -4,6 +4,7 @@ import { NO_ACCESS, accessBots, jobDraft, newsDraft, peopleError, readJob, readL
 describe('accessBots', () => {
   it('lista só os Alfredos liberados e marca os próprios', () => {
     expect(accessBots(NO_ACCESS)).toEqual([]);
+    expect(accessBots({ ...NO_ACCESS, tutor: true })).toEqual([]);
     expect(accessBots({ ...NO_ACCESS, gamer: 'own', sentinela: true })).toEqual([{ bot: 'game', own: true }, { bot: 'security', own: false }]);
     expect(accessBots({ ...NO_ACCESS, gamer: 'shared', jornalista: 'shared', secretario: 'own' }).map(({ bot, own }) => [bot, own]))
       .toEqual([['game', false], ['news', false], ['job', true]]);

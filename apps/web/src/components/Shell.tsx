@@ -20,6 +20,7 @@ interface ShellProps {
   bell: Notifications;
   allowedBots: BotKey[];
   isOwner: boolean;
+  tutor: boolean;
   children: ReactNode;
 }
 
@@ -29,7 +30,7 @@ const tabPath = (key: Tab) => (key === 'profile' ? PROFILE_PATH : pathFor(key));
 const tabLabel = (key: Tab) => (key === 'profile' ? 'Perfil' : LABELS[key]);
 const isBot = (key: string): key is BotKey => (BOT_KEYS as string[]).includes(key);
 
-export function Shell({ category, activeBot = null, messages, bell, allowedBots, isOwner, children }: ShellProps) {
+export function Shell({ category, activeBot = null, messages, bell, allowedBots, isOwner, tutor, children }: ShellProps) {
   const navigate = useNavigate();
   const viewing = useViewing();
   const tabs = isOwner ? TABS : TABS.filter((tab) => tab !== 'profile');
@@ -108,7 +109,7 @@ export function Shell({ category, activeBot = null, messages, bell, allowedBots,
               <button className={`top-link settings-link top-library${category === 'library' ? ' active' : ''}`} type="button" aria-label={libraryLabel} title={libraryLabel}
                 aria-current={category === 'library' ? 'page' : undefined} onClick={() => { navigate(LIBRARY_PATH); top(); }}><Icon name="library" /></button>
             )}
-            {isOwner && (
+            {tutor && (
               <button className={`top-link settings-link${category === 'tutor' ? ' active' : ''}`} type="button" aria-label="Alfredo Tutor" title="Alfredo Tutor"
                 aria-current={category === 'tutor' ? 'page' : undefined} onClick={() => { navigate(TUTOR_PATH); top(); }}><Icon name="b-tutor" /></button>
             )}
